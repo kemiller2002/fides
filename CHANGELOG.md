@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+Client correctness (WI-0024; FID-REL-006, FID-REL-007, FID-REL-010,
+FID-SES-005, FID-SES-009, FID-IDN-004, FID-IDN-009). Verified by unit tests
+and against the GitHub simulator only, not against live GitHub.
+
+- **Protocol 1.3.0 (additive)**: token responses also carry
+  `accessTokenExpiresIn` and `refreshTokenExpiresIn`, the remaining lifetimes
+  in seconds on the exchange's clock (`Protocol.encodeGrantAt`). Existing
+  fields are unchanged; older clients ignore the new ones.
+- **EchelonFoundry.Fides.Client**: expiry is evaluated on one clock. Token
+  deadlines are the request instant on the browser's clock plus the
+  lifetime (`Protocol.decodeGrantReceivedAt`), so browser clock skew no longer
+  refreshes early or hands Arca an expired token. Responses from an older
+  exchange without lifetimes are read as before.
+- **EchelonFoundry.Fides.Client**: `ReportUnauthorized` now makes one refresh
+  attempt before declaring the session `revoked`; only a refused refresh
+  grant revokes. During an outage the session is kept as
+  `provider_unavailable` and the rejected token is never handed out again.
+- **EchelonFoundry.Fides.Client**: a failed sign-in (including a provider
+  outage) by a signed-in person keeps the session and its `signed_in` state;
+  starting a re-sign-in no longer shows `signing_in` over a live session.
+- **API change**: `SignIn.completed` and `Tokens.refreshed` take the request
+  instant (`DateTimeOffset`) as a new argument before the outcome; new pure
+  decision `Tokens.afterUnauthorized`. `FidesClient`, `TokenProvider` and the
+  Arca bridge are unchanged.
+- **Acceptance catalogue**: `revoked-identity-reported` now expects the
+  refresh attempt (refused, then `revoked`); new scenarios
+  `unauthorized-refreshes` and `unauthorized-outage`.
+
 ## 0.2.0 (2026-10-08)
 
 - **EchelonFoundry.Fides.Arca** (new): Arca's token provider backed by the

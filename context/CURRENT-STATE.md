@@ -71,6 +71,14 @@ Fides is the common Echelon authentication and single sign-on (SSO) identity bou
   were found in the current code (READINESS-AND-GAP-REPORT.md section 3),
   and the owner accepted the six decisions it proposed
   (DF-FIDES-2026-0010..0015) on 2026-11-09.
+- Client correctness (WI-0024, 2026-11-29): token expiry is evaluated on the
+  browser's clock from lifetimes the exchange now sends (protocol 1.3.0,
+  additive); a reported `401` refreshes once before revoking; an outage keeps
+  the session without handing out a rejected or expired token; a failed
+  re-sign-in keeps a live session. FID-REL-006, FID-REL-007, FID-REL-010,
+  FID-SES-005, FID-SES-009, FID-IDN-004 and FID-IDN-009 are verified (unit,
+  and simulated-provider where required; not live). Catalogue now: 51
+  verified, 11 implemented-unverified, 50 missing, 12 blocked, 7 deferred.
 - Pins are current with echelon-current 1.43.0 (Praxis 3.26.0, Ordo
   1.20.0, Dokimos 0.11.1, Arca 0.7.1; WI-0049). WI-0034's first step is
   therefore done; its Dokimos requirement verification is still open.

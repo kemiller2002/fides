@@ -49,7 +49,9 @@ type FidesClient =
       State: unit -> SessionState
       /// The token provider Arca consumes (ARCA-AUTH-001).
       TokenProvider: TokenProvider
-      /// The application got a 401 for the token: the session is revoked.
+      /// The application or Arca got a 401 for the token. The client makes one
+      /// refresh attempt; only a refused refresh grant ends the session as
+      /// `revoked` (FID-SES-005). The rejected token is never handed out again.
       ReportUnauthorized: unit -> Async<unit>
       /// Clears every store, tells other tabs, and revokes at the provider.
       SignOut: unit -> Async<SignOutResult>
@@ -112,9 +114,10 @@ module FidesClient =
         let refresh (current: Session) =
             async {
                 let request = Protocol.encodeRefreshRequest { Application = configuration.Application; RefreshToken = Secret.reveal current.Grant.RefreshToken }
+                let requestedAt = ports.Now()
                 let! outcome = ports.PostToExchange Protocol.RefreshPath request
 
-                match Tokens.refreshed current outcome with
+                match Tokens.refreshed requestedAt current outcome with
                 | Tokens.Renewed next ->
                     do! save next
                     return Ok next.Grant.AccessToken
@@ -143,6 +146,35 @@ module FidesClient =
                     return Error(TokenUnavailable.ProviderFailed reason)
             }
 
+        // At most one refresh at a time, even across threads: the first caller
+        // claims it under the lock and runs it outside the lock; everyone else
+        // awaits the same result.
+        let refreshOnce (current: Session) =
+            async {
+                let claim =
+                    lock refreshGate (fun () ->
+                        match refreshing with
+                        | Some running -> Choice2Of2 running
+                        | None ->
+                            let completion = TaskCompletionSource<Result<AccessToken, TokenUnavailable>>()
+                            refreshing <- Some completion.Task
+                            Choice1Of2 completion)
+
+                match claim with
+                | Choice2Of2 running -> return! Async.AwaitTask running
+                | Choice1Of2 completion ->
+                    let! outcome = refresh current |> Async.Catch
+                    lock refreshGate (fun () -> refreshing <- None)
+
+                    match outcome with
+                    | Choice1Of2 result ->
+                        completion.SetResult result
+                        return result
+                    | Choice2Of2 error ->
+                        completion.SetException error
+                        return raise error
+            }
+
         let token () =
             async {
                 match Tokens.decide (ports.Now()) state session with
@@ -151,32 +183,33 @@ module FidesClient =
                     do! forget SessionState.Expired
                     return Error TokenUnavailable.Expired
                 | Tokens.Unavailable reason -> return Error reason
+                | Tokens.Refresh current -> return! refreshOnce current
+            }
+
+        let reportUnauthorized () =
+            async {
+                // Read and mark the session under the refresh gate, so a refresh
+                // that completes concurrently is never overwritten by the older
+                // grant (whose refresh token the provider may have rotated).
+                let decision =
+                    lock refreshGate (fun () ->
+                        let decision = Tokens.afterUnauthorized (ports.Now()) session
+
+                        match decision with
+                        | Tokens.Refresh current -> session <- Some current
+                        | _ -> ()
+
+                        decision)
+
+                match decision with
                 | Tokens.Refresh current ->
-                    // At most one refresh at a time, even across threads: the
-                    // first caller claims it under the lock and runs it outside
-                    // the lock; everyone else awaits the same result.
-                    let claim =
-                        lock refreshGate (fun () ->
-                            match refreshing with
-                            | Some running -> Choice2Of2 running
-                            | None ->
-                                let completion = TaskCompletionSource<Result<AccessToken, TokenUnavailable>>()
-                                refreshing <- Some completion.Task
-                                Choice1Of2 completion)
-
-                    match claim with
-                    | Choice2Of2 running -> return! Async.AwaitTask running
-                    | Choice1Of2 completion ->
-                        let! outcome = refresh current |> Async.Catch
-                        lock refreshGate (fun () -> refreshing <- None)
-
-                        match outcome with
-                        | Choice1Of2 result ->
-                            completion.SetResult result
-                            return result
-                        | Choice2Of2 error ->
-                            completion.SetException error
-                            return raise error
+                    // The rejected token is never handed out again; the refresh
+                    // decides whether the session continues.
+                    let! _ = refreshOnce current
+                    ()
+                | Tokens.Unavailable TokenUnavailable.Expired -> do! forget SessionState.Expired
+                | Tokens.Unavailable _
+                | Tokens.Use _ -> ()
             }
 
         let signIn (retention: Retention) =
@@ -186,7 +219,9 @@ module FidesClient =
                 | Some provider ->
                     let pending, url = SignIn.start configuration provider retention (ports.RandomBytes 64) (ports.Now())
                     do! ports.TabStorage.Write (pendingKey configuration) (Codec.encodePending pending)
-                    state <- SigningIn
+                    // A signed-in person signing in again stays signed in until
+                    // the new sign-in completes (FID-IDN-009).
+                    if session.IsNone then state <- SigningIn
                     do! ports.Navigate url
                     return Ok()
             }
@@ -207,17 +242,21 @@ module FidesClient =
                     state <- previous
                     return outcome
                 | SignIn.Exchange request ->
-                    state <- SigningIn
+                    if session.IsNone then state <- SigningIn
+                    let requestedAt = ports.Now()
                     let! outcome = ports.PostToExchange Protocol.TokenPath (Protocol.encodeTokenRequest request)
                     let retention = pending |> Option.map _.Retention |> Option.defaultValue MemoryOnly
 
-                    match SignIn.completed retention outcome with
+                    match SignIn.completed retention requestedAt outcome with
                     | Ok next ->
                         do! save next
                         broadcast "signed_in"
                         return CompletedSignIn next.Identity
                     | Error refusal ->
-                        state <- (if refusal = Protocol.ProviderUnavailable then ProviderUnavailable else previous)
+                        // A failed sign-in leaves an existing session and its
+                        // state unchanged (FID-IDN-009); only a person with no
+                        // session is told the provider is unavailable.
+                        state <- (if refusal = Protocol.ProviderUnavailable && session.IsNone then ProviderUnavailable else previous)
                         return ExchangeRefused refusal
             }
 
@@ -273,11 +312,6 @@ module FidesClient =
           Restore = restore
           State = fun () -> state
           TokenProvider = token
-          ReportUnauthorized =
-            fun () ->
-                async {
-                    do! forget SessionState.Revoked
-                    broadcast "revoked"
-                }
+          ReportUnauthorized = reportUnauthorized
           SignOut = signOut
           Receive = receive }

@@ -88,16 +88,16 @@ satisfied by the GitHub simulator.
 | Hosting | 5 | 0 | 0 | 0 | 0 | 5 |
 | Client library | 4 | 0 | 0 | 0 | 0 | 4 |
 | Verification obligations | 5 | 1 | 2 | 6 | 0 | 14 |
-| A. Identity and authentication | 3 | 2 | 3 | 0 | 2 | 10 |
-| A. Sessions | 1 | 2 | 6 | 1 | 0 | 10 |
+| A. Identity and authentication | 5 | 0 | 3 | 0 | 2 | 10 |
+| A. Sessions | 3 | 1 | 5 | 1 | 0 | 10 |
 | A. Non-human identities | 0 | 0 | 4 | 0 | 0 | 4 |
 | B. Authorization | 0 | 2 | 9 | 0 | 0 | 11 |
 | C. Data-layer security | 1 | 2 | 5 | 0 | 1 | 9 |
 | D. Multi-organization | 0 | 0 | 4 | 0 | 3 | 7 |
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
 | F. Operational security | 3 | 3 | 6 | 2 | 0 | 14 |
-| G. Reliability and performance | 4 | 3 | 1 | 2 | 0 | 10 |
-| **Total** | 44 | 16 | 52 | 12 | 7 | 131 |
+| G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
+| **Total** | 51 | 11 | 50 | 12 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -191,22 +191,22 @@ satisfied by the GitHub simulator.
 | FID-IDN-001 | P0 | Fides.Core | implemented-verified | added | src/Fides/GitHub.fs; src/Fides/Protocol.fs; tests/Fides.Tests/ProviderTests.fs | unit, simulated-provider | unit, simulated-provider |
 | FID-IDN-002 | P0 | Fides.Core | implemented-verified | added | src/Fides/Exchange.fs; src/Fides/GitHub.fs; tests/Fides.Tests/ProviderTests.fs | unit, simulated-provider | unit, simulated-provider |
 | FID-IDN-003 | P1 | Fides.Client | missing | added | none | none | unit |
-| FID-IDN-004 | P0 | Fides.Client | implemented-unverified | added | src/Fides.Client/FidesClient.fs (pendingKey) | none | unit |
+| FID-IDN-004 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs (pendingKey); tests/Fides.Tests/ClientCorrectnessTests.fs | unit | unit |
 | FID-IDN-005 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs; tests/Fides.Tests/ClientTests.fs | unit | unit |
 | FID-IDN-006 | P3 | Fides.Core | deferred | added | none | none | unit, simulated-provider |
 | FID-IDN-007 | P3 | Fides.Core | deferred | added | none | none | unit |
 | FID-IDN-008 | P2 | Fides.Governance | missing | added | none | none | document |
-| FID-IDN-009 | P1 | Fides.Client | implemented-unverified | added | src/Fides.Client/FidesClient.fs (completeCallback) | none | unit, simulated-provider |
+| FID-IDN-009 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs (signIn, completeCallback); tests/Fides.Tests/ClientCorrectnessTests.fs; tests/Fides.Tests/ClientEndToEnd... | unit, simulated-provider | unit, simulated-provider |
 | FID-IDN-010 | P2 | Fides.Client | missing | added | none | none | unit |
 | FID-SES-001 | P1 | Fides.Client | missing | added | none | none | unit |
 | FID-SES-002 | P2 | Fides.Client | missing | added | none | none | unit |
 | FID-SES-003 | P1 | Fides.Client | missing | added | none | none | unit, browser-wasm |
 | FID-SES-004 | P0 | Fides.Core | blocked | added | none | none | simulated-provider, live-provider |
-| FID-SES-005 | P0 | Fides.Client | missing | added | none | none | unit, simulated-provider |
+| FID-SES-005 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs (reportUnauthorized); src/Fides.Client/Tokens.fs (afterUnauthorized); tests/Fides.Acceptance/Scenarios.fs... | unit, simulated-provider | unit, simulated-provider |
 | FID-SES-006 | P0 | Fides.Client | implemented-unverified | added | src/Fides.Client/FidesClient.fs; tests/Fides.Tests/ClientTests.fs | unit | unit, live-provider |
 | FID-SES-007 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs; tests/Fides.Tests/ClientTests.fs | unit | unit |
 | FID-SES-008 | P0 | Fides.Client | missing | added | none | none | unit, browser-wasm |
-| FID-SES-009 | P1 | Fides.Client | implemented-unverified | added | src/Fides.Client/FidesClient.fs (restore) | none | unit |
+| FID-SES-009 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs (restore); tests/Fides.Tests/ClientCorrectnessTests.fs | unit | unit |
 | FID-SES-010 | P2 | Fides.Core | missing | added | none | none | simulated-provider, live-provider |
 | FID-SVC-001 | P1 | Fides.Core | missing | added | none | none | unit |
 | FID-SVC-002 | P1 | Fides.Core | missing | added | none | none | unit, live-provider |
@@ -273,9 +273,9 @@ satisfied by the GitHub simulator.
 | FID-REL-003 | P0 | Fides.Core | implemented-verified | added | src/Fides/GitHub.fs; tests/Fides.Tests/ProviderTests.fs | unit | unit |
 | FID-REL-004 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs; tests/Fides.Tests/ClientTests.fs | unit | unit |
 | FID-REL-005 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs; tests/Fides.Tests/ClientTests.fs | unit | unit |
-| FID-REL-006 | P0 | Fides.Client | missing | added | none | none | unit, simulated-provider |
-| FID-REL-007 | P1 | Fides.Client | implemented-unverified | added | src/Fides.Client/Tokens.fs | none | unit |
+| FID-REL-006 | P0 | Fides.Client | implemented-verified | added | src/Fides/Protocol.fs (encodeGrantAt, decodeGrantReceivedAt); src/Fides/Service.fs; src/Fides.Client/Tokens.fs; src/Fides.Client/SignIn.f... | unit, simulated-provider | unit, simulated-provider |
+| FID-REL-007 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/Tokens.fs (decide, afterUnauthorized); tests/Fides.Tests/ClientCorrectnessTests.fs | unit | unit |
 | FID-REL-008 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/SignIn.fs; tests/Fides.Tests/ClientTests.fs | unit | unit |
 | FID-REL-009 | P1 | Fides.Hosting | implemented-unverified | added | src/Fides.Hosting.Aws/Function.fs; infrastructure/aws/fides-exchange.template.json | none | unit, emulated-host |
-| FID-REL-010 | P0 | Fides.Client | implemented-unverified | added | src/Fides.Client/FidesClient.fs; tests/Fides.Acceptance/Scenarios.fs (`expired-session-outage`) | unit, simulated-provider | unit, simulated-provider |
+| FID-REL-010 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs; src/Fides.Client/Tokens.fs (afterUnauthorized); tests/Fides.Acceptance/Scenarios.fs (`expired-session-ou... | unit, simulated-provider | unit, simulated-provider |
 <!-- matrix:end -->

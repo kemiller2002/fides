@@ -2,9 +2,9 @@
 id: FIDES-EXCHANGE-PROTOCOL
 title: Fides exchange and client protocol
 status: accepted
-version: 1.2.0
+version: 1.3.0
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-11-29
 owners:
   - fides
 related_documents:
@@ -98,13 +98,23 @@ A token response is:
 {
   "accessToken": "…",
   "accessTokenExpiresAt": "2026-10-08T17:00:00Z",
+  "accessTokenExpiresIn": 28800,
   "refreshToken": "…",
   "refreshTokenExpiresAt": "2027-04-08T09:00:00Z",
+  "refreshTokenExpiresIn": 15811200,
   "identity": { "provider": "github", "subject": "583231", "login": "octocat", "name": "The Octocat" }
 }
 ```
 
-Instants are UTC ISO 8601 with a `Z`. Every response carries
+Instants are UTC ISO 8601 with a `Z`. `accessTokenExpiresIn` and
+`refreshTokenExpiresIn` (added in 1.3.0, WI-0024) are each token's remaining
+lifetime in whole seconds, rounded down, measured on the exchange's clock when
+it answers. The instants are on the exchange's clock, so a client MUST NOT
+compare them with its own: it places both deadlines on its own clock as the
+instant it sent the request plus the lifetime (FID-REL-006). The request
+precedes the answer, so the deadline can only err early, and browser clock
+skew of any size has no effect. A client reading a response without the
+lifetimes (an exchange before 1.3.0) falls back to the instants. Every response carries
 `Cache-Control: no-store`. `identity` is present on `/v1/token` only. `subject` is the provider's
 stable numeric account id; `login` is a display value.
 
@@ -183,9 +193,16 @@ published port (`Arca.TokenUnavailable` in EchelonFoundry.Arca.Core 0.1.0:
 | token | `Ok` | Signed in and the access token is valid for at least the refresh margin (5 minutes), refreshing first if needed |
 | `none` | `NoToken` | Signed out or signing in |
 | `expired` | `Expired` | The access token expired and the refresh token is past its own expiry: the person must sign in again |
-| `revoked` | `Revoked` | The provider refused the refresh grant before its expiry, or the application reported a `401` for the token |
-| `provider_unavailable` | `ProviderFailed` | The token needed refreshing and the exchange or provider was unavailable; the session is kept and the next call retries |
+| `revoked` | `Revoked` | The provider refused the refresh grant before its expiry. A `401` the application reports for the token triggers one refresh attempt first; only a refused grant means revoked (FID-SES-005) |
+| `provider_unavailable` | `ProviderFailed` | The token needed refreshing (or was reported with a `401`) and the exchange or provider was unavailable; the session is kept, no token is handed out until a refresh succeeds, and the next call retries (FID-REL-010) |
 
 Refresh tokens are single use, so the client runs at most one refresh at a
 time and, when a refresh is refused, first adopts a newer session another
 tab may already have stored before it reports `revoked`.
+
+Expiry boundaries are exact and fail closed (FID-REL-007): a token is handed
+out only while more than the refresh margin is left; from `expiry - margin`
+on, including the expiry instant itself, it is refreshed first; at the
+refresh token's expiry instant the session is `expired` and no refresh is
+attempted. A sign-in that fails, including during an outage, leaves an
+existing session and its state unchanged (FID-IDN-009).

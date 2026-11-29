@@ -70,12 +70,14 @@ module SignIn =
                       CodeVerifier = Secret.reveal pending.Verifier
                       RedirectUri = configuration.RedirectUri }
 
-    /// Reads the exchange's answer to `/v1/token`.
-    let completed (retention: Retention) (outcome: HttpOutcome) : Result<Session, Protocol.Refusal> =
+    /// Reads the exchange's answer to `/v1/token`, requested at `requestedAt`
+    /// on the client's clock: the deadlines are `requestedAt` plus the
+    /// lifetimes the exchange sent (FID-REL-006).
+    let completed (retention: Retention) (requestedAt: DateTimeOffset) (outcome: HttpOutcome) : Result<Session, Protocol.Refusal> =
         match outcome with
         | Failed _ -> Error Protocol.ProviderUnavailable
         | Responded { Status = 200; Body = body } ->
-            match Protocol.decodeGrant body with
+            match Protocol.decodeGrantReceivedAt requestedAt body with
             | Some(grant, Some identity) -> Ok { Grant = grant; Identity = identity; Retention = retention }
             | _ -> Error Protocol.ProviderContractViolation
         | Responded response -> Error(Protocol.decodeRefusal response.Body |> Option.defaultValue Protocol.ProviderUnavailable)

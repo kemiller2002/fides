@@ -64,5 +64,7 @@ let ``a signed-in client hands Arca its token, and Arca sees the session end`` (
         Assert.DoesNotContain("ghu_fake_arca", sprintf "%A" token)
     | Error e -> failwith $"expected a token, got {e}"
 
+    // A 401 makes one refresh attempt; a refused grant ends the session (FID-SES-005).
+    browser.Exchange <- fun _ _ -> respond 401 (Protocol.encodeRefusal Protocol.RefreshRejected)
     run (client.ReportUnauthorized())
     Assert.Equal(Error Arca.TokenUnavailable.Revoked, run (arca ()))

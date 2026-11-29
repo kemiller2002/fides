@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 50,
+  "nextSeq": 51,
   "items": [
     {
       "id": "WI-0001",
@@ -591,10 +591,10 @@
         "fides,client,security,defect"
       ],
       "priority": "high",
-      "status": "captured",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:17.280Z",
-      "updatedAt": "2026-11-09T14:39:17.280Z",
+      "updatedAt": "2026-11-29T08:58:21Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
@@ -1162,6 +1162,27 @@
       "attachments": [],
       "createdAt": "2026-11-26T01:00:36.791Z",
       "updatedAt": "2026-11-26T01:02:49Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0050",
+      "title": "FID-REL-010 follow-up: after a 401, the rejected access token is marked expired only in memory; a reload during an outage restores it from the session/local store. Persist the expiry mark (without overwriting a concurrently renewed grant) and add a restore test.",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-29T09:00:30.786Z",
+      "updatedAt": "2026-11-29T09:00:30.786Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

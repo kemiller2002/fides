@@ -33,6 +33,7 @@
     <Compile Include="FakeBrowser.fs" />
     <Compile Include="Acceptance/ClientAcceptanceTests.fs" />
     <Compile Include="ClientTests.fs" />
+    <Compile Include="ClientCorrectnessTests.fs" />
     <Compile Include="ClientEndToEndTests.fs" />
     <Compile Include="ArcaBridgeTests.fs" />
   </ItemGroup>

@@ -100,9 +100,9 @@ statuses PASS / FAIL / BLOCKED / NOT_RUN / NOT_APPLICABLE. Steps:
 | Cross-tenant access | none | FID-TEST-006 | simulated-provider, live-provider |
 | Privilege escalation | none | FID-TEST-007 | unit, live-provider |
 | Token replay | `replayed-state`, `replayed-code`, single-flight refresh | Live single-use (FID-TEST-010, FID-TEST-011) | live-provider |
-| Expired tokens | `expired-session-refreshes`, `expired-refresh-token`, `expired-state` | Clock-skew cases (FID-REL-006), boundary instants (FID-REL-007) | unit |
-| Revoked credentials | `revoked-identity`, `revoked-refresh`, `revoked-identity-reported` | 401-then-refresh (FID-SES-005); live revocation (FID-TEST-012, FID-TEST-013) | unit, live-provider |
-| Malformed callbacks | `invalid-state`, `missing-state`, `unsolicited-callback`, non-JSON body | Generated inputs (FID-TEST-008); cross-application callback (FID-IDN-004) | unit, simulated-provider |
+| Expired tokens | `expired-session-refreshes`, `expired-refresh-token`, `expired-state`; clock-skew cases (FID-REL-006) and boundary instants (FID-REL-007) in ClientCorrectnessTests and ClientEndToEndTests | none at unit level | unit |
+| Revoked credentials | `revoked-identity`, `revoked-refresh`, `revoked-identity-reported`, `unauthorized-refreshes`, `unauthorized-outage` (401-then-refresh, FID-SES-005) | Live revocation (FID-TEST-012, FID-TEST-013) | unit, live-provider |
+| Malformed callbacks | `invalid-state`, `missing-state`, `unsolicited-callback`, non-JSON body, cross-application and cross-tab callbacks (FID-IDN-004) | Generated inputs (FID-TEST-008) | unit, simulated-provider |
 | Missing permissions | `repository-access-denied` at sign-in | At refresh (FID-AUZ-008); App permission set (FID-AUZ-010) | simulated-provider, live-provider |
 | Unauthorized data access | Arca bridge failure mapping | Through Arca with each refusal (FID-TEST-009); directly against GitHub (FID-AUZ-002) | simulated-provider, live-provider |
 | Provider failures | `provider-outage`, `callback-provider-outage`, `expired-session-outage`, 5xx/429/transport classification | Live failure shapes (FID-TEST-010) | live-provider |

@@ -66,13 +66,23 @@ let respond status body = async { return Responded { Status = status; Body = bod
 let noExchange: string -> string -> Async<HttpOutcome> =
     fun path _ -> failwith $"the exchange must not be called ({path})"
 
-/// A token response the exchange would send.
+let private fakeGrant (now: DateTimeOffset) (accessMinutes: float) (refreshMinutes: float) (suffix: string) : TokenGrant =
+    { AccessToken = Secret.create ("ghu_fake_" + suffix)
+      AccessTokenExpiresAt = now.AddMinutes accessMinutes
+      RefreshToken = Secret.create ("ghr_fake_" + suffix)
+      RefreshTokenExpiresAt = now.AddMinutes refreshMinutes }
+
+let private octocatIdentity =
+    Some { Provider = ProviderId "github"; Subject = "583231"; Login = "octocat"; Name = Some "The Octocat" }
+
+/// A token response with absolute instants only, as an exchange before
+/// FID-REL-006 sent it.
 let grantBody (now: DateTimeOffset) (accessMinutes: float) (refreshMinutes: float) (suffix: string) =
-    Protocol.encodeGrant
-        { AccessToken = Secret.create ("ghu_fake_" + suffix)
-          AccessTokenExpiresAt = now.AddMinutes accessMinutes
-          RefreshToken = Secret.create ("ghr_fake_" + suffix)
-          RefreshTokenExpiresAt = now.AddMinutes refreshMinutes }
-        (Some { Provider = ProviderId "github"; Subject = "583231"; Login = "octocat"; Name = Some "The Octocat" })
+    Protocol.encodeGrant (fakeGrant now accessMinutes refreshMinutes suffix) octocatIdentity
+
+/// A token response from an exchange whose clock reads `exchangeNow`: the
+/// absolute instants on its clock plus each token's lifetime (FID-REL-006).
+let grantBodyAt (exchangeNow: DateTimeOffset) (accessMinutes: float) (refreshMinutes: float) (suffix: string) =
+    Protocol.encodeGrantAt exchangeNow (fakeGrant exchangeNow accessMinutes refreshMinutes suffix) octocatIdentity
 
 let run (work: Async<'a>) = Async.RunSynchronously work

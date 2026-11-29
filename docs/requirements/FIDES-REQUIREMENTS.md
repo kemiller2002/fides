@@ -884,16 +884,16 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P0
 - Owner: Fides.Client
-- Status: implemented-unverified
+- Status: implemented-verified
 - Change: added
 - Source: RFC 9700 section 4.7; SEC-THR-101
-- Rationale: Pending sign-ins are keyed by application in tab session storage; no test states the cross-application case.
+- Rationale: Pending sign-ins are keyed by application in tab session storage; no test states the cross-application case. Resolved by WI-0024 (2026-11-29).
 - Depends on: FID-EXC-001
 - Acceptance: A test with two client configurations in one tab shows the refusal.
 - Positive test: The initiating application's callback completes.
 - Negative test: Application B's callback page receives application A's code and state: `state_invalid`, no exchange call.
-- Evidence: src/Fides.Client/FidesClient.fs (pendingKey)
-- Levels achieved: none
+- Evidence: src/Fides.Client/FidesClient.fs (pendingKey); tests/Fides.Tests/ClientCorrectnessTests.fs
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-IDN-005** After a callback, the client MUST remove `code` and `state` from the address bar with a history replacement before anything else, whatever the outcome.
@@ -964,16 +964,16 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P1
 - Owner: Fides.Client
-- Status: implemented-unverified
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2A (provider unavailability)
-- Rationale: The current client sets the state to `provider_unavailable` while keeping the session, which misreports a signed-in person; no test covers a signed-in person signing in again during an outage.
+- Rationale: The current client sets the state to `provider_unavailable` while keeping the session, which misreports a signed-in person; no test covers a signed-in person signing in again during an outage. Resolved by WI-0024 (2026-11-29).
 - Depends on: FID-EXC-004
 - Acceptance: A signed-in session survives a failed re-sign-in with state `signed_in`.
 - Positive test: Retry after the outage completes with a new state.
 - Negative test: Outage during re-sign-in of a signed-in person: state and token unchanged.
-- Evidence: src/Fides.Client/FidesClient.fs (completeCallback)
-- Levels achieved: none
+- Evidence: src/Fides.Client/FidesClient.fs (signIn, completeCallback); tests/Fides.Tests/ClientCorrectnessTests.fs; tests/Fides.Tests/ClientEndToEndTests.fs
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
 **FID-IDN-010** The identity handed to applications MUST carry the authentication time, so an application can require recent authentication before a sensitive action.
@@ -1062,16 +1062,16 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P0
 - Owner: Fides.Client
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2G (clock skew, graceful recovery); SEC-THR-112
-- Rationale: Violation: `ReportUnauthorized` declares the session revoked on the first 401, so clock skew or an early expiry signs the person out.
+- Rationale: Violation: `ReportUnauthorized` declares the session revoked on the first 401, so clock skew or an early expiry signs the person out. Resolved by WI-0024 (2026-11-29).
 - Depends on: FID-REL-006
 - Acceptance: A 401 with a valid refresh grant yields a new token; a 401 with a refused grant yields `revoked`.
 - Positive test: 401 then successful refresh: state `signed_in`.
 - Negative test: 401 then `refresh_rejected`: state `revoked`, stores cleared, other tabs told.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides.Client/FidesClient.fs (reportUnauthorized); src/Fides.Client/Tokens.fs (afterUnauthorized); tests/Fides.Acceptance/Scenarios.fs (`revoked-identity-reported`, `unauthorized-refreshes`, `unauthorized-outage`); tests/Fides.Tests/ClientCorrectnessTests.fs; tests/Fides.Tests/ClientEndToEndTests.fs
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
 **FID-SES-006** The client MUST never present a refresh token that has already been rotated, and on a refused refresh MUST first adopt a newer session a sibling tab stored. Whether GitHub refuses a rotated refresh token is FID-TEST-011.
@@ -1126,16 +1126,16 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P1
 - Owner: Fides.Client
-- Status: implemented-unverified
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2A (session refresh)
-- Rationale: Implemented in `restore`; no test declares it.
+- Rationale: Implemented in `restore`; no test declares it. Resolved by WI-0024 (2026-11-29).
 - Depends on: FID-CLI-002
 - Acceptance: Unit test of restore with an expired stored session.
 - Positive test: A valid stored session restores as `signed_in`.
 - Negative test: An expired stored session is removed from both stores and reported `expired`; a corrupt stored session is ignored.
-- Evidence: src/Fides.Client/FidesClient.fs (restore)
-- Levels achieved: none
+- Evidence: src/Fides.Client/FidesClient.fs (restore); tests/Fides.Tests/ClientCorrectnessTests.fs
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-SES-010** A "sign out everywhere" action SHOULD revoke the person's whole grant for the GitHub App, with a disclosure that it signs the person out of every application sharing that App.
@@ -2218,32 +2218,32 @@ These requirements are detailed, with the screen inventory, in
 
 - Priority: P0
 - Owner: Fides.Client
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2G (clock skew); SEC-THR-112
-- Rationale: Violation: the exchange computes absolute expiries on its clock; the client compares them with the browser clock.
+- Rationale: Violation: the exchange computes absolute expiries on its clock; the client compares them with the browser clock. Resolved by WI-0024 (2026-11-29).
 - Depends on: FID-CLI-001
 - Acceptance: Protocol carries a lifetime or server time; client tests with skewed clocks.
 - Positive test: Browser 10 minutes fast: refresh happens at the right lifetime.
 - Negative test: Browser 10 minutes slow: an expired token is never handed to Arca.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/Protocol.fs (encodeGrantAt, decodeGrantReceivedAt); src/Fides/Service.fs; src/Fides.Client/Tokens.fs; src/Fides.Client/SignIn.fs; tests/Fides.Tests/ClientCorrectnessTests.fs; tests/Fides.Tests/ClientEndToEndTests.fs
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
 **FID-REL-007** Expiry boundaries MUST be exact and fail closed: a token at its expiry instant is expired; the refresh margin applies before expiry; a refresh token at its expiry instant cannot be used.
 
 - Priority: P1
 - Owner: Fides.Client
-- Status: implemented-unverified
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2G (expiration boundaries)
-- Rationale: `Tokens.decide` implements these comparisons; no test pins the boundary instants.
+- Rationale: `Tokens.decide` implements these comparisons; no test pins the boundary instants. Resolved by WI-0024 (2026-11-29).
 - Depends on: FID-REL-006
 - Acceptance: Boundary tests at expiry minus margin, expiry, and refresh expiry.
 - Positive test: One tick before the margin: use the token.
 - Negative test: At the refresh-token expiry instant: `expired`, no refresh call.
-- Evidence: src/Fides.Client/Tokens.fs
-- Levels achieved: none
+- Evidence: src/Fides.Client/Tokens.fs (decide, afterUnauthorized); tests/Fides.Tests/ClientCorrectnessTests.fs
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-REL-008** A pending sign-in's lifetime MUST be evaluated on the browser's clock only, and a pending sign-in dated in the future MUST be refused as expired.
@@ -2282,14 +2282,14 @@ These requirements are detailed, with the screen inventory, in
 
 - Priority: P0
 - Owner: Fides.Client
-- Status: implemented-unverified
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2G (graceful recovery without unauthorized access)
-- Rationale: Implemented; the acceptance scenario `expired-session-outage` covers it under FID-CLI-003 but does not declare this requirement.
+- Rationale: Implemented; the acceptance scenario `expired-session-outage` covers it under FID-CLI-003 but does not declare this requirement. Resolved by WI-0024 (2026-11-29).
 - Depends on: FID-EXC-004
 - Acceptance: A scenario declares FID-REL-010.
 - Positive test: Recovery: the next token request after the outage refreshes and succeeds.
 - Negative test: During the outage, no token is returned for an expired access token.
-- Evidence: src/Fides.Client/FidesClient.fs; tests/Fides.Acceptance/Scenarios.fs (`expired-session-outage`)
+- Evidence: src/Fides.Client/FidesClient.fs; src/Fides.Client/Tokens.fs (afterUnauthorized); tests/Fides.Acceptance/Scenarios.fs (`expired-session-outage`, `unauthorized-outage`); tests/Fides.Tests/ClientCorrectnessTests.fs; tests/Fides.Tests/ClientEndToEndTests.fs
 - Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider

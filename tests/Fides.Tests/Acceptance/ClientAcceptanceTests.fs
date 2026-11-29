@@ -60,6 +60,8 @@ let ``the client satisfies the callback scenario`` (id: string) =
 [<Trait("Verifies", "FID-CLI-002")>]
 [<Trait("Verifies", "FID-CLI-003")>]
 [<Trait("Verifies", "FID-TB-005")>]
+[<Trait("Verifies", "FID-SES-005")>]
+[<Trait("Verifies", "FID-REL-010")>]
 let ``the client satisfies the session scenario`` (id: string) =
     let scenario = sessionScenarios |> List.find (fun s -> s.Id = id)
 
