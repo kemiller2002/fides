@@ -132,14 +132,23 @@ module Protocol =
         | true, instant -> Some instant
         | _ -> None
 
-    /// A token response: the grant, and the identity on `/v1/token`.
-    let encodeGrant (grant: TokenGrant) (identity: Identity option) =
+    /// Whole seconds from `now` until `instant`, rounded down and never
+    /// negative, so a lifetime never outlasts the deadline it describes.
+    let lifetimeSeconds (now: DateTimeOffset) (instant: DateTimeOffset) =
+        max 0L (int64 (Math.Floor (instant - now).TotalSeconds))
+
+    let private grantObject (lifetimesAt: DateTimeOffset option) (grant: TokenGrant) (identity: Identity option) =
+        let lifetime (instant: DateTimeOffset) =
+            lifetimesAt |> Option.map (fun now -> Number(lifetimeSeconds now instant))
+
         render (
             objectOf
                 [ "accessToken", Some(String(Secret.reveal grant.AccessToken))
                   "accessTokenExpiresAt", Some(String(formatInstant grant.AccessTokenExpiresAt))
+                  "accessTokenExpiresIn", lifetime grant.AccessTokenExpiresAt
                   "refreshToken", Some(String(Secret.reveal grant.RefreshToken))
                   "refreshTokenExpiresAt", Some(String(formatInstant grant.RefreshTokenExpiresAt))
+                  "refreshTokenExpiresIn", lifetime grant.RefreshTokenExpiresAt
                   "identity",
                   identity
                   |> Option.map (fun i ->
@@ -151,6 +160,17 @@ module Protocol =
                             "login", Some(String i.Login)
                             "name", i.Name |> Option.map String ]) ]
         )
+
+    /// A token response without lifetimes: the absolute instants only. The
+    /// client stores its sessions this way, on its own clock.
+    let encodeGrant (grant: TokenGrant) (identity: Identity option) = grantObject None grant identity
+
+    /// The exchange's token response at `now` on its clock: the absolute
+    /// instants plus each token's remaining lifetime in seconds
+    /// (`accessTokenExpiresIn`, `refreshTokenExpiresIn`), so a client can
+    /// place the deadlines on its own clock (FID-REL-006).
+    let encodeGrantAt (now: DateTimeOffset) (grant: TokenGrant) (identity: Identity option) =
+        grantObject (Some now) grant identity
 
     let private identityOf root =
         JsonRead.child "identity" root
@@ -183,6 +203,29 @@ module Protocol =
                     identityOf root
                 )
             | _ -> None)
+
+    /// Reads a token response received at `receivedAt` on the reader's own
+    /// clock (FID-REL-006). When the response carries lifetimes, both
+    /// deadlines are `receivedAt` plus the lifetime, whatever the sender's
+    /// clock says; an older exchange that sends only absolute instants is read
+    /// as before.
+    let decodeGrantReceivedAt (receivedAt: DateTimeOffset) (body: string) : (TokenGrant * Identity option) option =
+        let lifetimes =
+            body
+            |> JsonRead.object (fun root ->
+                match JsonRead.int64 "accessTokenExpiresIn" root, JsonRead.int64 "refreshTokenExpiresIn" root with
+                | Some access, Some refresh when access >= 0L && refresh >= 0L -> Some(access, refresh)
+                | _ -> None)
+
+        decodeGrant body
+        |> Option.map (fun (grant, identity) ->
+            match lifetimes with
+            | Some(access, refresh) ->
+                { grant with
+                    AccessTokenExpiresAt = receivedAt.AddSeconds(float access)
+                    RefreshTokenExpiresAt = receivedAt.AddSeconds(float refresh) },
+                identity
+            | None -> grant, identity)
 
     let encodeRefusal (refusal: Refusal) = render (Object [ "error", String(code refusal) ])
 

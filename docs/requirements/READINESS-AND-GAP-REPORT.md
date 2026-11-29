@@ -101,6 +101,12 @@ Each of these tests got a `Verifies` trait only after its content was read and f
 No test was weakened, and no requirement was redefined, to accommodate
 these violations.
 
+Update 2026-11-29: V3 (FID-REL-006), V4 (FID-SES-005) and V6 (FID-IDN-009)
+are resolved by WI-0024 and verified at unit and simulated-provider level;
+FID-REL-007, FID-REL-010, FID-SES-009 and FID-IDN-004 gained their
+declaring tests in the same item. The counts in section 2 are the 2026-11-09
+snapshot; the generated matrix is current.
+
 ## 4. Critical security gaps
 
 1. **Application permissions finer than a repository cannot be enforced.**

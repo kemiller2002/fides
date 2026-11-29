@@ -15,7 +15,11 @@ module Tokens =
         | Refresh of Session
         | Unavailable of TokenUnavailable
 
-    /// What to do with the session for a token request now.
+    /// What to do with the session for a token request now. Every deadline is
+    /// on the client's own clock (FID-REL-006), and the boundaries fail closed
+    /// (FID-REL-007): the token is used only while more than the margin is
+    /// left; from `expiry - margin` on it is refreshed; at the refresh token's
+    /// expiry instant the session is expired and no refresh is attempted.
     let decide (now: DateTimeOffset) (state: SessionState) (session: Session option) =
         match session with
         | None ->
@@ -27,6 +31,21 @@ module Tokens =
         | Some session when session.Grant.RefreshTokenExpiresAt <= now -> Unavailable TokenUnavailable.Expired
         | Some session -> Refresh session
 
+    /// What to do when an application or Arca got a `401` for the access token
+    /// (FID-SES-005): one refresh attempt, never a verdict of revoked by
+    /// itself. The rejected access token is treated as expired from `now`, so
+    /// it is never handed out again, even if the refresh cannot reach the
+    /// exchange (FID-REL-010). A refresh token already at its expiry instant
+    /// cannot be used: the session is expired.
+    let afterUnauthorized (now: DateTimeOffset) (session: Session option) =
+        match session with
+        | None -> Unavailable TokenUnavailable.NoToken
+        | Some session when session.Grant.RefreshTokenExpiresAt <= now -> Unavailable TokenUnavailable.Expired
+        | Some session ->
+            Refresh
+                { session with
+                    Grant = { session.Grant with AccessTokenExpiresAt = min session.Grant.AccessTokenExpiresAt now } }
+
     /// How a refresh ended.
     type RefreshResult =
         /// New tokens; the session continues.
@@ -36,12 +55,15 @@ module Tokens =
         /// The exchange or provider failed; keep the session and retry later.
         | Unreachable of reason: string
 
-    /// Reads the exchange's answer to `/v1/refresh`.
-    let refreshed (session: Session) (outcome: HttpOutcome) =
+    /// Reads the exchange's answer to `/v1/refresh`, requested at `requestedAt`
+    /// on the client's clock. The new deadlines are `requestedAt` plus the
+    /// lifetimes the exchange sent (FID-REL-006); the request precedes the
+    /// answer, so the deadlines can only err early.
+    let refreshed (requestedAt: DateTimeOffset) (session: Session) (outcome: HttpOutcome) =
         match outcome with
         | Failed _ -> Unreachable(Protocol.code Protocol.ProviderUnavailable)
         | Responded { Status = 200; Body = body } ->
-            match Protocol.decodeGrant body with
+            match Protocol.decodeGrantReceivedAt requestedAt body with
             | Some(grant, _) -> Renewed { session with Grant = grant }
             | None -> Unreachable(Protocol.code Protocol.ProviderContractViolation)
         | Responded response ->

@@ -413,15 +413,21 @@ let sessionScenarios: SessionScenario list =
       { Id = "expired-refresh-token"; Category = ExpiredSession; Requirements = [ "FID-CLI-003" ]
         Description = "An expired access token whose refresh token has also expired yields expired, without calling the exchange"
         Session = Session(-30, -1); Events = []; Refresh = RefreshNotExpected; ExpectToken = "expired"; ExpectState = "expired" }
-      { Id = "expired-session-outage"; Category = ProviderOutage; Requirements = [ "FID-EXC-004"; "FID-CLI-003" ]
+      { Id = "expired-session-outage"; Category = ProviderOutage; Requirements = [ "FID-EXC-004"; "FID-CLI-003"; "FID-REL-010" ]
         Description = "An expired access token that cannot be refreshed during an outage is a transient provider failure, and the session is kept"
         Session = Session(-30, 100000); Events = []; Refresh = RefreshUnavailable; ExpectToken = "provider_unavailable"; ExpectState = "provider_unavailable" }
       { Id = "revoked-refresh"; Category = RevokedIdentity; Requirements = [ "FID-TB-005"; "FID-CLI-003" ]
         Description = "A refresh refused before the refresh token's expiry means the grant was revoked"
         Session = Session(-30, 100000); Events = []; Refresh = RefreshRefused; ExpectToken = "revoked"; ExpectState = "revoked" }
-      { Id = "revoked-identity-reported"; Category = RevokedIdentity; Requirements = [ "FID-TB-005"; "FID-CLI-003" ]
-        Description = "An application reporting a 401 for the token revokes the session"
-        Session = Session(120, 100000); Events = [ ApplicationReportedUnauthorized ]; Refresh = RefreshNotExpected; ExpectToken = "revoked"; ExpectState = "revoked" }
+      { Id = "revoked-identity-reported"; Category = RevokedIdentity; Requirements = [ "FID-TB-005"; "FID-CLI-003"; "FID-SES-005" ]
+        Description = "An application reporting a 401 for the token makes one refresh attempt; a refused refresh grant revokes the session"
+        Session = Session(120, 100000); Events = [ ApplicationReportedUnauthorized ]; Refresh = RefreshRefused; ExpectToken = "revoked"; ExpectState = "revoked" }
+      { Id = "unauthorized-refreshes"; Category = RevokedIdentity; Requirements = [ "FID-SES-005" ]
+        Description = "A 401 for a token whose refresh grant is still valid yields a new token and the session continues"
+        Session = Session(120, 100000); Events = [ ApplicationReportedUnauthorized ]; Refresh = RefreshSucceeds; ExpectToken = "token"; ExpectState = "signed_in" }
+      { Id = "unauthorized-outage"; Category = ProviderOutage; Requirements = [ "FID-SES-005"; "FID-REL-010" ]
+        Description = "A 401 during an outage keeps the session but never hands out the rejected token: provider_unavailable until a refresh succeeds"
+        Session = Session(120, 100000); Events = [ ApplicationReportedUnauthorized ]; Refresh = RefreshUnavailable; ExpectToken = "provider_unavailable"; ExpectState = "provider_unavailable" }
       { Id = "signed-out"; Category = Supporting; Requirements = [ "FID-CLI-003" ]
         Description = "With no session the token provider yields none"
         Session = NoSession; Events = []; Refresh = RefreshNotExpected; ExpectToken = "none"; ExpectState = "signed_out" }

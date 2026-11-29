@@ -190,3 +190,8 @@ let arcaTokens: Arca.TokenProvider = TokenBridge.ofClient fides
 ```
 
 When Arca reports a `401` for the token, call `fides.ReportUnauthorized()`.
+The client then makes one refresh attempt: a new token continues the session,
+a refused refresh grant ends it as `revoked` (stores cleared, other tabs
+told), and an outage keeps it as `provider_unavailable` without ever handing
+out the rejected token again (FID-SES-005, FID-REL-010). Call it once per
+`401`; do not loop on it.
