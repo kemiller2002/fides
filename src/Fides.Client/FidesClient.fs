@@ -188,11 +188,23 @@ module FidesClient =
 
         let reportUnauthorized () =
             async {
-                match Tokens.afterUnauthorized (ports.Now()) session with
+                // Read and mark the session under the refresh gate, so a refresh
+                // that completes concurrently is never overwritten by the older
+                // grant (whose refresh token the provider may have rotated).
+                let decision =
+                    lock refreshGate (fun () ->
+                        let decision = Tokens.afterUnauthorized (ports.Now()) session
+
+                        match decision with
+                        | Tokens.Refresh current -> session <- Some current
+                        | _ -> ()
+
+                        decision)
+
+                match decision with
                 | Tokens.Refresh current ->
                     // The rejected token is never handed out again; the refresh
                     // decides whether the session continues.
-                    session <- Some current
                     let! _ = refreshOnce current
                     ()
                 | Tokens.Unavailable TokenUnavailable.Expired -> do! forget SessionState.Expired
