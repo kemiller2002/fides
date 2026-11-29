@@ -591,10 +591,10 @@
         "fides,client,security,defect"
       ],
       "priority": "high",
-      "status": "captured",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:17.280Z",
-      "updatedAt": "2026-11-09T14:39:17.280Z",
+      "updatedAt": "2026-11-29T08:58:21Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
