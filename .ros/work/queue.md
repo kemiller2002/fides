@@ -52,4 +52,4 @@
 | WI-0047 | Retarget Aegis 2.0.1 -> 2.0.2 (detached capture no longer blocks single-threaded WebAssembly hosts) | complete |  | medium |
 | WI-0048 | Upgrade to echelon-current 1.42.0 (praxis 3.25.0, ordo 1.20.0, dokimos 0.11.1, Arca 0.7.0) | complete |  | medium |
 | WI-0049 | Upgrade to echelon-current 1.43.0 (Praxis 3.26.0, Arca 0.7.1) | complete |  | medium |
-| WI-0050 | FID-REL-010 follow-up: after a 401, the rejected access token is marked expired only in memory; a reload during an outage restores it from the session/local store. Persist the expiry mark (without overwriting a concurrently renewed grant) and add a restore test. | captured |  | medium |
+| WI-0050 | FID-REL-010 follow-up: after a 401, the rejected access token is marked expired only in memory; a reload during an outage restores it from the session/local store. Persist the expiry mark (without overwriting a concurrently renewed grant) and add a restore test. | complete |  | medium |
