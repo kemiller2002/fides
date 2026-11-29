@@ -30,6 +30,16 @@ and against the GitHub simulator only, not against live GitHub.
   refresh attempt (refused, then `revoked`); new scenarios
   `unauthorized-refreshes` and `unauthorized-outage`.
 
+Persisted 401 mark (WI-0050; FID-REL-010, FID-SES-009).
+
+- **EchelonFoundry.Fides.Client**: the expiry mark a 401 puts on the rejected
+  access token is written through to the session or local store, so a reload
+  during an outage no longer restores and hands out the rejected token. It is
+  written only by the holder of the refresh claim and only while the store
+  still holds that very grant unmarked (new pure decision
+  `Tokens.markToPersist`), so a grant renewed by this or another tab is never
+  overwritten. Memory-only sessions write nothing.
+
 ## 0.2.0 (2026-10-08)
 
 - **EchelonFoundry.Fides.Arca** (new): Arca's token provider backed by the
