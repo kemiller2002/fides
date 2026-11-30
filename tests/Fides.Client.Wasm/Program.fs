@@ -106,7 +106,7 @@ let private flow () =
 /// organizations signs in, acts in one, is refused the one they are not in,
 /// and moves to the other, with the exchange deriving membership each time.
 let private tenantFlow () =
-    let mutable github = TenantWorld.github |> join TenantWorld.acme octocat |> join TenantWorld.globex octocat
+    let mutable github = TenantWorld.github |> join acme octocat |> join globex octocat
     let tab = Dictionary<string, string>()
     let device = Dictionary<string, string>()
     let navigations = List<string>()
@@ -168,14 +168,14 @@ let private tenantFlow () =
     let view () = client.Tenancy() |> Option.get
     check "two memberships, none active" ((view ()).Memberships.Length = 2 && (view ()).Active.IsNone)
 
-    match now' (client.SwitchOrganization(TenantWorld.key TenantWorld.acme)) with
+    match now' (client.SwitchOrganization(TenantWorld.key acme)) with
     | Switched v -> check "acme is active with its repositories" (v.Active.Value.Tenant.Repositories.Length = 2)
     | other -> failwith $"switch to acme failed: {other}"
 
-    check "a non-member organization is not permitted" (now' (client.SwitchOrganization(TenantWorld.key TenantWorld.initech)) = NotPermitted)
+    check "a non-member organization is not permitted" (now' (client.SwitchOrganization(TenantWorld.key initech)) = NotPermitted)
     check "the previous organization is gone" ((view ()).Active.IsNone)
 
-    match now' (client.SwitchOrganization(TenantWorld.key TenantWorld.globex)) with
+    match now' (client.SwitchOrganization(TenantWorld.key globex)) with
     | Switched v -> check "globex is active with its repository" (v.Active.Value.Tenant.Repositories.Length = 1)
     | other -> failwith $"switch to globex failed: {other}"
 
