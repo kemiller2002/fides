@@ -65,13 +65,22 @@ module FidesClient =
     /// The cross-tab messages. They carry no token, only what happened.
     let message (configuration: ClientConfiguration) (event: string) = $"fides:{configuration.Application}:{event}"
 
-    let create (configuration: ClientConfiguration) (catalog: ProviderCatalog) (ports: ClientPorts) : FidesClient =
+    /// A client that applies the application's own session limits and
+    /// serializes refresh across tabs (FID-SES-001..003).
+    let createWith (policy: SessionPolicy) (configuration: ClientConfiguration) (catalog: ProviderCatalog) (ports: ClientPorts) : FidesClient =
         let mutable session: Session option = None
+        // The last token request this tab made (FID-SES-002); the stores hold
+        // the same instant for stored retention, so sibling tabs share it.
+        let mutable lastActivity: DateTimeOffset option = None
         let mutable state = SignedOut
         let mutable refreshing: Task<Result<AccessToken, TokenUnavailable>> option = None
         let refreshGate = obj ()
 
         let key = sessionKey configuration
+        let activityKey = $"fides.{configuration.Application}.activity"
+        // The refresh lock lives in the shared store whatever the retention
+        // mode; it holds an owner and a lease end, never a token.
+        let lockKey = $"fides.{configuration.Application}.refresh-lock"
         let broadcast event = ports.Broadcast(message configuration event)
 
         let storeFor =
@@ -84,6 +93,21 @@ module FidesClient =
             async {
                 do! ports.TabStorage.Remove key
                 do! ports.DeviceStorage.Remove key
+                do! ports.TabStorage.Remove activityKey
+                do! ports.DeviceStorage.Remove activityKey
+            }
+
+        // A token request is activity; recorded only when an idle timeout is
+        // set, so the default policy writes nothing extra.
+        let recordActivity (current: Session) =
+            async {
+                if policy.IdleTimeout.IsSome then
+                    let at = ports.Now()
+                    lastActivity <- Some at
+
+                    match storeFor current.Retention with
+                    | Some store -> do! store.Write activityKey (Protocol.formatInstant at)
+                    | None -> ()
             }
 
         let save (next: Session) =
@@ -95,11 +119,15 @@ module FidesClient =
                 match storeFor next.Retention with
                 | Some store -> do! store.Write key (Codec.encodeSession next)
                 | None -> ()
+
+                lastActivity <- None
+                do! recordActivity next
             }
 
         let forget (next: SessionState) =
             async {
                 session <- None
+                lastActivity <- None
                 state <- next
                 do! clearStores ()
             }
@@ -109,6 +137,20 @@ module FidesClient =
                 let! inTab = ports.TabStorage.Read key
                 let! onDevice = ports.DeviceStorage.Read key
                 return [ inTab; onDevice ] |> List.choose id |> List.tryPick Codec.decodeSession
+            }
+
+        // Whether the session may continue by the application's own limits,
+        // judged on this client's clock from the sign-in time and the later of
+        // this tab's and the store's last activity (FID-SES-001, FID-SES-002).
+        let verdictFor (current: Session) (activity: DateTimeOffset option) =
+            async {
+                let! stored =
+                    match storeFor current.Retention with
+                    | Some store -> async { return! store.Read activityKey }
+                    | None -> async { return None }
+
+                let known = [ activity; stored |> Option.bind Protocol.parseInstant ] |> List.choose id |> List.sortDescending |> List.tryHead
+                return Lifecycle.verdict policy (ports.Now()) current.Identity.AuthenticatedAt known
             }
 
         // Writes a 401's expiry mark through to the store (WI-0050). Called only
@@ -128,7 +170,8 @@ module FidesClient =
                 | None -> ()
             }
 
-        let refresh (current: Session) =
+        // The exchange call itself, made only by the tab holding the refresh lock.
+        let exchangeRefresh (current: Session) =
             async {
                 do! persistMark ()
                 let request = Protocol.encodeRefreshRequest { Application = configuration.Application; RefreshToken = Secret.reveal current.Grant.RefreshToken }
@@ -167,6 +210,101 @@ module FidesClient =
                     return Error(TokenUnavailable.ProviderFailed reason)
             }
 
+        // The refresh, with the lock held. A sibling tab may have rotated the
+        // grant while this tab waited: its stored session is used, so two tabs
+        // needing a refresh at once make one exchange call (FID-SES-003). The
+        // sibling's session must itself be within the application's limits;
+        // this token request counts as its activity.
+        let refreshLocked (current: Session) =
+            async {
+                let! stored = readStored ()
+                let now = ports.Now()
+
+                let sibling =
+                    match stored with
+                    | Some other when other.Grant.RefreshToken <> current.Grant.RefreshToken ->
+                        match Tokens.decide now (SignedIn other.Identity) (Some other) with
+                        | Tokens.Use token when Lifecycle.verdict policy now other.Identity.AuthenticatedAt (Some now) = Active -> Some(other, token)
+                        | _ -> None
+                    | _ -> None
+
+                match sibling with
+                | Some(other, token) ->
+                    session <- Some other
+                    state <- SignedIn other.Identity
+                    return Ok token
+                | None -> return! exchangeRefresh current
+            }
+
+        // Claims the refresh lock, or gives up after the timing's attempts.
+        // Browser storage has no compare-and-swap: see `RefreshLock`.
+        let acquireLock () =
+            async {
+                let timing = policy.RefreshLock
+                let owner = ports.RandomBytes 16 |> Array.map (fun b -> b.ToString "x2") |> String.concat ""
+
+                let readClaim () =
+                    async {
+                        let! text = ports.DeviceStorage.Read lockKey
+                        return text |> Option.bind Codec.decodeClaim
+                    }
+
+                let wait (span: TimeSpan) = if span > TimeSpan.Zero then Async.Sleep span else async { () }
+
+                let rec attempt (n: int) =
+                    async {
+                        let! stored = readClaim ()
+
+                        let! won =
+                            async {
+                                match RefreshLock.standing timing (ports.Now()) stored with
+                                | RefreshLock.Held -> return false
+                                | RefreshLock.Free ->
+                                    do! ports.DeviceStorage.Write lockKey (Codec.encodeClaim (RefreshLock.claim timing owner (ports.Now())))
+                                    do! wait timing.Settle
+                                    let! after = readClaim ()
+                                    return RefreshLock.holds owner (ports.Now()) after
+                            }
+
+                        if won then
+                            return Some owner
+                        elif n >= timing.Attempts then
+                            return None
+                        else
+                            do! wait timing.Poll
+                            return! attempt (n + 1)
+                    }
+
+                return! attempt 1
+            }
+
+        // Removes the claim only while it is still this tab's; the read and the
+        // removal are not atomic, which the lease bounds.
+        let releaseLock (owner: string) =
+            async {
+                let! text = ports.DeviceStorage.Read lockKey
+
+                match text |> Option.bind Codec.decodeClaim with
+                | Some claim when claim.Owner = owner -> do! ports.DeviceStorage.Remove lockKey
+                | _ -> ()
+            }
+
+        let refresh (current: Session) =
+            async {
+                match! acquireLock () with
+                | None ->
+                    // Never present a refresh token without the lock; the
+                    // session is kept and the caller may retry.
+                    return Error(TokenUnavailable.ProviderFailed "refresh_lock_unavailable")
+                | Some owner ->
+                    let! outcome = refreshLocked current |> Async.Catch
+                    do! releaseLock owner
+
+                    match outcome with
+                    | Choice1Of2 result -> return result
+                    | Choice2Of2 error -> return raise error
+            }
+
         // At most one refresh at a time, even across threads: the first caller
         // claims it under the lock and runs it outside the lock; everyone else
         // awaits the same result.
@@ -198,16 +336,35 @@ module FidesClient =
 
         let token () =
             async {
-                match Tokens.decide (ports.Now()) state session with
-                | Tokens.Use token -> return Ok token
-                | Tokens.Unavailable TokenUnavailable.Expired when session.IsSome ->
+                let current = session
+
+                // Past the application's own limits the session ends as
+                // `expired` and no refresh is attempted (FID-SES-001/002).
+                let! verdict =
+                    match current with
+                    | Some found -> verdictFor found lastActivity
+                    | None -> async { return Active }
+
+                match verdict with
+                | LifetimeEnded
+                | IdleEnded ->
                     do! forget SessionState.Expired
                     return Error TokenUnavailable.Expired
-                | Tokens.Unavailable reason -> return Error reason
-                | Tokens.Refresh current -> return! refreshOnce current
+                | Active ->
+                    match current with
+                    | Some found -> do! recordActivity found
+                    | None -> ()
+
+                    match Tokens.decide (ports.Now()) state session with
+                    | Tokens.Use token -> return Ok token
+                    | Tokens.Unavailable TokenUnavailable.Expired when session.IsSome ->
+                        do! forget SessionState.Expired
+                        return Error TokenUnavailable.Expired
+                    | Tokens.Unavailable reason -> return Error reason
+                    | Tokens.Refresh found -> return! refreshOnce found
             }
 
-        let reportUnauthorized () =
+        let unauthorizedWithin () =
             async {
                 // Read and mark the session under the refresh gate, so a refresh
                 // that completes concurrently is never overwritten by the older
@@ -231,6 +388,20 @@ module FidesClient =
                 | Tokens.Unavailable TokenUnavailable.Expired -> do! forget SessionState.Expired
                 | Tokens.Unavailable _
                 | Tokens.Use _ -> ()
+            }
+
+        let reportUnauthorized () =
+            async {
+                let! verdict =
+                    match session with
+                    | Some found -> verdictFor found lastActivity
+                    | None -> async { return Active }
+
+                // A session past the application's limits is not refreshed.
+                match verdict with
+                | Active -> do! unauthorizedWithin ()
+                | LifetimeEnded
+                | IdleEnded -> do! forget SessionState.Expired
             }
 
         let signIn (retention: Retention) =
@@ -290,8 +461,15 @@ module FidesClient =
 
                     match stored with
                     | Some found when found.Grant.RefreshTokenExpiresAt > ports.Now() ->
-                        session <- Some found
-                        state <- SignedIn found.Identity
+                        // The stored activity decides idleness; none stored
+                        // falls back to the sign-in time.
+                        let! verdict = verdictFor found None
+
+                        if verdict = Active then
+                            session <- Some found
+                            state <- SignedIn found.Identity
+                        else
+                            do! forget SessionState.Expired
                     | Some _ -> do! forget SessionState.Expired
                     | None -> ()
 
@@ -342,3 +520,7 @@ module FidesClient =
           ReportUnauthorized = reportUnauthorized
           SignOut = signOut
           Receive = receive }
+
+    /// A client with no limits beyond the provider's own token lifetimes.
+    let create (configuration: ClientConfiguration) (catalog: ProviderCatalog) (ports: ClientPorts) : FidesClient =
+        createWith SessionPolicy.unlimited configuration catalog ports

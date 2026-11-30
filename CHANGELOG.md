@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+Session lifecycle (WI-0029; FID-SES-001, FID-SES-002, FID-SES-003; FID-SES-010
+stays open). Verified by unit tests only, not in a real browser or against live
+GitHub. No protocol change.
+
+- **EchelonFoundry.Fides.Client**: new `SessionPolicy` (`create`, `unlimited`)
+  and `FidesClient.createWith`; `FidesClient.create` is unchanged and applies no
+  limit. A maximum lifetime (from `Identity.AuthenticatedAt`, never extended by
+  refresh) and an idle timeout (from the last token request) end the session as
+  `expired` without a refresh, on the client's clock, failing closed on an
+  unknown or future time.
+- A refresh takes a lease in local storage (`fides.<application>.refresh-lock`)
+  and adopts a sibling tab's newer stored session, so two tabs make one
+  exchange call. Browser storage has no compare-and-swap; the limits are in
+  `docs/client/README.md`. A tab that cannot take the lock does not refresh.
+- Not done: "sign out everywhere" (FID-SES-010) needs an exchange endpoint, WI-0053;
+  the browser-level test of the lock is WI-0054.
+
+### Earlier in this release
+
 Identity model (WI-0028; FID-IDN-003, FID-IDN-008, FID-IDN-010; FID-IDN-006 and
 FID-IDN-007 stay deferred). Verified by unit tests only, not against live GitHub.
 

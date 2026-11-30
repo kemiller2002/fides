@@ -89,7 +89,7 @@ satisfied by the GitHub simulator.
 | Client library | 4 | 0 | 0 | 0 | 0 | 4 |
 | Verification obligations | 5 | 1 | 2 | 6 | 0 | 14 |
 | A. Identity and authentication | 8 | 0 | 0 | 0 | 2 | 10 |
-| A. Sessions | 3 | 1 | 5 | 1 | 0 | 10 |
+| A. Sessions | 5 | 2 | 2 | 1 | 0 | 10 |
 | A. Non-human identities | 0 | 0 | 4 | 0 | 0 | 4 |
 | B. Authorization | 1 | 3 | 7 | 0 | 0 | 11 |
 | C. Data-layer security | 3 | 1 | 4 | 0 | 1 | 9 |
@@ -97,7 +97,7 @@ satisfied by the GitHub simulator.
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
 | F. Operational security | 3 | 3 | 6 | 2 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 57 | 11 | 44 | 12 | 7 | 131 |
+| **Total** | 59 | 12 | 41 | 12 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -198,9 +198,9 @@ satisfied by the GitHub simulator.
 | FID-IDN-008 | P2 | Fides.Governance | implemented-verified | added | docs/client/README.md (Identity: principal, authentication time, recovery); docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md (S5, S10); d... | document | document |
 | FID-IDN-009 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs (signIn, completeCallback); tests/Fides.Tests/ClientCorrectnessTests.fs; tests/Fides.Tests/ClientEndToEnd... | unit, simulated-provider | unit, simulated-provider |
 | FID-IDN-010 | P2 | Fides.Client | implemented-verified | added | src/Fides/Provider.fs (Identity.AuthenticatedAt, authenticatedWithin); src/Fides/Service.fs; src/Fides.Client/SignIn.fs; tests/Fides.Test... | unit | unit |
-| FID-SES-001 | P1 | Fides.Client | missing | added | none | none | unit |
-| FID-SES-002 | P2 | Fides.Client | missing | added | none | none | unit |
-| FID-SES-003 | P1 | Fides.Client | missing | added | none | none | unit, browser-wasm |
+| FID-SES-001 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/Lifecycle.fs (SessionPolicy, Lifecycle.verdict); src/Fides.Client/FidesClient.fs (createWith: token, reportUnauthorized,... | unit | unit |
+| FID-SES-002 | P2 | Fides.Client | implemented-verified | added | src/Fides.Client/Lifecycle.fs (SessionPolicy, Lifecycle.verdict); src/Fides.Client/FidesClient.fs (createWith: recordActivity, verdictFor... | unit | unit |
+| FID-SES-003 | P1 | Fides.Client | implemented-unverified | added | src/Fides.Client/Lifecycle.fs (RefreshLock); src/Fides.Client/FidesClient.fs (createWith: acquireLock, refreshLocked); tests/Fides.Tests/... | unit | unit, browser-wasm |
 | FID-SES-004 | P0 | Fides.Core | blocked | added | none | none | simulated-provider, live-provider |
 | FID-SES-005 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs (reportUnauthorized); src/Fides.Client/Tokens.fs (afterUnauthorized); tests/Fides.Acceptance/Scenarios.fs... | unit, simulated-provider | unit, simulated-provider |
 | FID-SES-006 | P0 | Fides.Client | implemented-unverified | added | src/Fides.Client/FidesClient.fs; tests/Fides.Tests/ClientTests.fs | unit | unit, live-provider |

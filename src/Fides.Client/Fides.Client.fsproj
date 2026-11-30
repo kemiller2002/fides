@@ -16,6 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Model.fs" />
+    <Compile Include="Lifecycle.fs" />
     <Compile Include="Codec.fs" />
     <Compile Include="SignIn.fs" />
     <Compile Include="Tokens.fs" />

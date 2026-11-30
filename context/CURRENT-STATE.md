@@ -88,6 +88,16 @@ Fides is the common Echelon authentication and single sign-on (SSO) identity bou
   not live); FID-IDN-006 and FID-IDN-007 stay deferred until a second
   provider is approved. Catalogue now: 57 verified, 11 implemented-unverified,
   44 missing, 12 blocked, 7 deferred.
+- Session lifecycle (WI-0029, 2026-11-30): `SessionPolicy` and
+  `FidesClient.createWith` add a maximum lifetime (from the sign-in, not
+  extended by refresh) and an idle timeout (from the last token request),
+  both on the client's clock and failing closed; refresh takes a
+  local-storage lease and adopts a sibling tab's newer session. FID-SES-001
+  and FID-SES-002 are verified (unit); FID-SES-003 is implemented-unverified
+  (unit only; the lease is best effort without compare-and-swap, real-browser
+  test in WI-0054); FID-SES-010 stays missing (WI-0053: needs an exchange
+  endpoint). Catalogue now: 59 verified, 12 implemented-unverified, 41
+  missing, 12 blocked, 7 deferred.
 - Pins are current with echelon-current 1.43.0 (Praxis 3.26.0, Ordo
   1.20.0, Dokimos 0.11.1, Arca 0.7.1; WI-0049). WI-0034's first step is
   therefore done; its Dokimos requirement verification is still open.

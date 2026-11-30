@@ -70,3 +70,14 @@ module Codec =
                 | Some(grant, Some identity), Some retention -> Some { Grant = grant; Identity = identity; Retention = retention }
                 | _ -> None
             | _ -> None)
+
+    /// The refresh lock's claim: an owner and a lease end. No secret.
+    let encodeClaim (claim: LockClaim) =
+        render (objectOf [ "owner", Some(String claim.Owner); "expiresAt", Some(String(Protocol.formatInstant claim.ExpiresAt)) ])
+
+    let decodeClaim (text: string) =
+        text
+        |> JsonRead.object (fun root ->
+            match JsonRead.string "owner" root, JsonRead.string "expiresAt" root |> Option.bind Protocol.parseInstant with
+            | Some owner, Some expiresAt when owner.Length > 0 -> Some { Owner = owner; ExpiresAt = expiresAt }
+            | _ -> None)
