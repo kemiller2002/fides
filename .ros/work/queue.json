@@ -706,10 +706,10 @@
         "fides,client,sessions"
       ],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:18.962Z",
-      "updatedAt": "2026-11-30T07:09:08Z",
+      "updatedAt": "2026-11-30T07:24:39Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
