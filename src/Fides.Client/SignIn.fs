@@ -77,10 +77,13 @@ module SignIn =
         match outcome with
         | Failed _ -> Error Protocol.ProviderUnavailable
         | Responded { Status = 200; Body = body } ->
-            match Protocol.decodeGrantReceivedAt requestedAt body with
+            match Protocol.decodeGrantReceivedAt requestedAt body, Protocol.decodeTenancy body with
             // The authentication time is the instant the client sent the
             // request, on its own clock, whatever the exchange's clock says
             // (FID-IDN-010, FID-REL-006); a refresh never sets it again.
-            | Some(grant, Some identity) -> Ok { Grant = grant; Identity = { identity with AuthenticatedAt = Some requestedAt }; Retention = retention }
+            | Some(grant, Some identity), Protocol.NoTenancy ->
+                Ok { Grant = grant; Identity = { identity with AuthenticatedAt = Some requestedAt }; Retention = retention; Tenancy = None }
+            | Some(grant, Some identity), Protocol.Tenancy view ->
+                Ok { Grant = grant; Identity = { identity with AuthenticatedAt = Some requestedAt }; Retention = retention; Tenancy = Some view }
             | _ -> Error Protocol.ProviderContractViolation
         | Responded response -> Error(Protocol.decodeRefusal response.Body |> Option.defaultValue Protocol.ProviderUnavailable)

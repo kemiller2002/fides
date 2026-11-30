@@ -14,6 +14,7 @@
     <Compile Include="Scenarios.fs" />
     <Compile Include="SimulatedHost.fs" />
     <Compile Include="ExchangeFixture.fs" />
+    <Compile Include="TenantWorld.fs" />
     <Compile Include="ScenarioRunner.fs" />
     <Compile Include="SimulatorHttpHandler.fs" />
     <Compile Include="Conformance.fs" />

@@ -98,6 +98,23 @@ Fides is the common Echelon authentication and single sign-on (SSO) identity bou
   test in WI-0054); FID-SES-010 stays missing (WI-0053: needs an exchange
   endpoint). Catalogue now: 59 verified, 12 implemented-unverified, 41
   missing, 12 blocked, 7 deferred.
+- Tenant model (WI-0037, 2026-11-30): a tenant is a GitHub organization (by
+  numeric id, `github-org:<id>`) and the repositories the operator configured
+  for it (`tenants`); membership is GitHub's, read with the person's own token
+  at every sign-in, refresh and switch, never stored or asserted by a client
+  (protocol 2.2.0, additive; `POST /v1/organization`, `tenancy`, two new
+  refusals). The exchange signs the active tenant context and verifies it on
+  refresh; a revoked membership at refresh ends the grant, a switch to an
+  organization the person is not in is denied with no repository contacted,
+  and a tampered context is refused. `FidesClient.SwitchOrganization` clears
+  the previous organization first and `OnOrganizationChanged` tells the
+  application. FID-ORG-001, FID-ORG-002, FID-ORG-007 and FID-DATA-003 are
+  verified (unit, simulated-provider); FID-ORG-003 (UI half) and
+  FID-DATA-004 (live cross-tenant test) are implemented-unverified, open in
+  WI-0055. Organization administration, invitations and delegation stay
+  deferred (WI-0038). Redeploy the AWS template (new routes) before an
+  application configures tenants. Catalogue now: 63 verified, 14
+  implemented-unverified, 35 missing, 12 blocked, 7 deferred.
 - Pins are current with echelon-current 1.43.0 (Praxis 3.26.0, Ordo
   1.20.0, Dokimos 0.11.1, Arca 0.7.1; WI-0049). WI-0034's first step is
   therefore done; its Dokimos requirement verification is still open.

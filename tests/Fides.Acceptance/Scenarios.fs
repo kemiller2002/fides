@@ -34,21 +34,33 @@ type Registration =
     { Application: string
       Origins: string list
       RedirectUris: string list
-      RequiredRepository: string option }
+      RequiredRepository: string option
+      /// The organizations the application serves and their repositories (WI-0037).
+      Tenants: (Organization * string list) list }
 
 let chrona =
     { Application = "chrona-test"
       Origins = [ "https://chrona.example" ]
       RedirectUris = [ "https://chrona.example/auth/callback" ]
-      RequiredRepository = None }
+      RequiredRepository = None
+      Tenants = [] }
 
 let summa =
     { Application = "summa-test"
       Origins = [ "https://summa.example" ]
       RedirectUris = [ "https://summa.example/auth/callback" ]
-      RequiredRepository = Some "echelon-data/summa" }
+      RequiredRepository = Some "echelon-data/summa"
+      Tenants = [] }
 
-let registrations = [ chrona; summa ]
+/// An application that serves two organizations (WI-0037).
+let atlas =
+    { Application = "atlas-test"
+      Origins = [ "https://atlas.example" ]
+      RedirectUris = [ "https://atlas.example/auth/callback" ]
+      RequiredRepository = None
+      Tenants = [ acme, [ "acme/data" ]; globex, [ "globex/data" ] ] }
+
+let registrations = [ chrona; summa; atlas ]
 
 /// The RFC 7636 appendix B verifier: a well-formed PKCE verifier.
 let verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
@@ -136,6 +148,10 @@ let signedInAtGitHub (registration: Registration) (user: User) (world: World) =
     world, { Code = code; Responses = [] }
 
 let private arrange = signedInAtGitHub chrona octocat
+
+/// GitHub with acme and globex, and octocat in both (hubot in neither).
+let private organizations (world: World) =
+    world |> addOrganization acme |> addOrganization globex |> join acme octocat |> join globex octocat
 let private holds _ _ = None
 let private step call expect =
     { Call = call; Expect = expect; AdvanceBefore = TimeSpan.Zero }
@@ -288,6 +304,25 @@ let exchangeScenarios: ExchangeScenario list =
               fun world _ ->
                   if world.AccessTokens |> Map.exists (fun _ r -> r.Revoked) then Some "a token was revoked through the wrong application"
                   else None }
+
+      { scenario "organization-access-denied" Supporting [ "FID-ORG-002"; "FID-ORG-007" ] "A person in no organization the application serves is refused, and the token is revoked" [
+            step (token atlas) (Refused(403, "organization_access_denied"))
+        ] with
+          Arrange = fun world -> signedInAtGitHub atlas hubot (organizations world)
+          Afterwards =
+              fun world _ ->
+                  if world.AccessTokens |> Map.exists (fun _ r -> not r.Revoked) then Some "a refused person's token stayed usable" else None }
+
+      scenario "tenant-context-invalid" Supporting [ "FID-DATA-003"; "FID-ORG-007" ] "A refresh presenting a tenant context the exchange did not issue is refused" [
+          step (token atlas) (Status 200)
+          step (fun c ->
+              post "/v1/refresh" (Some "https://atlas.example")
+                  (Fides.JsonWrite.render (Fides.JsonWrite.Object [ "application", Fides.JsonWrite.String "atlas-test"
+                                                                    "refreshToken", Fides.JsonWrite.String(previous "refreshToken" 0 c)
+                                                                    "tenantContext", Fides.JsonWrite.Object [ "organization", Fides.JsonWrite.String "github-org:9919"; "proof", Fides.JsonWrite.String "forged" ] ])))
+              (Refused(403, "tenant_context_invalid"))
+      ]
+      |> fun s -> { s with Arrange = fun world -> signedInAtGitHub atlas octocat (organizations world) }
 
       scenario "expired-session" ExpiredSession [ "FID-TB-005" ] "A refresh token past its six-month expiry is refused" [
           step (token chrona) (Status 200)

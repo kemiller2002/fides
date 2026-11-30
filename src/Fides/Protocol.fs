@@ -20,6 +20,13 @@ module Protocol =
         | RepositoryAccessDenied
         /// A revocation not bound to the requesting application (protocol 2.0).
         | GrantNotBound
+        /// The person belongs to no organization the application serves, or
+        /// no longer does, or asked to act in one they do not belong to
+        /// (protocol 2.2).
+        | OrganizationAccessDenied
+        /// A tenant context the exchange did not issue to this person for this
+        /// application (protocol 2.2).
+        | TenantContextInvalid
         | ProviderUnavailable
         | ProviderContractViolation
         | NotFound
@@ -28,7 +35,7 @@ module Protocol =
     let allRefusals =
         [ MalformedRequest; UnknownApplication; OriginNotAllowed; RedirectUriNotAllowed; InvalidCodeVerifier
           ConfigurationUnavailable; CodeRejected; RefreshRejected; IdentityRevoked; RepositoryAccessDenied
-          GrantNotBound; ProviderUnavailable; ProviderContractViolation; NotFound; MethodNotAllowed ]
+          GrantNotBound; OrganizationAccessDenied; TenantContextInvalid; ProviderUnavailable; ProviderContractViolation; NotFound; MethodNotAllowed ]
 
     let code =
         function
@@ -43,6 +50,8 @@ module Protocol =
         | IdentityRevoked -> "identity_revoked"
         | RepositoryAccessDenied -> "repository_access_denied"
         | GrantNotBound -> "grant_not_bound"
+        | OrganizationAccessDenied -> "organization_access_denied"
+        | TenantContextInvalid -> "tenant_context_invalid"
         | ProviderUnavailable -> "provider_unavailable"
         | ProviderContractViolation -> "provider_contract_violation"
         | NotFound -> "not_found"
@@ -59,6 +68,8 @@ module Protocol =
         | IdentityRevoked -> 401
         | OriginNotAllowed
         | RepositoryAccessDenied
+        | OrganizationAccessDenied
+        | TenantContextInvalid
         | GrantNotBound -> 403
         | NotFound -> 404
         | MethodNotAllowed -> 405
@@ -75,6 +86,8 @@ module Protocol =
     let TokenPath = "/v1/token"
     let RefreshPath = "/v1/refresh"
     let RevokePath = "/v1/revoke"
+    /// `POST /v1/organization` (protocol 2.2): switch the active organization.
+    let SwitchPath = "/v1/organization"
 
     /// `POST /v1/token`.
     type TokenRequest =
@@ -84,7 +97,22 @@ module Protocol =
           RedirectUri: string }
 
     /// `POST /v1/refresh`.
-    type RefreshRequest = { Application: string; RefreshToken: string }
+    /// `Tenant` (protocol 2.2) is the active tenant the client holds, returned
+    /// to the exchange to be verified; it is never taken as given.
+    type RefreshRequest =
+        { Application: string
+          RefreshToken: string
+          Tenant: PresentedTenant option }
+
+    /// `POST /v1/organization` (protocol 2.2). `Organization` is a request to
+    /// act in an organization: the exchange derives the person's memberships
+    /// itself and grants it only to a member. `RefreshToken` is the bound
+    /// refresh token that proves the access token is this application's.
+    type SwitchRequest =
+        { Application: string
+          AccessToken: string
+          RefreshToken: string option
+          Organization: string }
 
     /// `POST /v1/revoke`. `RefreshToken` (protocol 2.0) is the session's
     /// bound refresh token; it proves the access token was issued through the
@@ -110,13 +138,47 @@ module Protocol =
             | _ -> None)
 
     let encodeRefreshRequest (r: RefreshRequest) =
-        render (Object [ "application", String r.Application; "refreshToken", String r.RefreshToken ])
+        render (
+            objectOf
+                [ "application", Some(String r.Application)
+                  "refreshToken", Some(String r.RefreshToken)
+                  "tenantContext",
+                  r.Tenant |> Option.map (fun t -> Object [ "organization", String t.Claimed; "proof", String t.Proof ]) ]
+        )
 
     let decodeRefreshRequest (body: string) =
         body
         |> JsonRead.object (fun root ->
             match text "application" root, text "refreshToken" root with
-            | Some application, Some token -> Some { Application = application; RefreshToken = token }
+            | Some application, Some token ->
+                // A present but unreadable tenant context is not ignored: it is
+                // carried as an empty claim, which never verifies.
+                let tenant =
+                    if JsonRead.has "tenantContext" root then
+                        match JsonRead.child "tenantContext" root with
+                        | Some t -> Some { Claimed = text "organization" t |> Option.defaultValue ""; Proof = text "proof" t |> Option.defaultValue "" }
+                        | None -> Some { Claimed = ""; Proof = "" }
+                    else
+                        None
+
+                Some { Application = application; RefreshToken = token; Tenant = tenant }
+            | _ -> None)
+
+    let encodeSwitchRequest (r: SwitchRequest) =
+        render (
+            objectOf
+                [ "application", Some(String r.Application)
+                  "accessToken", Some(String r.AccessToken)
+                  "refreshToken", r.RefreshToken |> Option.map String
+                  "organization", Some(String r.Organization) ]
+        )
+
+    let decodeSwitchRequest (body: string) =
+        body
+        |> JsonRead.object (fun root ->
+            match text "application" root, text "accessToken" root, text "organization" root with
+            | Some application, Some access, Some organization ->
+                Some { Application = application; AccessToken = access; RefreshToken = text "refreshToken" root; Organization = organization }
             | _ -> None)
 
     let encodeRevokeRequest (r: RevokeRequest) =
@@ -151,7 +213,29 @@ module Protocol =
     let lifetimeSeconds (now: DateTimeOffset) (instant: DateTimeOffset) =
         max 0L (int64 (Math.Floor (instant - now).TotalSeconds))
 
-    let private grantObject (lifetimesAt: DateTimeOffset option) (grant: TokenGrant) (identity: Identity option) =
+    let private tenancyValue (view: TenantView) =
+        let repositories (tenant: Tenant) = Array(tenant.Repositories |> List.map (RepositoryName.value >> String))
+
+        objectOf
+            [ "memberships",
+              Some(
+                  Array(
+                      view.Memberships
+                      |> List.map (fun m -> Object [ "organization", String(OrganizationKey.value m.Organization); "login", String m.Login ])
+                  )
+              )
+              "active",
+              view.Active
+              |> Option.map (fun a ->
+                  Object
+                      [ "organization", String(OrganizationKey.value a.Tenant.Organization)
+                        "repositories", repositories a.Tenant
+                        "proof", String a.Proof ]) ]
+
+    /// A tenancy view as a JSON object (protocol 2.2).
+    let encodeTenancy (view: TenantView) = render (tenancyValue view)
+
+    let private grantObject (lifetimesAt: DateTimeOffset option) (grant: TokenGrant) (identity: Identity option) (tenancy: TenantView option) =
         let lifetime (instant: DateTimeOffset) =
             lifetimesAt |> Option.map (fun now -> Number(lifetimeSeconds now instant))
 
@@ -175,19 +259,30 @@ module Protocol =
                             "name", i.Name |> Option.map String
                             // Derived and additive (2.1.0): the key applications use.
                             "principal", Principal.create i.Provider i.Subject |> Option.map (Principal.value >> String)
-                            "authenticatedAt", i.AuthenticatedAt |> Option.map (formatInstant >> String) ]) ]
+                            "authenticatedAt", i.AuthenticatedAt |> Option.map (formatInstant >> String) ])
+                  "tenancy", tenancy |> Option.map tenancyValue ]
         )
 
     /// A token response without lifetimes: the absolute instants only. The
     /// client stores its sessions this way, on its own clock.
-    let encodeGrant (grant: TokenGrant) (identity: Identity option) = grantObject None grant identity
+    let encodeGrant (grant: TokenGrant) (identity: Identity option) = grantObject None grant identity None
+
+    /// The same with the session's tenancy (protocol 2.2), which a client
+    /// stores with its session.
+    let encodeGrantWith (grant: TokenGrant) (identity: Identity option) (tenancy: TenantView option) =
+        grantObject None grant identity tenancy
 
     /// The exchange's token response at `now` on its clock: the absolute
     /// instants plus each token's remaining lifetime in seconds
     /// (`accessTokenExpiresIn`, `refreshTokenExpiresIn`), so a client can
     /// place the deadlines on its own clock (FID-REL-006).
     let encodeGrantAt (now: DateTimeOffset) (grant: TokenGrant) (identity: Identity option) =
-        grantObject (Some now) grant identity
+        grantObject (Some now) grant identity None
+
+    /// The same with the person's tenancy (protocol 2.2), for an application
+    /// that serves organizations.
+    let encodeGrantAtWith (now: DateTimeOffset) (grant: TokenGrant) (identity: Identity option) (tenancy: TenantView option) =
+        grantObject (Some now) grant identity tenancy
 
     let private identityOf root =
         JsonRead.child "identity" root
@@ -244,6 +339,64 @@ module Protocol =
                     RefreshTokenExpiresAt = receivedAt.AddSeconds(float refresh) },
                 identity
             | None -> grant, identity)
+
+    /// The answer to `POST /v1/organization`: the new tenancy only.
+    let encodeSwitched (view: TenantView) = render (Object [ "tenancy", tenancyValue view ])
+
+    /// How the `tenancy` of a response body reads (protocol 2.2).
+    type TenancyRead =
+        /// No `tenancy`: a single-tenant application, or an exchange before 2.2.
+        | NoTenancy
+        | Tenancy of TenantView
+        /// A `tenancy` that is not well formed, or whose active organization is
+        /// not one of its memberships. A reader treats it as a contract
+        /// violation and keeps no organization.
+        | UnreadableTenancy
+
+    let private membershipOf (item: System.Text.Json.JsonElement) =
+        match text "organization" item |> Option.bind OrganizationKey.parse, text "login" item with
+        | Some organization, Some login -> Some { Membership.Organization = organization; Login = login }
+        | _ -> None
+
+    let private activeOf (memberships: Membership list) (item: System.Text.Json.JsonElement) =
+        let repositories = JsonRead.strings "repositories" item |> Option.map (List.map RepositoryName.parse)
+
+        match text "organization" item |> Option.bind OrganizationKey.parse, repositories, text "proof" item with
+        | Some organization, Some parsed, Some proof when
+            not parsed.IsEmpty
+            && parsed |> List.forall Result.isOk
+            && memberships |> List.exists (fun m -> m.Organization = organization)
+            ->
+            Some { Tenant = ({ Organization = organization; Repositories = parsed |> List.choose Result.toOption }: Tenant); Proof = proof }
+        | _ -> None
+
+    let private tenancyFrom (element: System.Text.Json.JsonElement) =
+        match JsonRead.array "memberships" element with
+        | None -> None
+        | Some items ->
+            let memberships = items |> List.map membershipOf
+
+            if memberships |> List.exists Option.isNone then
+                None
+            else
+                let memberships = memberships |> List.choose id
+
+                match JsonRead.has "active" element, JsonRead.child "active" element with
+                | false, _ -> Some { Memberships = memberships; Active = None }
+                | true, None -> None
+                | true, Some active -> activeOf memberships active |> Option.map (fun a -> { Memberships = memberships; Active = Some a })
+
+    /// Reads the `tenancy` of a token response or a switch response.
+    let decodeTenancy (body: string) : TenancyRead =
+        body
+        |> JsonRead.object (fun root ->
+            if JsonRead.has "tenancy" root then
+                match JsonRead.child "tenancy" root |> Option.bind tenancyFrom with
+                | Some view -> Some(Tenancy view)
+                | None -> Some UnreadableTenancy
+            else
+                Some NoTenancy)
+        |> Option.defaultValue UnreadableTenancy
 
     let encodeRefusal (refusal: Refusal) = render (Object [ "error", String(code refusal) ])
 

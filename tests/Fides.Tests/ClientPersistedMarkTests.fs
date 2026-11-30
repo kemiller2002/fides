@@ -49,7 +49,7 @@ let private session (suffix: string) (accessExpiry: DateTimeOffset) : Session =
           RefreshToken = Secret.create ("ghr_fake_" + suffix)
           RefreshTokenExpiresAt = epoch.AddDays 180. }
       Identity = { Provider = ProviderId "github"; Subject = "583231"; Login = "octocat"; Name = None; AuthenticatedAt = None }
-      Retention = SessionScoped }
+      Retention = SessionScoped; Tenancy = None }
 
 [<Fact>]
 [<Trait("Verifies", "FID-REL-010")>]

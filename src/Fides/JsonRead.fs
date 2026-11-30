@@ -16,10 +16,26 @@ module JsonRead =
         with :? JsonException ->
             None
 
+    /// Parses a JSON array and applies `read` to its elements, or `None`.
+    let items (read: JsonElement list -> 'a option) (text: string) =
+        try
+            use document = JsonDocument.Parse text
+
+            if document.RootElement.ValueKind = JsonValueKind.Array then
+                read (document.RootElement.EnumerateArray() |> List.ofSeq)
+            else
+                None
+        with :? JsonException ->
+            None
+
+    // Total: an element that is not an object has no properties.
     let private property (name: string) (element: JsonElement) =
-        match element.TryGetProperty name with
-        | true, value -> Some value
-        | _ -> None
+        if element.ValueKind <> JsonValueKind.Object then
+            None
+        else
+            match element.TryGetProperty name with
+            | true, value -> Some value
+            | _ -> None
 
     /// A string property.
     let string (name: string) (element: JsonElement) =

@@ -18,7 +18,7 @@ let private problems document =
 
 [<Fact>]
 let ``the acceptance fixture's configuration parses`` () =
-    Assert.Equal(2, ExchangeFixture.configuration.Applications.Count)
+    Assert.Equal(3, ExchangeFixture.configuration.Applications.Count)
 
 [<Theory>]
 [<InlineData("""{"id":"app","provider":"github","origins":["https://app.example/"],"redirectUris":["https://app.example/cb"]}""", "origin")>]

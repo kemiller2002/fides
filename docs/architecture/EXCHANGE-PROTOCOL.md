@@ -2,7 +2,7 @@
 id: FIDES-EXCHANGE-PROTOCOL
 title: Fides exchange and client protocol
 status: accepted
-version: 2.1.0
+version: 2.2.0
 created: 2026-10-08
 updated: 2026-11-30
 owners:
@@ -88,8 +88,9 @@ typed required fields are `malformed_request`.
 | Method and path | Body | Success |
 |---|---|---|
 | `POST /v1/token` | `application`, `code`, `codeVerifier`, `redirectUri` | `200` with tokens and `identity` |
-| `POST /v1/refresh` | `application`, `refreshToken` | `200` with tokens |
+| `POST /v1/refresh` | `application`, `refreshToken`, `tenantContext` (2.2, optional) | `200` with tokens |
 | `POST /v1/revoke` | `application`, `accessToken`, `refreshToken` (2.0) | `204`, no body |
+| `POST /v1/organization` (2.2) | `application`, `accessToken`, `refreshToken`, `organization` | `200` with `tenancy` |
 | `OPTIONS` any of the above | none | `204` with CORS headers for a registered origin |
 
 A token response is:
@@ -191,6 +192,88 @@ client's name; a configuration that puts two isolation domains on one client
 is refused. Under DF-FIDES-2026-0016 every Echelon application still shares
 one App, and so one domain, until WI-0043 splits it.
 
+### 2.2 Organizations and tenants (2.2.0, WI-0037)
+
+2.2.0 is additive. Nothing changes for an application that configures no
+tenants (`tenants` in its exchange configuration): its responses carry no
+`tenancy`, its refresh requests carry no `tenantContext`, and `/v1/organization`
+refuses it. A 2.1.0 client reads a 2.2.0 token response by ignoring `tenancy`;
+it then holds no organization, which for a tenanted application means no data
+access, so it fails closed.
+
+**The model** (DF-FIDES-2026-0011). A tenant is an organization, by the
+provider's immutable numeric id (FID-ORG-001), and the repositories the
+operator configured for it (FID-DATA-004). The organization key is
+`<provider>-org:<id>`, for example `github-org:9919`; never a name. Membership
+is not stored. At every sign-in, refresh and switch the exchange asks GitHub
+for the person's active organization memberships (`GET
+/user/memberships/orgs?state=active&per_page=100`) **with the person's own
+token alone** (FID-DATA-008), and keeps the organizations that are also
+configured tenants of the application. A pending invitation is not a
+membership. A person in more than 100 organizations is shown the first 100,
+which can only deny. Nothing is inferred from an e-mail address, a login or
+anything a client sends.
+
+**The response.** A token response (`/v1/token`, `/v1/refresh`) and a switch
+response carry:
+
+```json
+"tenancy": {
+  "memberships": [ { "organization": "github-org:9919", "login": "acme" } ],
+  "active": {
+    "organization": "github-org:9919",
+    "repositories": [ "acme/data", "acme/admin" ],
+    "proof": "…"
+  }
+}
+```
+
+`memberships` are the eligible organizations (`login` is for display only).
+`active` is absent when the person has no active organization. Its
+`repositories` come from the operator's configuration, never from a request.
+The `proof` is an HMAC-SHA256 under a key derived from the application's
+provider client secret and client id, over the application id, the person's
+principal and the organization key. Only the exchange can make it, and it does
+not verify for another person, application or organization.
+
+**Who is active.** At sign-in the only eligible organization is active; with
+several, none is (Fides never guesses). `POST /v1/organization` makes one
+active. A client MUST treat the response as a view: a reader that cannot read
+`tenancy` (`active` not among `memberships`, an empty or malformed repository
+list) treats the response as `provider_contract_violation` and keeps no
+organization.
+
+**Refresh.** A client sends back the `active` it holds as `tenantContext`
+(`{"organization": "...", "proof": "..."}`). The exchange re-derives
+memberships from the new token, verifies the proof for this person and
+application, and keeps the organization only while the person is still a member
+of it. It never takes an organization from the request without both. A present
+`tenantContext` that does not verify is `tenant_context_invalid` (the new token
+is revoked, not returned). A person who belongs to no eligible organization any
+more is `organization_access_denied` (also revoked, not returned); the client
+ends the session as `revoked`. A person who lost only the active one keeps the
+session with no active organization.
+
+**Switching.** `POST /v1/organization` carries `accessToken`, the session's
+bound `refreshToken` (as `/v1/revoke` does, so the access token is shown to be
+this application's: otherwise `grant_not_bound`, before the provider is
+called) and `organization`, a key. An `organization` that is not a key of the
+application's provider is `malformed_request` before the provider is called.
+The exchange resolves the person (`GET /user`), derives memberships again, and
+answers `200 {"tenancy": ...}` with that organization active, or
+`organization_access_denied` when the person is not a member of it or it is
+not a configured tenant. No repository of any organization is contacted for
+the decision. An expired access token is `identity_revoked`; a client
+refreshes first.
+
+**Client behaviour** (FID-ORG-003). `FidesClient.SwitchOrganization` clears the
+active organization before it asks, whatever the answer, so nothing of the
+previous organization survives a refused switch; it makes no request at all for
+an organization that is not among the session's memberships. The client tells
+the application through `OnOrganizationChanged` on every change of the active
+organization (a switch, a refresh that ended a membership, a sibling tab's
+switch, sign-out) so the application drops organization-scoped data and views.
+
 ## 3. Refusals
 
 A refusal is `{"error": "<code>"}` with the status below and nothing else:
@@ -210,6 +293,8 @@ contract.
 | `identity_revoked` | 401 | The provider refused the new token when resolving the identity | yes |
 | `repository_access_denied` | 403 | The application's required repository is not readable with the new token, at sign-in or (2.0) on refresh; the token was revoked and not returned | yes |
 | `grant_not_bound` | 403 | A revocation whose `refreshToken` does not bind the access token to the requesting application, or is missing while unbound grants are refused (2.0) | no |
+| `organization_access_denied` | 403 | (2.2) The person belongs to no organization the application serves at sign-in or refresh, or asked to act in one they are not a member of or the application does not serve; any token obtained was revoked and not returned | yes |
+| `tenant_context_invalid` | 403 | (2.2) The `tenantContext` of a refresh does not verify for this person, application and organization; the new token was revoked and not returned | yes |
 | `provider_unavailable` | 503 | The provider failed, timed out or rate-limited; nothing was issued to the client | yes |
 | `provider_contract_violation` | 502 | The provider answered in a shape Fides does not accept, including a token without expiry | yes |
 | `not_found` | 404 | Unknown path | no |

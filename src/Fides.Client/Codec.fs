@@ -49,7 +49,7 @@ module Codec =
 
     /// A session: the exchange's token response plus the retention mode.
     let encodeSession (session: Session) =
-        let grant = Protocol.encodeGrant session.Grant (Some session.Identity)
+        let grant = Protocol.encodeGrantWith session.Grant (Some session.Identity) session.Tenancy
 
         render (
             objectOf
@@ -65,9 +65,14 @@ module Codec =
             | Some grant, Some meta ->
                 match
                     Protocol.decodeGrant (grant.GetRawText()),
-                    JsonRead.string "retention" meta |> Option.bind (fun r -> retentionOf r (JsonRead.string "disclosure" meta))
+                    JsonRead.string "retention" meta |> Option.bind (fun r -> retentionOf r (JsonRead.string "disclosure" meta)),
+                    Protocol.decodeTenancy (grant.GetRawText())
                 with
-                | Some(grant, Some identity), Some retention -> Some { Grant = grant; Identity = identity; Retention = retention }
+                | Some(grant, Some identity), Some retention, Protocol.NoTenancy ->
+                    Some { Grant = grant; Identity = identity; Retention = retention; Tenancy = None }
+                | Some(grant, Some identity), Some retention, Protocol.Tenancy view ->
+                    Some { Grant = grant; Identity = identity; Retention = retention; Tenancy = Some view }
+                // A stored tenancy that does not read is no session: fail closed.
                 | _ -> None
             | _ -> None)
 

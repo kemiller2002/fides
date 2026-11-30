@@ -5,6 +5,14 @@ open System
 /// Identifies a registered application, such as `chrona-production`.
 type ApplicationId = ApplicationId of string
 
+/// One tenant of a multi-organization application (DF-FIDES-2026-0011): an
+/// organization, by its immutable id, and the repositories that hold its data
+/// and no other tenant's (FID-DATA-004). The repository set comes from the
+/// operator's configuration only, never from a request (FID-DATA-003).
+type Tenant =
+    { Organization: OrganizationKey
+      Repositories: RepositoryName list }
+
 /// An application registered with Fides as an OAuth client (FID-TB-003).
 type Application =
     { Id: ApplicationId
@@ -21,7 +29,11 @@ type Application =
       Client: string
       /// The data-isolation domain the application belongs to. One provider
       /// client serves exactly one domain (FID-DATA-006, DF-FIDES-2026-0016).
-      IsolationDomain: string }
+      IsolationDomain: string
+      /// The organizations this application serves, each with its own
+      /// repositories. Empty means a single-tenant application: no
+      /// organization context is derived (FID-ORG-002).
+      Tenants: Tenant list }
 
 /// The exchange's OAuth client at one provider. The secret is a reference
 /// into the host's secret store, never the secret itself.
@@ -88,6 +100,60 @@ module Configuration =
         && value.Length <= 64
         && value |> Seq.forall (fun c -> Char.IsAsciiLetterLower c || Char.IsAsciiDigit c || c = '-')
 
+    /// The tenants of an application: each an organization's numeric id and
+    /// its repositories, as `owner/name` only, so a folder inside a repository
+    /// can never stand for a tenant (FID-DATA-004).
+    let private tenants (at: string) (provider: string) (element: System.Text.Json.JsonElement) =
+        let one (item: System.Text.Json.JsonElement) =
+            let text =
+                JsonRead.int64 "organization" item
+                |> Option.map string
+                |> Option.orElse (JsonRead.string "organization" item)
+                |> Option.defaultValue ""
+
+            let names = JsonRead.strings "repositories" item |> Option.defaultValue []
+            let parsed = names |> List.map RepositoryName.parse
+
+            match OrganizationKey.create (ProviderId provider) text with
+            | None -> Error [ $"{at}: a tenant's organization must be the provider's numeric organization id, not a name" ]
+            | Some _ when names.IsEmpty -> Error [ $"{at}: tenant '{text}' needs at least one repository" ]
+            | Some _ when parsed |> List.exists Result.isError ->
+                Error [ $"{at}: tenant '{text}' repositories must each be owner/name, never a folder inside a repository" ]
+            | Some key -> Ok { Organization = key; Repositories = parsed |> List.choose Result.toOption |> List.distinct }
+
+        match JsonRead.array "tenants" element with
+        | None -> Ok []
+        | Some items ->
+            match items |> List.map one |> List.partition Result.isOk with
+            | oks, [] -> Ok(oks |> List.choose Result.toOption)
+            | _, errors -> Error(errors |> List.collect (function Error e -> e | Ok _ -> []))
+
+    /// A repository belongs to one organization, in every application: two
+    /// tenants never share data, and one organization listed twice would give
+    /// it two repository sets (FID-DATA-004).
+    let private tenantOverlaps (applications: Application list) =
+        let organizationName (key: OrganizationKey) = OrganizationKey.value key
+
+        let all = applications |> List.collect (fun a -> a.Tenants |> List.map (fun t -> a.Id, t))
+
+        let twice =
+            all
+            |> List.countBy (fun (ApplicationId a, t) -> a, t.Organization)
+            |> List.filter (fun (_, n) -> n > 1)
+            |> List.map (fun ((a, key), _) -> $"application '{a}' lists organization {organizationName key} twice")
+
+        let shared =
+            all
+            |> List.collect (fun (_, t) -> t.Repositories |> List.map (fun r -> RepositoryName.value r, t.Organization))
+            |> List.distinct
+            |> List.groupBy fst
+            |> List.filter (fun (_, owners) -> owners.Length > 1)
+            |> List.map (fun (repository, owners) ->
+                let names = owners |> List.map (snd >> organizationName) |> String.concat ", "
+                $"repository {repository} is listed for several organizations ({names}); one repository serves one tenant")
+
+        twice @ shared
+
     let private application allowLoopback (catalog: ProviderCatalog) (clients: Map<string, ProviderClient>) element =
         let id = JsonRead.string "id" element |> Option.defaultValue ""
         let provider = JsonRead.string "provider" element |> Option.defaultValue ""
@@ -97,6 +163,7 @@ module Configuration =
         let redirects = JsonRead.strings "redirectUris" element |> Option.defaultValue []
         let required = JsonRead.string "requiredRepository" element
         let at = if id = "" then "an application" else $"application '{id}'"
+        let tenantList = tenants at provider element
 
         let problems =
             [ if not (validId id) then $"{at}: id must be 1-64 characters of a-z, 0-9 and -"
@@ -117,6 +184,9 @@ module Configuration =
               match required |> Option.map RepositoryName.parse with
               | Some(Error()) -> $"{at}: requiredRepository must be owner/name"
               | _ -> () ]
+            @ (match tenantList with
+               | Error found -> found
+               | Ok _ -> [])
 
         match problems, required |> Option.map RepositoryName.parse with
         | [], (None | Some(Ok _) as repository) ->
@@ -130,7 +200,8 @@ module Configuration =
                     | Some(Ok name) -> Some name
                     | _ -> None
                   Client = clientName
-                  IsolationDomain = domain }
+                  IsolationDomain = domain
+                  Tenants = tenantList |> Result.defaultValue [] }
         | problems, _ -> Error problems
 
     let private clientFrom (at: string) (name: string) (provider: string) (element: System.Text.Json.JsonElement) =
@@ -170,6 +241,11 @@ module Configuration =
 
     /// Parses the configuration document. Every problem is reported, not just
     /// the first. The document holds secret references, never secrets.
+    ///
+    /// A multi-organization application lists its `tenants` (DF-FIDES-2026-0011):
+    /// `{"organization": 9919, "repositories": ["acme/data", "acme/admin"]}`,
+    /// the organization by its numeric id (FID-ORG-001) and each repository as
+    /// `owner/name`; no repository serves two organizations (FID-DATA-004).
     ///
     /// ```json
     /// { "allowLoopback": false,
@@ -228,7 +304,7 @@ module Configuration =
                         |> List.filter (fun (_, n) -> n > 1)
                         |> List.map (fun (ApplicationId id, _) -> $"application '{id}' is registered twice")
 
-                    match duplicates @ isolationProblems clientMap applications with
+                    match duplicates @ isolationProblems clientMap applications @ tenantOverlaps applications with
                     | [] ->
                         Some(
                             Ok

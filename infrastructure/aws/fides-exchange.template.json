@@ -388,6 +388,30 @@
           "Fn::Sub": "integrations/${Integration}"
         }
       }
+    },
+    "OrganizationPostRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "POST /v1/organization",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "OrganizationOptionsRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "OPTIONS /v1/organization",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
     }
   },
   "Outputs": {

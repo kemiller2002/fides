@@ -12,6 +12,10 @@
 /// - `GET https://api.github.com/user` answers 401 for an invalid token.
 /// - `GET https://api.github.com/repos/{owner}/{repo}` answers 404 when the
 ///   token cannot see the repository.
+/// - `GET https://api.github.com/user/memberships/orgs?state=active` lists the
+///   token's person's organization memberships (`state`, `organization.id`,
+///   `organization.login`); a pending invitation is `state: "pending"` and is
+///   not listed under `state=active`.
 /// - `DELETE https://api.github.com/applications/{client_id}/token` (Basic
 ///   client_id:client_secret, body `{"access_token": ...}`) revokes the grant.
 ///
@@ -37,6 +41,13 @@ type SimOutcome =
     | Unreachable
 
 type User = { Id: int64; Login: string; Name: string }
+
+/// A GitHub organization. The id is immutable; the login can change.
+type Organization = { Id: int64; Login: string }
+
+type MembershipState =
+    | Active
+    | Pending
 
 type CodeGrant =
     { User: int64
@@ -77,6 +88,9 @@ type World =
       RefreshTokens: Map<string, RefreshRecord>
       /// (owner/repo, user id) pairs the user's token can read.
       Readable: Set<string * int64>
+      Organizations: Map<int64, Organization>
+      /// (organization id, user id) to the membership's state.
+      Memberships: Map<int64 * int64, MembershipState>
       Outage: Outage
       /// True models the person revoking the App's authorization the moment
       /// after a token is issued, before Fides resolves the identity.
@@ -90,6 +104,12 @@ let codeLifetime = TimeSpan.FromMinutes 10.
 
 let octocat = { Id = 583231L; Login = "octocat"; Name = "The Octocat" }
 let hubot = { Id = 2L; Login = "hubot"; Name = "Hubot" }
+
+/// Organizations the fixtures use (WI-0037); `initech` is a real organization
+/// no application serves.
+let acme: Organization = { Id = 9919L; Login = "acme" }
+let globex: Organization = { Id = 7788L; Login = "globex" }
+let initech: Organization = { Id = 4242L; Login = "initech" }
 
 /// The client secret the fixtures use. It is visibly not a real secret.
 let fixtureClientSecret = "fixture-client-secret-not-real-0000"
@@ -105,6 +125,8 @@ let initial (now: DateTimeOffset) =
       AccessTokens = Map.empty
       RefreshTokens = Map.empty
       Readable = Set.empty
+      Organizations = Map.empty
+      Memberships = Map.empty
       Outage = NoOutage
       RevokeOnIssue = false
       Issued = 0
@@ -139,12 +161,33 @@ let advance (by: TimeSpan) (world: World) = { world with Now = world.Now + by }
 let grantRead (repository: string) (user: User) (world: World) =
     { world with Readable = world.Readable.Add(repository, user.Id) }
 
+/// Puts an organization in the world.
+let addOrganization (organization: Organization) (world: World) =
+    { world with Organizations = world.Organizations.Add(organization.Id, organization) }
+
+/// The user becomes an active member of the organization.
+let join (organization: Organization) (user: User) (world: World) =
+    { world with Memberships = world.Memberships.Add((organization.Id, user.Id), Active) }
+
+/// The user is invited and has not accepted: not a member yet.
+let invite (organization: Organization) (user: User) (world: World) =
+    { world with Memberships = world.Memberships.Add((organization.Id, user.Id), Pending) }
+
+/// The membership ends (the person left, or an owner removed them).
+let leave (organization: Organization) (user: User) (world: World) =
+    { world with Memberships = world.Memberships.Remove((organization.Id, user.Id)) }
+
+/// The organization's login changes; its id does not.
+let rename (organization: Organization) (login: string) (world: World) =
+    { world with Organizations = world.Organizations.Add(organization.Id, { organization with Login = login }) }
+
 /// A JSON value, enough for GitHub's responses.
 type Json =
     | S of string
     | N of int64
     | B of bool
     | O of (string * Json) list
+    | A of Json list
 
 let rec private toValue =
     function
@@ -152,6 +195,7 @@ let rec private toValue =
     | N value -> Fides.JsonWrite.Number value
     | B value -> Fides.JsonWrite.Bool value
     | O pairs -> Fides.JsonWrite.Object(pairs |> List.map (fun (k, v) -> k, toValue v))
+    | A items -> Fides.JsonWrite.Array(items |> List.map toValue)
 
 /// Reflection-free, so the simulator also runs under trimmed WebAssembly.
 let render json = Fides.JsonWrite.render (toValue json)
@@ -278,6 +322,24 @@ let private route (world: World) (request: SimRequest) =
         | Some record ->
             let user = world.Users[record.User]
             world, ok (json [ "id", N user.Id; "login", S user.Login; "name", S user.Name ])
+        | None -> world, badCredentials
+    | "GET", "api.github.com", "/user/memberships/orgs" ->
+        match validAccess world request with
+        | Some record ->
+            let onlyActive = uri.Query.Contains "state=active"
+            let user = world.Users[record.User]
+
+            let entries =
+                [ for KeyValue((organizationId, userId), state) in world.Memberships do
+                      if userId = record.User && (state = Active || not onlyActive) then
+                          let organization = world.Organizations[organizationId]
+
+                          O [ "state", S(if state = Active then "active" else "pending")
+                              "role", S "member"
+                              "organization", O [ "login", S organization.Login; "id", N organization.Id ]
+                              "user", O [ "login", S user.Login; "id", N user.Id ] ] ]
+
+            world, ok (render (A entries))
         | None -> world, badCredentials
     | "GET", "api.github.com", path when path.StartsWith "/repos/" ->
         let repository = path.Substring "/repos/".Length

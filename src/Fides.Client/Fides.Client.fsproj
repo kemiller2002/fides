@@ -16,10 +16,14 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Model.fs" />
+    <Compile Include="Ports.fs" />
     <Compile Include="Lifecycle.fs" />
     <Compile Include="Codec.fs" />
+    <Compile Include="CrossTab.fs" />
     <Compile Include="SignIn.fs" />
     <Compile Include="Tokens.fs" />
+    <Compile Include="Organizations.fs" />
+    <Compile Include="SingleFlight.fs" />
     <Compile Include="FidesClient.fs" />
   </ItemGroup>
   <ItemGroup>

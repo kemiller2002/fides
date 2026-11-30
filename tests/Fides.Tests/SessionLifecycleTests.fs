@@ -302,7 +302,7 @@ let private storedSession (origin: Origin) (clock: DateTimeOffset) =
               RefreshToken = Secret.create "ghr_fake_a"
               RefreshTokenExpiresAt = clock.AddMinutes 260000. }
           Identity = { Provider = ProviderId "github"; Subject = "583231"; Login = "octocat"; Name = None; AuthenticatedAt = Some clock }
-          Retention = Persistent(consent ()) }
+          Retention = Persistent(consent ()); Tenancy = None }
     origin.Device[sessionKey] <- Codec.encodeSession session
 
 [<Fact>]

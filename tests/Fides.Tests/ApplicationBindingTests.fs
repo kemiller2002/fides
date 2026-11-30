@@ -221,7 +221,7 @@ let ``access removed between sign-in and refresh: repository_access_denied and t
     let session: Fides.Client.Session =
         { Grant = grant
           Identity = { Provider = GitHub.id; Subject = "583231"; Login = "octocat"; Name = None; AuthenticatedAt = None }
-          Retention = Fides.Client.MemoryOnly }
+          Retention = Fides.Client.MemoryOnly; Tenancy = None }
     let outcome = Fides.Client.Tokens.refreshed epoch session (HttpOutcome.Responded { Status = 403; Body = response.Body })
     Assert.Equal(Fides.Client.Tokens.Rejected, outcome)
 
