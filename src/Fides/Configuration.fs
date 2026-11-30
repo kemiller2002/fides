@@ -49,6 +49,15 @@ type UnboundGrants =
     | Refuse
     | Accept
 
+/// What serving the sealed refresh cookie (wire `/v2`, WI-0064) needs. A
+/// deployment without it serves `/v1` only.
+type CookieConfiguration =
+    { /// The secret-store reference of the sealing keys. A reference, never the key.
+      SealingKey: SecretReference
+      /// The exchange's own origin, which an application must share a site
+      /// with for the browser to send it the cookie.
+      ExchangeOrigin: string }
+
 /// Everything the exchange needs besides the request. It holds no secret.
 type Configuration =
     { Applications: Map<ApplicationId, Application>
@@ -59,6 +68,8 @@ type Configuration =
       /// The secret-store reference of the grant-binding keys (WI-0051). A
       /// reference, never the key.
       BindingKey: SecretReference
+      /// The sealed refresh cookie, when the deployment serves `/v2`.
+      Cookies: CookieConfiguration option
       Catalog: ProviderCatalog }
 
 /// Reads and validates the operator's configuration document.
@@ -97,6 +108,51 @@ module Configuration =
             && not (value.Contains '*')
             && not (value.Contains '#')
         | None -> false
+
+    /// Suffixes under which unrelated parties host sites: two hosts below one
+    /// are different sites, so the registrable domain is one label further.
+    /// A short fixed list, not the public suffix list; a suffix missing from
+    /// it makes `v2` too permissive for that host only in the sense that the
+    /// browser, which has the full list, still withholds the cookie.
+    let private sharedSuffixes =
+        [ "cloudfront.net"; "amazonaws.com"; "github.io"; "githubusercontent.com"; "herokuapp.com"; "vercel.app"; "netlify.app"
+          "pages.dev"; "workers.dev"; "azurewebsites.net"; "web.app"; "firebaseapp.com"; "appspot.com"; "onrender.com"; "fly.dev"
+          "co.uk"; "org.uk"; "ac.uk"; "com.au"; "co.nz"; "co.jp"; "com.br" ]
+
+    /// The site a host belongs to: its registrable domain, approximated.
+    /// `localhost` and addresses are their own sites.
+    let site (host: string) =
+        let host = host.ToLowerInvariant().TrimEnd('.')
+        let labels = host.Split('.')
+
+        let isAddress = host.StartsWith "[" || (labels.Length = 4 && labels |> Array.forall (fun l -> l.Length > 0 && l |> Seq.forall Char.IsAsciiDigit))
+
+        if labels.Length < 2 || isAddress then
+            host
+        else
+            let depth =
+                if sharedSuffixes |> List.exists (fun suffix -> host = suffix || host.EndsWith("." + suffix)) then 3 else 2
+
+            String.Join(".", labels |> Array.rev |> Array.truncate depth |> Array.rev)
+
+    let private hostOf (origin: string) =
+        match absolute origin with
+        | Some uri -> Some uri.Host
+        | None -> None
+
+    /// Whether every origin of the application is on the exchange's site, so
+    /// the browser will send the application the exchange's cookie. Ports and
+    /// schemes do not matter to a site's identity here: the cookie is
+    /// `Secure` and the exchange's own scheme is checked on its own.
+    let sameSite (cookies: CookieConfiguration) (application: Application) =
+        match hostOf cookies.ExchangeOrigin with
+        | None -> false
+        | Some exchange -> application.Origins |> List.forall (fun origin -> hostOf origin |> Option.exists (fun host -> site host = site exchange))
+
+    /// Whether `/v2` is served to the application: the deployment holds a
+    /// sealing key and the application shares the exchange's site.
+    let servesCookies (configuration: Configuration) (application: Application) =
+        configuration.Cookies |> Option.exists (fun cookies -> sameSite cookies application)
 
     let private validId (value: string) =
         value.Length > 0
@@ -270,7 +326,10 @@ module Configuration =
     /// default, or `accept`) says whether protocol 1.x refresh tokens and
     /// revocations without a bound refresh token are still accepted.
     /// `bindingKey` is required: the secret-store reference of the keys that
-    /// sign grant bindings (`GrantBinding.BindingKeys`).
+    /// sign grant bindings (`GrantBinding.BindingKeys`). `sealingKey` and
+    /// `exchangeOrigin` are optional and given together: they switch on wire
+    /// `/v2`, the sealed refresh cookie (`CookieSeal.SealingKeys`), for the
+    /// applications on the exchange's own site.
     let parse (catalog: ProviderCatalog) (document: string) : Result<Configuration, string list> =
         let read root =
             let allowLoopback = JsonRead.bool "allowLoopback" root |> Option.defaultValue false
@@ -289,11 +348,20 @@ module Configuration =
                 | Some reference when reference.Length > 0 -> Ok(SecretReference reference)
                 | _ -> Error [ "bindingKey (a secret-store reference to the grant-binding keys) is required" ]
 
-            match collect (fromProviders @ fromClients), unbound, bindingKey with
-            | Error e, _, _
-            | _, Error e, _
-            | _, _, Error e -> Some(Error e)
-            | Ok clients, Ok unbound, Ok bindingKey ->
+            let cookies =
+                match JsonRead.string "sealingKey" root, JsonRead.string "exchangeOrigin" root with
+                | None, None -> Ok None
+                | Some reference, Some origin when reference.Length > 0 && validOrigin allowLoopback origin ->
+                    Ok(Some { SealingKey = SecretReference reference; ExchangeOrigin = origin })
+                | _ ->
+                    Error [ "sealingKey (a secret-store reference to the cookie sealing keys) and exchangeOrigin (the exchange's own https origin) are given together, or neither" ]
+
+            match collect (fromProviders @ fromClients), unbound, bindingKey, cookies with
+            | Error e, _, _, _
+            | _, Error e, _, _
+            | _, _, Error e, _
+            | _, _, _, Error e -> Some(Error e)
+            | Ok clients, Ok unbound, Ok bindingKey, Ok cookies ->
                 let twice =
                     clients |> List.countBy fst |> List.filter (fun (_, n) -> n > 1) |> List.map (fun (name, _) -> $"client '{name}' is defined twice")
 
@@ -324,6 +392,7 @@ module Configuration =
                                   Clients = clientMap
                                   UnboundGrants = unbound
                                   BindingKey = bindingKey
+                                  Cookies = cookies
                                   Catalog = catalog }
                         )
                     | problems -> Some(Error problems)

@@ -167,3 +167,38 @@ let ``the bootstrap refuses to start with an invalid configuration`` () =
     proc.WaitForExit()
     Assert.Equal(1, proc.ExitCode)
     Assert.Contains("Fides configuration is invalid", output ())
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``the bootstrap process serves v2 when it is configured for it and refuses what is off the exchange's site`` () : Task =
+    task {
+        let port = freePort ()
+
+        let events =
+            [ Events.json "OPTIONS" "/v2/refresh" "$default" [ "origin", "https://chrona.example" ] None false
+              Events.json "OPTIONS" "/v2/refresh" "$default" [ "origin", "https://summa.example" ] None false
+              Events.jsonWithCookies "POST" "/v2/refresh" [ "content-type", "application/json"; "origin", "https://chrona.example" ] [ "__Secure-fides-chrona-test=x" ] (Some """{"application":"summa-test"}""") ]
+
+        use api = new RuntimeApi(port, events)
+        let proc, output = start (Some port) ExchangeFixture.cookieConfigurationDocument
+        use proc = proc
+
+        try
+            let! first = Task.WhenAny(api.Drained, Task.Delay(TimeSpan.FromSeconds 60.))
+
+            if not (Object.ReferenceEquals(first, api.Drained)) then
+                failwith ("the bootstrap did not poll for every event: " + output ())
+
+            let answers = api.Responses
+            Assert.Equal(3, answers.Length)
+            Assert.Contains("\"statusCode\":204", answers[0])
+            Assert.Contains("Access-Control-Allow-Credentials", answers[0])
+            // summa.example is registered but off the exchange's site: its preflight is answered as for any registered origin.
+            Assert.Contains("\"statusCode\":204", answers[1])
+            // A request naming another application than its origin is refused before any cookie is read.
+            Assert.Contains("\"statusCode\":403", answers[2])
+            Assert.Contains("origin_not_allowed", answers[2])
+        finally
+            if not proc.HasExited then
+                proc.Kill true
+    }

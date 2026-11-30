@@ -2,7 +2,7 @@
 id: FIDES-CLIENT-GUIDE
 title: Using the Fides client in an F# WebAssembly application
 status: accepted
-version: 1.4.0
+version: 1.5.0
 created: 2026-10-08
 updated: 2026-11-30
 owners:
@@ -233,13 +233,45 @@ No browser storage mode protects a token from script in the same origin;
   main defence for every retention mode.
 - **Say what persistence means** in the disclosure text you pass to
   `PersistenceConsent.givenAfter`, including that sign-out ends it.
-- **What is coming.** The released 0.2.0 API does not change. The next major
-  protocol version is designed to keep the refresh token out of script-readable
-  storage altogether, in a sealed `HttpOnly` cookie set by the exchange, which
-  needs the exchange to be same-site with your application (for example
-  `auth.<your domain>`). It is a design only until it ships; see the exchange
-  protocol, section 7, and DF-FIDES-2026-0019. Do not plan around it before it
-  is released.
+- **What shipped for this: the sealed refresh cookie (`/v2`).** See the next
+  section. It is opt-in per application, needs an exchange on your own site, and
+  does not change `FidesClient.create` or `createWith`.
+
+## The sealed refresh cookie, wire `/v2` (FID-SES-008, protocol 3.0.0)
+
+`FidesClient.createCookieSession policy configuration catalog ports` is the same
+client speaking `/v2`. The exchange puts the refresh token in an `HttpOnly`,
+`Secure`, `SameSite=Strict` cookie that page script cannot read, so an injected
+script can no longer copy a six-month refresh token and use it elsewhere. It can
+still call the exchange from the open page and still reads the eight-hour access
+token (SEC-THR-106 is reduced, not closed); a strict CSP stays a condition of use.
+
+| Mode | Access token | Refresh token | Survives a reload |
+|---|---|---|---|
+| `MemoryOnly` | memory | memory (as under `/v1`; **no cookie**) | no |
+| `SessionScoped` | tab session storage | the cookie (a session cookie) | yes, in that tab |
+| `Persistent consent` | local storage | the cookie (lives as long as the refresh token) | yes |
+
+- **`MemoryOnly` stays strictly in memory** (the owner's decision, DF-FIDES-2026-0019):
+  nothing resumes it after a reload, so it needs no cookie, and its refresh token is
+  script-readable for the life of the page. If you want the refresh token out of
+  script's reach in every mode, use `SessionScoped`.
+- **`PostToExchange` must send credentials on `/v2` paths**: in the browser,
+  `fetch(url, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body })`.
+  Without it the browser neither stores nor sends the cookie. Cookies and the
+  exchange's CORS answers only work when the exchange is **same-site** with your
+  application (for example `auth.<your domain>` for `app.<your domain>`); an
+  application on another site stays on `/v1` and gets `not_found` from `/v2`.
+- **No migration.** A stored `/v1` session (a real refresh token in tab or device
+  storage) is discarded on first run of a `/v2` client and the person signs in
+  again. The stored `/v2` session holds the access token and a non-secret marker,
+  never a refresh token.
+- **A lost or unreadable cookie is `expired`**, not `revoked`: the exchange answers
+  `cookie_missing` or `cookie_invalid` and the person signs in again. Sign-out
+  deletes the cookie through `/v2/revoke`; if the exchange cannot be reached the
+  cookie cannot be deleted from script (it is `HttpOnly`) and lapses on its own.
+- **`/v1` stays** until every Echelon client is on `/v2`, with at least 90 days'
+  notice, so nothing here forces a move.
 
 ## Session limits and tabs (FID-SES-001, FID-SES-002, FID-SES-003)
 

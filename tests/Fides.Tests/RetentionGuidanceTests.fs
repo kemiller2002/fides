@@ -1,8 +1,9 @@
 /// Token-retention guidance (WI-0040, FID-SES-008, DF-FIDES-2026-0015): the
 /// client guide states the risk of persistent retention, persistence is never
-/// the default, and the sealed-cookie design is written down with the pieces
-/// the decision asks for. The design is not built; these tests check the
-/// documents and the released behaviour, and do not claim FID-SES-008 verified.
+/// the default, and the sealed cookie is written down with the pieces the
+/// decision asks for. The cookie is built since WI-0064 (CookieSealTests,
+/// SealedCookieExchangeTests, CookieClientTests); these tests check the
+/// documents and the `/v1` behaviour, and do not claim FID-SES-008 verified.
 module Fides.Tests.RetentionGuidanceTests
 
 open Xunit
@@ -48,11 +49,10 @@ let ``persistence cannot be chosen without a disclosed consent`` () =
     Assert.True(Result.isError (PersistenceConsent.givenAfter "   "))
 
 [<Fact>]
-let ``the sealed refresh cookie design names the cookie, sealing, same-site, CSRF and verification the decision needs`` () =
-    let text = protocol ()
+let ``the sealed refresh cookie section names the cookie, sealing, same-site, CSRF and verification the decision needs`` () =
+    let text = System.Text.RegularExpressions.Regex.Replace(protocol (), @"\s+", " ")
     for required in
-        [ "## 7. Planned: sealed refresh cookie"
-          "design only"
+        [ "## 7. Sealed refresh cookie, wire `/v2` (3.0.0, WI-0064)"
           "HttpOnly"
           "SameSite=Strict"
           "AES-256-GCM"
@@ -60,7 +60,22 @@ let ``the sealed refresh cookie design names the cookie, sealing, same-site, CSR
           "registrable domain"
           "Sec-Fetch-Site"
           "cookie_invalid"
-          "7.8 Verification needed" ] do
+          "7.8 Verification" ] do
         Assert.Contains(required, text)
 
-    Assert.Contains("status: draft", RepositoryFiles.read "research/decisions/DF-FIDES-2026-0019--sealed-refresh-cookie-design.md")
+    // It is no longer a design only, and the decision is accepted.
+    Assert.DoesNotContain("(design only)", text)
+    Assert.Contains("status: accepted", RepositoryFiles.read "research/decisions/DF-FIDES-2026-0019--sealed-refresh-cookie-design.md")
+
+[<Fact>]
+let ``the client guide says how to use the cookie and what MemoryOnly means under it`` () =
+    let text = (guide ()).Replace("\n", " ")
+
+    for required in
+        [ "createCookieSession"
+          "credentials: \"include\""
+          "MemoryOnly` stays strictly in memory"
+          "same-site"
+          "A lost or unreadable cookie is `expired`"
+          "`/v1` stays" ] do
+        Assert.Contains(required, text)

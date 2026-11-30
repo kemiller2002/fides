@@ -15,6 +15,8 @@ type Effect<'a> =
     | Send of ProviderRequest * (HttpOutcome -> Effect<'a>)
     | ReadSecret of SecretReference * (Result<ClientSecret, unit> -> Effect<'a>)
     | Now of (DateTimeOffset -> Effect<'a>)
+    /// Cryptographically secure random bytes (a cookie seal's nonce, WI-0064).
+    | Entropy of int * (byte array -> Effect<'a>)
 
 module Effect =
     let rec bind (f: 'a -> Effect<'b>) (effect: Effect<'a>) : Effect<'b> =
@@ -23,12 +25,14 @@ module Effect =
         | Send(request, next) -> Send(request, next >> bind f)
         | ReadSecret(reference, next) -> ReadSecret(reference, next >> bind f)
         | Now next -> Now(next >> bind f)
+        | Entropy(count, next) -> Entropy(count, next >> bind f)
 
     let map (f: 'a -> 'b) effect = bind (f >> Done) effect
 
     let send request = Send(request, Done)
     let readSecret reference = ReadSecret(reference, Done)
     let now = Now Done
+    let random count = Entropy(count, Done)
 
     /// Run `f` on the success value; a failure short-circuits.
     let bindResult (f: 'a -> Effect<Result<'b, 'e>>) (effect: Effect<Result<'a, 'e>>) =
@@ -62,3 +66,4 @@ module Effect =
             runWith send secret clock state (next outcome)
         | ReadSecret(reference, next) -> runWith send secret clock state (next (secret state reference))
         | Now next -> runWith send secret clock state (next (clock state))
+        | Entropy(count, next) -> runWith send secret clock state (next (System.Security.Cryptography.RandomNumberGenerator.GetBytes count))

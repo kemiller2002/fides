@@ -96,7 +96,7 @@ Each of these tests got a `Verifies` trait only after its content was read and f
 | V5 | The required-repository check runs at sign-in only | FID-AUZ-008 | Medium | `Exchange.run` (`RefreshTokens`) |
 | V6 | A failed re-sign-in sets `provider_unavailable` over a live session | FID-IDN-009 | Low | `completeCallback` |
 | V7 | Audit lines carry no correlation id or principal | FID-OPS-004, FID-OPS-007 | Medium | `Host.auditLine` |
-| V8 | Persistent retention stores a six-month refresh token in local storage | FID-SES-008 (risk stated and no default, WI-0040; sealed cookie designed, not built) | High if enabled | `FidesClient.storeFor` |
+| V8 | Persistent retention stores a six-month refresh token in local storage | FID-SES-008 (risk stated and no default, WI-0040; sealed cookie built as wire `/v2` and tested through Chromium, WI-0064; not verified against live GitHub, WI-0066) | High if enabled | `FidesClient.storeFor` |
 
 No test was weakened, and no requirement was redefined, to accommodate
 these violations.

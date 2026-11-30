@@ -27,6 +27,11 @@ module Organizations =
           RefreshToken = Some(Secret.reveal session.Grant.RefreshToken)
           Organization = OrganizationKey.value organization }
 
+    /// The same for wire `/v2`: a cookie-retained session sends no refresh token.
+    let requestV2 (configuration: ClientConfiguration) (session: Session) (access: AccessToken) (organization: OrganizationKey) : Protocol.SwitchRequest =
+        { request configuration session access organization with
+            RefreshToken = if session.Retention = MemoryOnly then Some(Secret.reveal session.Grant.RefreshToken) else None }
+
     /// Whether the session lists the organization among its memberships. A
     /// session without tenancy lists none.
     let isMember (session: Session) (organization: OrganizationKey) =

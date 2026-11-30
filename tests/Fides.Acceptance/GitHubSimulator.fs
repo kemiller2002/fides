@@ -134,10 +134,18 @@ let bindingKeysDocument (current: string) (previous: string option) =
     | Some previous -> $"{{\"current\":\"{current}\",\"previous\":\"{previous}\"}}"
     | None -> $"{{\"current\":\"{current}\"}}"
 
+/// The cookie-sealing key the fixtures use, and its reference (WI-0064).
+/// Visibly not a real key.
+let fixtureSealingKey = "fixture-sealing-key-not-real-000000-current"
+let fixtureSealingKeyReference = "arn:aws:secretsmanager:us-east-1:000000000000:secret:fides-test-sealing-key"
+
 /// What the fixture secret store holds under `reference`: the binding keys
-/// under theirs, the client secret under any other.
+/// under theirs, the sealing keys under theirs, the client secret under any
+/// other.
 let fixtureSecretFor (reference: string) =
-    if reference = fixtureBindingKeyReference then bindingKeysDocument fixtureBindingKey None else fixtureClientSecret
+    if reference = fixtureBindingKeyReference then bindingKeysDocument fixtureBindingKey None
+    elif reference = fixtureSealingKeyReference then bindingKeysDocument fixtureSealingKey None
+    else fixtureClientSecret
 
 let initial (now: DateTimeOffset) =
     { Now = now

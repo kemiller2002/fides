@@ -29,6 +29,9 @@
     <Compile Include="ExchangeSecurityTests.fs" />
     <Compile Include="ApplicationBindingTests.fs" />
     <Compile Include="BindingKeyTests.fs" />
+    <Compile Include="CookieSealTests.fs" />
+    <Compile Include="CookieJar.fs" />
+    <Compile Include="SealedCookieExchangeTests.fs" />
     <Compile Include="TenantFixture.fs" />
     <Compile Include="TenantModelTests.fs" />
     <Compile Include="TenantExchangeTests.fs" />
@@ -44,6 +47,8 @@
     <Compile Include="SignOutEverywhereTests.fs" />
     <Compile Include="IdentityModelTests.fs" />
     <Compile Include="ClientEndToEndTests.fs" />
+    <Compile Include="CookieClientTests.fs" />
+    <Compile Include="CookieBrowserFixtureTests.fs" />
     <Compile Include="TenantClientTests.fs" />
     <Compile Include="ArcaBridgeTests.fs" />
     <Compile Include="Adversarial/Generators.fs" />

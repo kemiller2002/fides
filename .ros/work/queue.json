@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 66,
+  "nextSeq": 67,
   "items": [
     {
       "id": "WI-0001",
@@ -1492,10 +1492,10 @@
       "description": null,
       "tags": [],
       "priority": "medium",
-      "status": "captured",
+      "status": "ready",
       "attachments": [],
       "createdAt": "2026-11-30T20:08:35.145Z",
-      "updatedAt": "2026-11-30T20:08:35.145Z",
+      "updatedAt": "2026-11-30T20:59:09Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
@@ -1517,6 +1517,27 @@
       "attachments": [],
       "createdAt": "2026-11-30T20:19:18.362Z",
       "updatedAt": "2026-11-30T20:19:18.362Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0066",
+      "title": "Verify the sealed HttpOnly refresh cookie (wire /v2, FID-SES-008) in a real browser and against live GitHub: Playwright Chromium checks that the cookie is absent from document.cookie, is sent on a same-site credentialed fetch and is not sent cross-site; a live GitHub App check that refresh-token rotation works through the cookie and that a stolen older cookie is refused by GitHub after rotation; needs an operator-created sealingKey secret, an exchange on a host same-site with a test application, and a GitHub App; nothing is deployed by this item until the operator approves",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T21:16:44.709Z",
+      "updatedAt": "2026-11-30T21:16:44.709Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

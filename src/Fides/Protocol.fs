@@ -29,13 +29,19 @@ module Protocol =
         | TenantContextInvalid
         | ProviderUnavailable
         | ProviderContractViolation
+        /// `/v2` was asked to read the refresh cookie and the request carried
+        /// none (protocol 3.0): the person signs in again.
+        | CookieMissing
+        /// The refresh cookie does not open: tampered, sealed for another
+        /// application, past its expiry, or under a key no longer held.
+        | CookieInvalid
         | NotFound
         | MethodNotAllowed
 
     let allRefusals =
         [ MalformedRequest; UnknownApplication; OriginNotAllowed; RedirectUriNotAllowed; InvalidCodeVerifier
           ConfigurationUnavailable; CodeRejected; RefreshRejected; IdentityRevoked; RepositoryAccessDenied
-          GrantNotBound; OrganizationAccessDenied; TenantContextInvalid; ProviderUnavailable; ProviderContractViolation; NotFound; MethodNotAllowed ]
+          GrantNotBound; OrganizationAccessDenied; TenantContextInvalid; ProviderUnavailable; ProviderContractViolation; CookieMissing; CookieInvalid; NotFound; MethodNotAllowed ]
 
     let code =
         function
@@ -54,6 +60,8 @@ module Protocol =
         | TenantContextInvalid -> "tenant_context_invalid"
         | ProviderUnavailable -> "provider_unavailable"
         | ProviderContractViolation -> "provider_contract_violation"
+        | CookieMissing -> "cookie_missing"
+        | CookieInvalid -> "cookie_invalid"
         | NotFound -> "not_found"
         | MethodNotAllowed -> "method_not_allowed"
 
@@ -65,6 +73,8 @@ module Protocol =
         | InvalidCodeVerifier
         | CodeRejected -> 400
         | RefreshRejected
+        | CookieMissing
+        | CookieInvalid
         | IdentityRevoked -> 401
         | OriginNotAllowed
         | RepositoryAccessDenied
@@ -93,6 +103,19 @@ module Protocol =
     /// shares it (FID-SES-010). Takes a `RevokeRequest`; the refresh token is
     /// required, not optional.
     let RevokeGrantPath = "/v1/revoke-grant"
+
+    /// The wire `/v2` paths (protocol 3.0.0): the same operations, with the
+    /// refresh token in a sealed cookie instead of the body.
+    module V2 =
+        let TokenPath = "/v2/token"
+        let RefreshPath = "/v2/refresh"
+        let RevokePath = "/v2/revoke"
+        let SwitchPath = "/v2/organization"
+        let RevokeGrantPath = "/v2/revoke-grant"
+        let Paths = [ TokenPath; RefreshPath; RevokePath; SwitchPath; RevokeGrantPath ]
+
+    /// Whether a path is one of the `/v2` paths.
+    let isV2 (path: string) = path.StartsWith("/v2/", StringComparison.Ordinal)
 
     /// `POST /v1/token`.
     type TokenRequest =
@@ -344,6 +367,117 @@ module Protocol =
                     RefreshTokenExpiresAt = receivedAt.AddSeconds(float refresh) },
                 identity
             | None -> grant, identity)
+
+    /// How `/v2/token` is asked to keep the refresh token (protocol 3.0.0,
+    /// section 7.5). `Memory` sets no cookie: the refresh token is returned in
+    /// the body, as in `/v1`, for a client that keeps it in memory only.
+    [<RequireQualifiedAccess>]
+    type CookieRetention =
+        | Memory
+        | Session
+        | Persistent
+
+    let retentionCode =
+        function
+        | CookieRetention.Memory -> "memory"
+        | CookieRetention.Session -> "session"
+        | CookieRetention.Persistent -> "persistent"
+
+    /// `POST /v2/token`: the `/v1` request plus `retention`.
+    let encodeTokenRequestV2 (retention: CookieRetention) (r: TokenRequest) =
+        render (
+            Object
+                [ "application", String r.Application
+                  "code", String r.Code
+                  "codeVerifier", String r.CodeVerifier
+                  "redirectUri", String r.RedirectUri
+                  "retention", String(retentionCode retention) ]
+        )
+
+    /// Reads `/v2/token`. `retention` defaults to `session`; an unknown value
+    /// is malformed.
+    let decodeTokenRequestV2 (body: string) =
+        let retention =
+            body
+            |> JsonRead.object (fun root ->
+                if JsonRead.has "retention" root then
+                    match text "retention" root with
+                    | Some "session" -> Some CookieRetention.Session
+                    | Some "persistent" -> Some CookieRetention.Persistent
+                    | Some "memory" -> Some CookieRetention.Memory
+                    | _ -> None
+                else
+                    Some CookieRetention.Session)
+
+        match decodeTokenRequest body, retention with
+        | Some request, Some retention -> Some(request, retention)
+        | _ -> None
+
+    /// `POST /v2/refresh` for a client that keeps the refresh token in the
+    /// cookie: no `refreshToken` in the body.
+    let encodeRefreshRequestCookie (r: RefreshRequest) =
+        render (
+            objectOf
+                [ "application", Some(String r.Application)
+                  "tenantContext",
+                  r.Tenant |> Option.map (fun t -> Object [ "organization", String t.Claimed; "proof", String t.Proof ]) ]
+        )
+
+    /// Reads `/v2/refresh`. `RefreshToken` is the body's when a client that
+    /// keeps it in memory sent one, else empty (the cookie supplies it).
+    let decodeRefreshRequestV2 (body: string) : RefreshRequest option =
+        let tenantOf root =
+            if JsonRead.has "tenantContext" root then
+                match JsonRead.child "tenantContext" root with
+                | Some t -> Some { Claimed = text "organization" t |> Option.defaultValue ""; Proof = text "proof" t |> Option.defaultValue "" }
+                | None -> Some { Claimed = ""; Proof = "" }
+            else
+                None
+
+        body
+        |> JsonRead.object (fun root ->
+            text "application" root
+            |> Option.map (fun application ->
+                { Application = application
+                  RefreshToken = text "refreshToken" root |> Option.defaultValue ""
+                  Tenant = tenantOf root }))
+
+    let private withoutMember (name: string) (body: string) =
+        body
+        |> JsonRead.object (fun root ->
+            root.EnumerateObject()
+            |> Seq.filter (fun p -> p.Name <> name)
+            |> Seq.map (fun p -> "\"" + p.Name + "\":" + p.Value.GetRawText())
+            |> String.concat ","
+            |> fun members -> Some("{" + members + "}"))
+        |> Option.defaultValue "{}"
+
+    /// A token response for `/v2` whose refresh token is in the cookie: the
+    /// ordinary response without `refreshToken`. The refresh token's deadline
+    /// stays: the client needs the end of the session and it is not secret.
+    let encodeGrantAtWithoutRefreshToken (now: DateTimeOffset) (grant: TokenGrant) (identity: Identity option) (tenancy: TenantView option) =
+        withoutMember "refreshToken" (encodeGrantAtWith now grant identity tenancy)
+
+    /// The stand-in for the refresh token a cookie-retained session does not
+    /// hold. Not a secret, and different whenever the access token is, so a
+    /// client can tell that a sibling tab refreshed. It is stored where the
+    /// refresh token would be.
+    let cookieMarker (accessToken: AccessToken) =
+        let digest = System.Text.Encoding.UTF8.GetBytes(Secret.reveal accessToken) |> System.Security.Cryptography.SHA256.HashData |> Pkce.base64Url
+        "cookie." + digest.Substring(0, 16)
+
+    /// Whether a stored refresh token is the marker of a cookie-retained session.
+    let isCookieMarker (refreshToken: RefreshToken) =
+        (Secret.reveal refreshToken).StartsWith("cookie.", StringComparison.Ordinal)
+
+    /// Reads a `/v2` token response that has no refresh token (a cookie
+    /// retained session): the grant's refresh token is the marker.
+    let decodeGrantCookieReceivedAt (receivedAt: DateTimeOffset) (body: string) : (TokenGrant * Identity option) option =
+        body |> JsonRead.object (text "accessToken")
+        |> Option.bind (fun access ->
+            let members = withoutMember "refreshToken" body
+            let marker = cookieMarker (Secret.create access)
+            decodeGrantReceivedAt receivedAt (members.Substring(0, members.Length - 1) + ",\"refreshToken\":\"" + marker + "\"}"))
 
     /// The answer to `POST /v1/organization`: the new tenancy only.
     let encodeSwitched (view: TenantView) = render (Object [ "tenancy", tenancyValue view ])

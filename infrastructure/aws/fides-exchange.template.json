@@ -36,6 +36,11 @@
       "AllowedPattern": "^arn:aws[a-z-]*:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+$",
       "Description": "The Secrets Manager secret whose SecretString is the grant-binding key document {\"current\":\"...\",\"previous\":\"...\"} (previous optional; each key at least 32 characters). An operator secret, separate from the GitHub client secret. The template never sees it."
     },
+    "SealingKeySecretArn": {
+      "Type": "String",
+      "AllowedPattern": "^arn:aws[a-z-]*:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+$",
+      "Description": "The Secrets Manager secret whose SecretString is the refresh-cookie sealing key document {\"current\":\"...\",\"previous\":\"...\"} (previous optional; each key at least 32 characters). An operator secret, separate from the binding key and the GitHub client secret; it seals the HttpOnly refresh cookie of wire /v2 (protocol section 7). The template never sees it."
+    },
     "ApplicationsJson": {
       "Type": "String",
       "MinLength": 2,
@@ -185,6 +190,14 @@
                   "Resource": {
                     "Ref": "BindingKeySecretArn"
                   }
+                },
+                {
+                  "Sid": "ReadSealingKeySecretOnly",
+                  "Effect": "Allow",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "Resource": {
+                    "Ref": "SealingKeySecretArn"
+                  }
                 }
               ]
             }
@@ -229,7 +242,7 @@
         "Environment": {
           "Variables": {
             "FIDES_CONFIGURATION": {
-              "Fn::Sub": "{\"bindingKey\":\"${BindingKeySecretArn}\",\"providers\":{\"github\":{\"clientId\":\"${GitHubClientId}\",\"clientSecret\":\"${ClientSecretArn}\"}},\"applications\":${ApplicationsJson}}"
+              "Fn::Sub": "{\"bindingKey\":\"${BindingKeySecretArn}\",\"sealingKey\":\"${SealingKeySecretArn}\",\"exchangeOrigin\":\"https://${DomainName}\",\"providers\":{\"github\":{\"clientId\":\"${GitHubClientId}\",\"clientSecret\":\"${ClientSecretArn}\"}},\"applications\":${ApplicationsJson}}"
             }
           }
         },
@@ -465,6 +478,126 @@
           "Ref": "HttpApi"
         },
         "RouteKey": "OPTIONS /v1/revoke-grant",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "TokenV2PostRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "POST /v2/token",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "TokenV2OptionsRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "OPTIONS /v2/token",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "RefreshV2PostRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "POST /v2/refresh",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "RefreshV2OptionsRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "OPTIONS /v2/refresh",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "RevokeV2PostRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "POST /v2/revoke",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "RevokeV2OptionsRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "OPTIONS /v2/revoke",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "OrganizationV2PostRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "POST /v2/organization",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "OrganizationV2OptionsRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "OPTIONS /v2/organization",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "RevokeGrantV2PostRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "POST /v2/revoke-grant",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "RevokeGrantV2OptionsRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "OPTIONS /v2/revoke-grant",
         "Target": {
           "Fn::Sub": "integrations/${Integration}"
         }

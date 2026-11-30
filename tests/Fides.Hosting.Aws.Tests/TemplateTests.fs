@@ -39,7 +39,7 @@ let ``one stack serves one named environment with its own GitHub App`` () =
     let environments = parameters.GetProperty("EnvironmentName").GetProperty("AllowedValues").EnumerateArray() |> Seq.map (fun e -> string (e.GetString())) |> List.ofSeq
     Assert.Equal<string list>([ "test"; "staging"; "production" ], environments)
 
-    for name in [ "DomainName"; "CertificateArn"; "GitHubClientId"; "ClientSecretArn"; "BindingKeySecretArn"; "ApplicationsJson"; "CodeBucket"; "CodeKey" ] do
+    for name in [ "DomainName"; "CertificateArn"; "GitHubClientId"; "ClientSecretArn"; "BindingKeySecretArn"; "SealingKeySecretArn"; "ApplicationsJson"; "CodeBucket"; "CodeKey" ] do
         let parameter = parameters.GetProperty name
         Assert.False(parameter.TryGetProperty("Default") |> fst, $"{name} must be supplied per deployment, not defaulted")
 
@@ -55,7 +55,7 @@ let ``the template hard-codes no account, region, ARN or secret`` () =
 
 [<Fact>]
 [<Trait("Verifies", "FID-HOST-002")>]
-let ``the function may read exactly the client secret and the binding-key secret and write its own logs, nothing else`` () =
+let ``the function may read exactly the client secret, the binding-key secret and the sealing-key secret and write its own logs, nothing else`` () =
     let role = single "AWS::IAM::Role"
 
     /// (sid, action, resource) for every policy statement, as plain text.
@@ -66,13 +66,16 @@ let ``the function may read exactly the client secret and the binding-key secret
                   statement.GetProperty("Action").GetRawText(),
                   statement.GetProperty("Resource").GetRawText() ]
 
-    Assert.Equal(3, statements.Length)
+    Assert.Equal(4, statements.Length)
     let _, action, resource = statements |> List.find (fun (sid, _, _) -> sid = "ReadClientSecretOnly")
     Assert.Equal("\"secretsmanager:GetSecretValue\"", action)
     Assert.Equal("""{"Ref":"ClientSecretArn"}""", Regex.Replace(resource, @"\s", ""))
     let _, bindingAction, bindingResource = statements |> List.find (fun (sid, _, _) -> sid = "ReadBindingKeySecretOnly")
     Assert.Equal("\"secretsmanager:GetSecretValue\"", bindingAction)
     Assert.Equal("""{"Ref":"BindingKeySecretArn"}""", Regex.Replace(bindingResource, @"\s", ""))
+    let _, sealingAction, sealingResource = statements |> List.find (fun (sid, _, _) -> sid = "ReadSealingKeySecretOnly")
+    Assert.Equal("\"secretsmanager:GetSecretValue\"", sealingAction)
+    Assert.Equal("""{"Ref":"SealingKeySecretArn"}""", Regex.Replace(sealingResource, @"\s", ""))
     Assert.DoesNotContain("\"Resource\": \"*\"", text)
     Assert.DoesNotContain("\"Action\": \"*\"", text)
 
@@ -89,6 +92,8 @@ let ``the function is the provided.al2023 bootstrap on arm64, configured with a 
 
     Assert.Contains("\"clientSecret\":\"${ClientSecretArn}\"", configuration)
     Assert.Contains("\"bindingKey\":\"${BindingKeySecretArn}\"", configuration)
+    Assert.Contains("\"sealingKey\":\"${SealingKeySecretArn}\"", configuration)
+    Assert.Contains("\"exchangeOrigin\":\"https://${DomainName}\"", configuration)
     Assert.Contains("\"applications\":${ApplicationsJson}", configuration)
 
     let rendered =
@@ -96,9 +101,15 @@ let ``the function is the provided.al2023 bootstrap on arm64, configured with a 
             .Replace("${GitHubClientId}", "Iv23fixture")
             .Replace("${ClientSecretArn}", "arn:aws:secretsmanager:us-east-1:000000000000:secret:x")
             .Replace("${BindingKeySecretArn}", "arn:aws:secretsmanager:us-east-1:000000000000:secret:y")
+            .Replace("${SealingKeySecretArn}", "arn:aws:secretsmanager:us-east-1:000000000000:secret:z")
+            .Replace("${DomainName}", "auth.chrona.example")
             .Replace("${ApplicationsJson}", """[{"id":"chrona-test","provider":"github","origins":["https://chrona.example"],"redirectUris":["https://chrona.example/auth/callback"]}]""")
 
-    Assert.True(Result.isOk (Fides.Hosting.Host.configuration (Some rendered)), "the rendered configuration must parse")
+    match Fides.Hosting.Host.configuration (Some rendered) with
+    | Ok parsed ->
+        Assert.Equal(Some "https://auth.chrona.example", parsed.Cookies |> Option.map _.ExchangeOrigin)
+        Assert.True(Configuration.servesCookies parsed (parsed.Applications |> Map.toList |> List.head |> snd))
+    | Error problems -> failwith ("the rendered configuration must parse: " + String.concat "; " problems)
 
 [<Fact>]
 [<Trait("Verifies", "FID-HOST-005")>]
@@ -112,8 +123,10 @@ let ``the HTTP API routes exactly the protocol's paths and leaves CORS to the fu
         |> List.map (fun r -> string (r.GetProperty("Properties").GetProperty("RouteKey").GetString()))
         |> Set.ofList
 
+    let v1 = [ Protocol.TokenPath; Protocol.RefreshPath; Protocol.RevokePath; Protocol.SwitchPath; Protocol.RevokeGrantPath ]
+
     let expected =
-        Set.ofList [ for p in [ Protocol.TokenPath; Protocol.RefreshPath; Protocol.RevokePath; Protocol.SwitchPath; Protocol.RevokeGrantPath ] do
+        Set.ofList [ for p in v1 @ Protocol.V2.Paths do
                          for m in [ "POST"; "OPTIONS" ] -> $"{m} {p}" ]
 
     Assert.Equal<Set<string>>(expected, routes)
@@ -214,3 +227,19 @@ let ``the deployment script uses nothing newer than bash 3.2, which macOS ships`
         Assert.DoesNotContain(construct, source)
 
     Assert.False(Regex.IsMatch(source, @"\$\{[A-Za-z_]+(,,|\^\^)\}"), "case-changing expansions need bash 4")
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``the deployment script creates the sealing key once and never prints or replaces it`` () =
+    let source = script ()
+    let start = source.IndexOf "ensure_sealing_key() {"
+    let body = source.Substring(start, source.IndexOf("\n}", start) - start)
+    Assert.Contains("describe-secret", body)
+    Assert.Contains("if [[ -z \"$SEALING_KEY_ARN\" ]]", body)
+    Assert.Contains("--secret-string \"file://$file\"", body)
+    Assert.Contains("umask 077", body)
+    Assert.DoesNotContain("put-secret-value", body)
+    Assert.DoesNotContain("echo", body)
+    // The key is written to a private file from openssl and never shown: no `note` or `say` carries it.
+    Assert.DoesNotMatch(@"(note|say|printf '%s\\n')[^\n]*openssl", body)
+    Assert.Contains("ensure_sealing_key", source.Substring(source.IndexOf "deploy_stack() {"))

@@ -19,6 +19,7 @@
     <Compile Include="GitHub.fs" />
     <Compile Include="Configuration.fs" />
     <Compile Include="GrantBinding.fs" />
+    <Compile Include="CookieSeal.fs" />
     <Compile Include="Tenancy.fs" />
     <Compile Include="Protocol.fs" />
     <Compile Include="Exchange.fs" />
