@@ -1338,7 +1338,7 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P1
 - Owner: Fides.Core
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2B (stale decisions); SEC-THR-111
 - Rationale: Access removed at GitHub currently survives until the refresh grant expires.
@@ -1346,15 +1346,15 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: `/v1/refresh` performs the check; refusal revokes the new token and answers `repository_access_denied`.
 - Positive test: Refresh with access keeps the session.
 - Negative test: Access removed between sign-in and refresh: `repository_access_denied`, new token revoked.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/Exchange.fs (renew, requireRepository); src/Fides.Client/Tokens.fs; tests/Fides.Tests/ApplicationBindingTests.fs (WI-0025)
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
 **FID-AUZ-009** Refresh and revocation MUST be bound to the application whose sign-in issued the grant: a refresh token issued through application A MUST NOT be refreshable through application B's registration.
 
 - Priority: P0
 - Owner: Fides.Core
-- Status: missing
+- Status: implemented-unverified
 - Change: added
 - Source: WI-0022 phase 2C (confused deputy); SEC-THR-107
 - Rationale: Violation: the exchange accepts any registered application's refresh of any refresh token, because clients are keyed by provider.
@@ -1362,8 +1362,8 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: With per-application provider clients the provider refuses cross-application refresh; with a shared App the exchange refuses it from a binding it can verify statelessly.
 - Positive test: Application A refreshes its own grant.
 - Negative test: Application B's origin and id refresh A's refresh token: refused.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/GrantBinding.fs; src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs; acceptance scenarios cross-application-refresh and cross-application-revoke (WI-0025). Live-provider verification is open in WI-0043
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider, live-provider
 
 **FID-AUZ-010** The GitHub App MUST request only the permissions Arca needs (repository contents read and write, metadata read) and no organization or account permissions; the hosting guide MUST list them and a test MUST check the guide.
@@ -1484,7 +1484,7 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P0
 - Owner: Fides.Core
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: DF-FIDES-2026-0013; SEC-THR-107; docs/hosting/AWS.md (one App per environment)
 - Rationale: Configuration keys clients by provider, so every application in an environment shares one App and one token reach. DF-FIDES-2026-0016 accepts that while the owner is the only user; this requirement must be met before FID-DATA-009 can be.
@@ -1492,8 +1492,8 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: Configuration names the provider client per application; the conformance suite covers two clients.
 - Positive test: Application A's sign-in uses A's client id.
 - Negative test: Application A's token cannot be refreshed with B's client; a configuration that maps two isolation domains to one client is refused.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/Configuration.fs (clients, client, isolationDomain); src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs (WI-0025). Deployed environments still share one App under DF-FIDES-2026-0016 until WI-0043
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
 **FID-DATA-009** Before any person other than the owner signs in to any Echelon application, each application MUST have its own GitHub App, registered and installed only on that application's repositories, and the shared App MUST no longer be registered for more than one application.
@@ -1532,7 +1532,7 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P0
 - Owner: Fides.Core
-- Status: implemented-unverified
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2C (confused deputy)
 - Rationale: The exchange holds the client secret; it must not act on data with more authority than the user.
@@ -1540,8 +1540,8 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: A test asserts the required-repository request carries the user's bearer token and no basic credentials.
 - Positive test: Required-repository request uses `Authorization: Bearer <user token>`.
 - Negative test: No provider request other than token, refresh and revocation carries the client credentials.
-- Evidence: src/Fides/Exchange.fs; src/Fides/GitHub.fs (repositoryAccessRequest)
-- Levels achieved: none
+- Evidence: src/Fides/Exchange.fs; src/Fides/GitHub.fs (repositoryAccessRequest); tests/Fides.Tests/ApplicationBindingTests.fs (WI-0025)
+- Levels achieved: unit
 - Levels required: unit
 
 ## 14. Multiple organizations (FID-ORG)

@@ -64,5 +64,5 @@ let ``an application registered twice is refused`` () =
 [<Fact>]
 [<Trait("Verifies", "FID-OPS-001")>]
 let ``the configuration holds a secret reference, never a secret`` () =
-    let client = ExchangeFixture.configuration.Clients[ProviderId "github"]
+    let client = ExchangeFixture.configuration.Clients["github"]
     Assert.Equal(SecretReference ExchangeFixture.secretReference, client.ClientSecret)

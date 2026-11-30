@@ -91,13 +91,13 @@ satisfied by the GitHub simulator.
 | A. Identity and authentication | 5 | 0 | 3 | 0 | 2 | 10 |
 | A. Sessions | 3 | 1 | 5 | 1 | 0 | 10 |
 | A. Non-human identities | 0 | 0 | 4 | 0 | 0 | 4 |
-| B. Authorization | 0 | 2 | 9 | 0 | 0 | 11 |
-| C. Data-layer security | 1 | 2 | 5 | 0 | 1 | 9 |
+| B. Authorization | 1 | 3 | 7 | 0 | 0 | 11 |
+| C. Data-layer security | 3 | 1 | 4 | 0 | 1 | 9 |
 | D. Multi-organization | 0 | 0 | 4 | 0 | 3 | 7 |
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
 | F. Operational security | 3 | 3 | 6 | 2 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 51 | 11 | 50 | 12 | 7 | 131 |
+| **Total** | 54 | 11 | 47 | 12 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -219,8 +219,8 @@ satisfied by the GitHub simulator.
 | FID-AUZ-005 | P1 | Application | missing | added | none | none | unit |
 | FID-AUZ-006 | P1 | Application | missing | added | none | none | live-provider |
 | FID-AUZ-007 | P0 | Application | missing | added | none | none | unit, live-provider |
-| FID-AUZ-008 | P1 | Fides.Core | missing | added | none | none | unit, simulated-provider |
-| FID-AUZ-009 | P0 | Fides.Core | missing | added | none | none | unit, simulated-provider, live-provider |
+| FID-AUZ-008 | P1 | Fides.Core | implemented-verified | added | src/Fides/Exchange.fs (renew, requireRepository); src/Fides.Client/Tokens.fs; tests/Fides.Tests/ApplicationBindingTests.fs (WI-0025) | unit, simulated-provider | unit, simulated-provider |
+| FID-AUZ-009 | P0 | Fides.Core | implemented-unverified | added | src/Fides/GrantBinding.fs; src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs; acceptance scenarios cross-application-re... | unit, simulated-provider | unit, simulated-provider, live-provider |
 | FID-AUZ-010 | P1 | Operator | implemented-unverified | added | docs/hosting/AWS.md; scripts/deploy-aws.sh (manifest_json); tests/Fides.Hosting.Aws.Tests/TemplateTests.fs | document, unit | unit, live-provider |
 | FID-AUZ-011 | P1 | Application | missing | added | none | none | live-provider |
 | FID-DATA-001 | P0 | Fides.Arca | implemented-verified | added | src/Fides.Arca/TokenBridge.fs; tests/Fides.Tests/ArcaBridgeTests.fs | unit | unit |
@@ -228,9 +228,9 @@ satisfied by the GitHub simulator.
 | FID-DATA-003 | P0 | Application | missing | added | none | none | unit, simulated-provider |
 | FID-DATA-004 | P0 | Arca | missing | added | none | none | live-provider |
 | FID-DATA-005 | P2 | Strata | deferred | added | none | none | integration |
-| FID-DATA-006 | P0 | Fides.Core | missing | added | none | none | unit, simulated-provider |
+| FID-DATA-006 | P0 | Fides.Core | implemented-verified | added | src/Fides/Configuration.fs (clients, client, isolationDomain); src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs (WI-00... | unit, simulated-provider | unit, simulated-provider |
 | FID-DATA-007 | P2 | Arca | missing | added | none | none | unit |
-| FID-DATA-008 | P0 | Fides.Core | implemented-unverified | added | src/Fides/Exchange.fs; src/Fides/GitHub.fs (repositoryAccessRequest) | none | unit |
+| FID-DATA-008 | P0 | Fides.Core | implemented-verified | added | src/Fides/Exchange.fs; src/Fides/GitHub.fs (repositoryAccessRequest); tests/Fides.Tests/ApplicationBindingTests.fs (WI-0025) | unit | unit |
 | FID-DATA-009 | P0 | Operator | missing | added | none | none | unit, live-provider |
 | FID-ORG-001 | P1 | Application | missing | added | none | none | unit |
 | FID-ORG-002 | P1 | Application | missing | added | none | none | unit |

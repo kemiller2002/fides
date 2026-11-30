@@ -60,8 +60,9 @@ module Exchange =
         | Some application ->
             check (originAllowed application origin) OriginNotAllowed
             |> Result.bind (fun () ->
-                match configuration.Catalog.TryFind application.Provider, configuration.Clients.TryFind application.Provider with
-                | Some provider, Some client -> Ok(application, provider, client)
+                // The application's own provider client (FID-DATA-006).
+                match configuration.Catalog.TryFind application.Provider, configuration.Clients.TryFind application.Client with
+                | Some provider, Some client when client.Provider = application.Provider -> Ok(application, provider, client)
                 | _ -> Error ConfigurationUnavailable)
 
     open Effect
@@ -79,6 +80,20 @@ module Exchange =
     let private discard provider credentials token refusal =
         Provider.revoke provider credentials token |> map (fun _ -> Error refusal)
 
+    /// Accepts a token only while it can read the application's required
+    /// repository, checked with the user's token alone (FID-TB-004,
+    /// FID-DATA-008). A token that is refused is revoked, not returned.
+    let private requireRepository (application: Application) provider credentials (grant: TokenGrant) (accepted: Result<Outcome, Refusal>) =
+        effect {
+            match application.RequiredRepository with
+            | None -> return accepted
+            | Some repository ->
+                match! Provider.repositoryAccess provider grant.AccessToken repository with
+                | Ok Readable -> return accepted
+                | Ok NotReadable -> return! discard provider credentials grant.AccessToken RepositoryAccessDenied
+                | Error refusal -> return! discard provider credentials grant.AccessToken (refusalFor RepositoryStep refusal)
+        }
+
     let private signIn (application: Application) provider credentials (request: TokenRequest) verifier =
         effect {
             match! Provider.exchangeCode provider credentials (Secret.create request.Code) verifier request.RedirectUri with
@@ -87,14 +102,36 @@ module Exchange =
                 match! Provider.identify provider grant.AccessToken with
                 | Error refusal -> return! discard provider credentials grant.AccessToken (refusalFor IdentityStep refusal)
                 | Ok identity ->
-                    match application.RequiredRepository with
-                    | None -> return Ok(SignedIn(grant, identity))
-                    | Some repository ->
-                        match! Provider.repositoryAccess provider grant.AccessToken repository with
-                        | Ok Readable -> return Ok(SignedIn(grant, identity))
-                        | Ok NotReadable -> return! discard provider credentials grant.AccessToken RepositoryAccessDenied
-                        | Error refusal -> return! discard provider credentials grant.AccessToken (refusalFor RepositoryStep refusal)
+                    return!
+                        requireRepository application provider credentials grant
+                            (Ok(SignedIn(GrantBinding.bind credentials application.Id grant, identity)))
         }
+
+    /// Refreshes a grant only through the application that issued it
+    /// (FID-AUZ-009), and keeps it only while it can still read the required
+    /// repository (FID-AUZ-008). A token not bound to the application is
+    /// refused as `refresh_rejected` before the provider is called.
+    let private renew (configuration: Configuration) (application: Application) provider credentials (request: RefreshRequest) =
+        match GrantBinding.refreshable configuration.UnboundGrants credentials application.Id request.RefreshToken with
+        | None -> Done(Error Refusal.RefreshRejected)
+        | Some refreshToken ->
+            effect {
+                match! Provider.refresh provider credentials refreshToken with
+                | Error refusal -> return Error(refusalFor RefreshStep refusal)
+                | Ok grant ->
+                    return!
+                        requireRepository application provider credentials grant
+                            (Ok(Refreshed(GrantBinding.bind credentials application.Id grant)))
+            }
+
+    /// Revokes an access token only for the application it was issued
+    /// through (FID-AUZ-009).
+    let private revokeBound (configuration: Configuration) (application: Application) provider credentials (request: RevokeRequest) =
+        if GrantBinding.revocable configuration.UnboundGrants credentials application.Id request.AccessToken request.RefreshToken then
+            Provider.revoke provider credentials (Secret.create request.AccessToken)
+            |> map (Result.map (fun () -> Revoked) >> Result.mapError (refusalFor RevocationStep))
+        else
+            Done(Error GrantNotBound)
 
     /// Runs one operation. `origin` is the request's `Origin` header.
     let run (configuration: Configuration) (origin: string option) (operation: Operation) : Effect<Result<Outcome, Refusal>> =
@@ -114,14 +151,10 @@ module Exchange =
         | RefreshTokens request ->
             match validated configuration origin request.Application with
             | Error refusal -> Done(Error refusal)
-            | Ok(_, provider, client) ->
-                withCredentials client (fun credentials ->
-                    Provider.refresh provider credentials (Secret.create request.RefreshToken)
-                    |> map (Result.map Refreshed >> Result.mapError (refusalFor RefreshStep)))
+            | Ok(application, provider, client) ->
+                withCredentials client (fun credentials -> renew configuration application provider credentials request)
         | RevokeToken request ->
             match validated configuration origin request.Application with
             | Error refusal -> Done(Error refusal)
-            | Ok(_, provider, client) ->
-                withCredentials client (fun credentials ->
-                    Provider.revoke provider credentials (Secret.create request.AccessToken)
-                    |> map (Result.map (fun () -> Revoked) >> Result.mapError (refusalFor RevocationStep)))
+            | Ok(application, provider, client) ->
+                withCredentials client (fun credentials -> revokeBound configuration application provider credentials request)

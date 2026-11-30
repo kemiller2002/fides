@@ -124,6 +124,12 @@ let private refreshWith (registration: Registration) (refreshToken: string) =
 let private previous (name: string) (index: int) (context: Context) =
     context.Responses |> List.item index |> field name |> Option.defaultValue "missing"
 
+/// `POST /v1/revoke` (protocol 2.0): the access token with the bound refresh
+/// token of the sign-in at response `index`, as `registration`.
+let private revokeAs (registration: Registration) (index: int) (context: Context) =
+    post "/v1/revoke" (Some registration.Origins.Head)
+        (serialize [ "application", registration.Application; "accessToken", previous "accessToken" index context; "refreshToken", previous "refreshToken" index context ])
+
 /// The person signed in at GitHub and came back to the application's callback.
 let signedInAtGitHub (registration: Registration) (user: User) (world: World) =
     let world, code = authorize user registration.RedirectUris.Head (challengeOf verifier) world
@@ -244,7 +250,7 @@ let exchangeScenarios: ExchangeScenario list =
 
       scenario "revoked-identity" RevokedIdentity [ "FID-TB-005" ] "After the grant is revoked, refreshing is refused" [
           step (token chrona) (Status 200)
-          step (fun c -> post "/v1/revoke" (Some "https://chrona.example") (serialize [ "application", "chrona-test"; "accessToken", previous "accessToken" 0 c ])) (Status 204)
+          step (revokeAs chrona 0) (Status 204)
           step (fun c -> refreshWith chrona (previous "refreshToken" 0 c)) (Refused(401, "refresh_rejected"))
       ]
 
@@ -255,12 +261,33 @@ let exchangeScenarios: ExchangeScenario list =
 
       { scenario "revoke-succeeds" Supporting [ "FID-TB-005" ] "Sign-out revokes the token at GitHub" [
             step (token chrona) (Status 200)
-            step (fun c -> post "/v1/revoke" (Some "https://chrona.example") (serialize [ "application", "chrona-test"; "accessToken", previous "accessToken" 0 c ])) (Status 204)
+            step (revokeAs chrona 0) (Status 204)
         ] with
           Afterwards =
               fun world _ ->
                   if world.AccessTokens |> Map.forall (fun _ r -> r.Revoked) then None
                   else Some "a token is still valid after revocation" }
+
+      { scenario "cross-application-refresh" Supporting [ "FID-AUZ-009" ] "A refresh token issued through one application is refused through another, before GitHub is called" [
+            step (token chrona) (Status 200)
+            step (fun c -> refreshWith summa (previous "refreshToken" 0 c)) (Refused(401, "refresh_rejected"))
+            step (fun c -> refreshWith chrona (previous "refreshToken" 0 c)) (Status 200)
+        ] with
+          Afterwards =
+              fun world _ ->
+                  match world.Requests |> List.filter (fun r -> r.Body.Contains "grant_type=refresh_token") with
+                  | [ _ ] -> None
+                  | refreshes -> Some $"expected only the issuing application's refresh at GitHub, saw {refreshes.Length}" }
+
+      { scenario "cross-application-revoke" Supporting [ "FID-AUZ-009" ] "An access token issued through one application cannot be revoked through another" [
+            step (token chrona) (Status 200)
+            step (revokeAs summa 0) (Refused(403, "grant_not_bound"))
+            step (fun c -> post "/v1/revoke" (Some "https://chrona.example") (serialize [ "application", "chrona-test"; "accessToken", previous "accessToken" 0 c ])) (Refused(403, "grant_not_bound"))
+        ] with
+          Afterwards =
+              fun world _ ->
+                  if world.AccessTokens |> Map.exists (fun _ r -> r.Revoked) then Some "a token was revoked through the wrong application"
+                  else None }
 
       scenario "expired-session" ExpiredSession [ "FID-TB-005" ] "A refresh token past its six-month expiry is refused" [
           step (token chrona) (Status 200)
