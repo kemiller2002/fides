@@ -21,6 +21,12 @@ module SecretKind =
     [<AbstractClass; Sealed>]
     type BindingKey = class end
 
+    [<AbstractClass; Sealed>]
+    type AppPrivateKey = class end
+
+    [<AbstractClass; Sealed>]
+    type InstallationToken = class end
+
 /// Secret material: a token, code, verifier or client secret. It prints,
 /// formats and interpolates as `<redacted>`, so a secret that reaches a log
 /// line, an exception message or `%A` output by accident discloses nothing
@@ -56,6 +62,17 @@ type ClientSecret = Secret<SecretKind.ClientSecret>
 /// An operator-held key that signs grant bindings (WI-0051). It is neither
 /// the provider's client secret nor derived from it.
 type BindingKey = Secret<SecretKind.BindingKey>
+
+/// A GitHub App's private key (PEM), held by a service's own runtime and never
+/// by the public exchange (FID-SVC-002). It signs the short-lived JWT that
+/// asks GitHub for an installation token.
+type AppPrivateKey = Secret<SecretKind.AppPrivateKey>
+
+/// A GitHub App installation token: a service's own, narrowly scoped, one-hour
+/// credential (FID-SVC-002, FID-SVC-003). A different kind from `AccessToken`,
+/// so a person's user-to-server token cannot be passed where a service's is
+/// expected, or the reverse (FID-SVC-001).
+type InstallationToken = Secret<SecretKind.InstallationToken>
 
 module Secret =
     /// Wraps secret material.

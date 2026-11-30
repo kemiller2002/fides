@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+Service identity contract (WI-0039; FID-SVC-001..004 evidence; DF-FIDES-2026-0014).
+Simulated installation API only; nothing was deployed.
+
+- **EchelonFoundry.Fides (additive)**: `ServiceIdentity.fs` adds `PrincipalKind` (the cases of Arca's
+  `IdentityKind`), `ServicePrincipal` (`github-installation:<id>`, `github-bot:<id>`), `Scope`, `Operation`,
+  `ServiceToken.mint` (App JWT, installation token as an effect run in the service's runtime), `TokenCache`,
+  `ServiceCredential.accept` (refuses user-to-server tokens) and `ServiceAudit`. New secret kinds
+  `AppPrivateKey` and `InstallationToken`. The exchange does not reference any of it.
+- **EchelonFoundry.Fides (behaviour)**: `Principal.create` refuses a provider id ending `-installation` or
+  `-bot`, so a person's principal text can never equal a service principal's.
+- **Protocol (documentation only)**: section 8 states that installation tokens are not exchange endpoints.
+- **Requirements**: FID-SVC-001 and FID-SVC-004 `implemented-verified`; FID-SVC-002 and FID-SVC-003
+  `implemented-unverified` (live GitHub is WI-0065). SEC-THR-126 and SEC-THR-127 added.
+- **Tests**: `ServiceIdentityTests`, with a simulator that verifies the App JWT signature.
+
 Token retention guidance and the sealed-cookie design (WI-0040; FID-SES-008 evidence; DF-FIDES-2026-0015, DF-FIDES-2026-0019).
 Documentation and tests only; no released behaviour changed and nothing was deployed.
 

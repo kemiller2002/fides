@@ -698,6 +698,20 @@
             "modified"
           ],
           "reason": "Record the owner's acceptance of DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023)"
+        },
+        "EXE-20261130T201337119Z-8d1ade66": {
+          "actor": {
+            "id": "anthropic/claude-code",
+            "kind": "agent",
+            "model": "unknown",
+            "provider": "anthropic",
+            "runtime": "claude-code"
+          },
+          "at": "2026-11-30T20:19:56.794Z",
+          "operations": [
+            "modified"
+          ],
+          "reason": "Service identity contract (WI-0039)"
         }
       }
     },

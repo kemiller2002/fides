@@ -40,7 +40,12 @@ module Principal =
     let create (ProviderId provider) (subject: string) =
         let clean (part: string) = part.Length > 0 && part |> Seq.forall (fun c -> not (Char.IsWhiteSpace c || Char.IsControl c))
 
-        if clean provider && not (provider.Contains ':') && clean subject then
+        // `<provider>-installation:<id>` and `<provider>-bot:<id>` are service
+        // principals (FID-SVC-001); a person's provider id can never spell one.
+        let reserved =
+            [ "-installation"; "-bot" ] |> List.exists (fun suffix -> provider.EndsWith(suffix, StringComparison.Ordinal))
+
+        if clean provider && not (provider.Contains ':') && not reserved && clean subject then
             Some(Principal(provider + ":" + subject))
         else
             None

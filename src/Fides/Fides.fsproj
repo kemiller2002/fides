@@ -23,5 +23,6 @@
     <Compile Include="Protocol.fs" />
     <Compile Include="Exchange.fs" />
     <Compile Include="Service.fs" />
+    <Compile Include="ServiceIdentity.fs" />
   </ItemGroup>
 </Project>

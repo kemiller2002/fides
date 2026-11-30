@@ -1180,64 +1180,64 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P1
 - Owner: Fides.Core
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2A (human and non-human identities); Arca 0.7.0 src/Arca.Core/Credentials.fs
 - Rationale: A person's token acting for automation hides who acted and outlives the person's intent (SEC-THR-120).
 - Depends on: FID-IDN-003
-- Acceptance: DF-FIDES-2026-0014 accepted 2026-11-09; the principal type has a kind.
+- Acceptance: DF-FIDES-2026-0014 accepted 2026-11-09; the principal type has a kind: `PrincipalKind` (User, Bot, Installation, the cases of Arca's `IdentityKind`) and `ServicePrincipal`, whose text can never be a person's `Principal`.
 - Positive test: An installation principal is reported with kind Installation.
 - Negative test: Automation presenting a user token is refused by the service contract.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-SVC-002** Services MUST authenticate with GitHub App installation tokens minted in the service's own runtime from the App private key held in that runtime's secret store; the browser-facing exchange MUST NOT mint installation tokens.
 
 - Priority: P1
 - Owner: Fides.Core
-- Status: missing
+- Status: implemented-unverified
 - Change: added
 - Source: DF-FIDES-2026-0014
 - Rationale: The exchange is public; a private key there makes every application a potential installation-token oracle.
 - Depends on: FID-SVC-001
-- Acceptance: DF-FIDES-2026-0014 accepted 2026-11-09; a separate package or module defines the service contract; no installation token is minted by the public exchange.
+- Acceptance: DF-FIDES-2026-0014 accepted 2026-11-09; `ServiceToken.mint` in `src/Fides/ServiceIdentity.fs` is separate from the exchange (compiled after it, referenced by none of the exchange, host or adapter sources) and signs the App JWT with a key the service's runtime supplies; the public exchange answers any installation-token path `not_found`. Verified against a simulated installation API only: GitHub's real acceptance of the JWT and token is open (WI-0065).
 - Positive test: A service mints a token for its installation.
 - Negative test: A request to the public exchange for an installation token is `not_found`.
-- Evidence: none
-- Levels achieved: none
-- Levels required: unit, live-provider
+- Evidence: src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider, live-provider
 
 **FID-SVC-003** A service's installation token MUST be requested for the narrowest repository set and permissions the operation needs and MUST NOT be cached beyond its expiry.
 
 - Priority: P1
 - Owner: Fides.Core
-- Status: missing
+- Status: implemented-unverified
 - Change: added
 - Source: WI-0022 phase 2C (service identity permissions)
 - Rationale: Least privilege for automation.
 - Depends on: FID-SVC-002
-- Acceptance: Token requests name repositories and permissions.
+- Acceptance: Token requests name repositories and permissions (`Scope` cannot be empty); a request wider than the operation's declared need, or outside the installation's owner, is refused before GitHub is called; a token that reaches more than asked is discarded; `TokenCache` keeps a token only for its exact scope and not within five minutes of expiry. Whether real GitHub narrows tokens as requested is open (WI-0065).
 - Positive test: The requested scope equals the operation's declared need.
 - Negative test: A request for broader permissions than declared is refused before calling GitHub.
-- Evidence: none
-- Levels achieved: none
-- Levels required: unit
+- Evidence: src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider, live-provider
 
 **FID-SVC-004** Every action a service performs MUST be attributable to the service principal in audit records.
 
 - Priority: P2
 - Owner: Fides.Core
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2F (audit)
 - Rationale: Incident response.
 - Depends on: FID-SVC-001, FID-OPS-007
-- Acceptance: Audit lines carry the service principal.
+- Acceptance: Audit lines carry the service principal and its kind, the operation, action, scope and outcome (`ServiceAudit.line`); token requests are audited whatever the outcome and the record has no field for a token.
 - Positive test: A service action's audit names the service.
 - Negative test: n/a: covered by FID-OPS-002 (no token in audit).
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md
+- Levels achieved: unit
 - Levels required: unit
 
 ## 12. Authorization (FID-AUZ)

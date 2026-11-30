@@ -85,7 +85,7 @@ B1-B5 are defined in TRUST-BOUNDARIES.md. This architecture adds:
 | May this person do action X in application Y? | Application at its enforcement point | None (DF-FIDES-2026-0010, accepted) | FID-AUZ-001..005 |
 | Which tenant is this request for? | Trusted configuration plus installation reach | None; tenant context must not come from the request | FID-DATA-003, FID-ORG-007 |
 | May this refresh token be refreshed by application Y? | Fides exchange (planned) or provider (with per-application Apps) | Missing today | FID-AUZ-009 |
-| May this service act on repository R? | GitHub, via the service's installation token | Defines the contract only | FID-SVC-001..004 |
+| May this service act on repository R? | GitHub, via the service's installation token | Defines the contract and enforces least-privilege requests and audit (docs/architecture/SERVICE-IDENTITY.md) | FID-SVC-001..004 |
 
 ## 4. Enforcement rules
 
