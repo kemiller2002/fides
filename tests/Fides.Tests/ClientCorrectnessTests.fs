@@ -191,8 +191,10 @@ let ``a 401 while a refresh is already running shares it instead of making a sec
     while refreshCalls browser = 0 do
         Threading.Thread.Sleep 1
 
-    let report = Async.StartAsTask(client.ReportUnauthorized())
-    Threading.Thread.Sleep 50
+    // Started inline, so the report has marked the session and joined the
+    // running refresh before the gate opens; a thread-pool start could run it
+    // only after the refresh finished, which tests a different interleaving.
+    let report = Async.StartImmediateAsTask(client.ReportUnauthorized())
     Assert.False(report.IsCompleted, "the 401 waits for the running refresh")
     gate.SetResult(Responded { Status = 200; Body = grantBodyAt browser.Now 480. 260000. "b" })
     report.Wait()
