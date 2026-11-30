@@ -84,7 +84,8 @@ let ``the identity comes from GitHub's user endpoint for the token`` () =
             { Provider = ProviderId "github"
               Subject = "583231"
               Login = "octocat"
-              Name = Some "The Octocat" },
+              Name = Some "The Octocat"
+              AuthenticatedAt = None },
         identity
     )
 

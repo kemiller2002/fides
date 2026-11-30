@@ -2,7 +2,7 @@
 id: FIDES-EXCHANGE-PROTOCOL
 title: Fides exchange and client protocol
 status: accepted
-version: 2.0.0
+version: 2.1.0
 created: 2026-10-08
 updated: 2026-11-30
 owners:
@@ -102,7 +102,10 @@ A token response is:
   "refreshToken": "…",
   "refreshTokenExpiresAt": "2027-04-08T09:00:00Z",
   "refreshTokenExpiresIn": 15811200,
-  "identity": { "provider": "github", "subject": "583231", "login": "octocat", "name": "The Octocat" }
+  "identity": {
+    "provider": "github", "subject": "583231", "login": "octocat", "name": "The Octocat",
+    "principal": "github:583231", "authenticatedAt": "2026-10-08T09:00:00Z"
+  }
 }
 ```
 
@@ -117,6 +120,29 @@ skew of any size has no effect. A client reading a response without the
 lifetimes (an exchange before 1.3.0) falls back to the instants. Every response carries
 `Cache-Control: no-store`. `identity` is present on `/v1/token` only. `subject` is the provider's
 stable numeric account id; `login` is a display value.
+
+### 2.0 Identity fields (2.1.0, WI-0028)
+
+2.1.0 adds two fields to `identity`, additive only; a 2.0.0 client ignores
+them and a 2.1.0 client reads a 2.0.0 identity without them.
+
+- `principal` (FID-IDN-003): `<provider>:<subject>`, for example
+  `github:583231`; the only key applications use for people, memberships and
+  audit. It is derived from `provider` and `subject`; a reader derives it
+  itself and never trusts a supplied value. Omitted when the provider or
+  subject cannot form one (empty, or a provider containing `:`).
+- `authenticatedAt` (FID-IDN-010): the instant the exchange answered the
+  token request, UTC ISO 8601, on the exchange's clock. A client MUST NOT
+  compare it with its own clock: it records the authentication time as the
+  instant it sent the `/v1/token` request, on its own clock (FID-REL-006),
+  and keeps that value across refreshes, which carry no identity. A session
+  stored before 2.1.0 has no authentication time; a reader treats an unknown
+  time as not recent. Applications ask `Identity.authenticatedWithin` before
+  a sensitive action.
+
+Fides does not link identities across providers, by e-mail or otherwise
+(FID-IDN-006, deferred), and account recovery is the provider's: Fides cannot
+detect a recovered or taken-over account (FID-IDN-008; docs/client/README.md).
 
 ### 2.1 Application-bound grants (2.0.0, WI-0025)
 

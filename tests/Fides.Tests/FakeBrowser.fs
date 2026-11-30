@@ -73,7 +73,7 @@ let private fakeGrant (now: DateTimeOffset) (accessMinutes: float) (refreshMinut
       RefreshTokenExpiresAt = now.AddMinutes refreshMinutes }
 
 let private octocatIdentity =
-    Some { Provider = ProviderId "github"; Subject = "583231"; Login = "octocat"; Name = Some "The Octocat" }
+    Some { Provider = ProviderId "github"; Subject = "583231"; Login = "octocat"; Name = Some "The Octocat"; AuthenticatedAt = None }
 
 /// A token response with absolute instants only, as an exchange before
 /// FID-REL-006 sent it.

@@ -147,6 +147,6 @@ let ``a token response round-trips through the protocol codec`` () =
           RefreshToken = Secret.create "r"
           RefreshTokenExpiresAt = epoch.AddDays 1. }
 
-    let identity = { Provider = ProviderId "github"; Subject = "1"; Login = "octocat"; Name = None }
+    let identity = { Provider = ProviderId "github"; Subject = "1"; Login = "octocat"; Name = None; AuthenticatedAt = None }
     Assert.Equal(Some(grant, Some identity), decodeGrant (encodeGrant grant (Some identity)))
     Assert.Equal(Some(grant, None), decodeGrant (encodeGrant grant None))

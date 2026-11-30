@@ -146,7 +146,8 @@ module GitHub =
                             { Provider = id
                               Subject = string subject
                               Login = login
-                              Name = JsonRead.string "name" root |> Option.filter (fun n -> n.Length > 0) }
+                              Name = JsonRead.string "name" root |> Option.filter (fun n -> n.Length > 0)
+                              AuthenticatedAt = None }
                     )
                 | _ -> None
 

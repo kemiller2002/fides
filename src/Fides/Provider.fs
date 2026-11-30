@@ -19,13 +19,59 @@ type ProviderCapability =
     /// The provider can tell whether a token can read a repository.
     | RepositoryAccess
 
+/// The one key applications use for a person: provider-qualified, as
+/// `<provider>:<subject>` (FID-IDN-003). Two providers never collide, a login
+/// rename keeps it, and a reused login with a new subject yields a new one.
+/// Nothing but the provider and the provider's stable subject goes into it;
+/// in particular never an e-mail address or a display name (FID-IDN-006).
+type Principal = private Principal of string
+
+module Principal =
+    /// The principal for a provider's subject; `None` when either part is
+    /// empty, the provider contains `:` or either contains whitespace or
+    /// control characters, so the text always splits back into the same two parts.
+    let create (ProviderId provider) (subject: string) =
+        let clean (part: string) = part.Length > 0 && part |> Seq.forall (fun c -> not (Char.IsWhiteSpace c || Char.IsControl c))
+
+        if clean provider && not (provider.Contains ':') && clean subject then
+            Some(Principal(provider + ":" + subject))
+        else
+            None
+
+    /// `github:583231`. Stable, safe to store, log and compare.
+    let value (Principal text) = text
+
+    let parse (text: string) =
+        match text.IndexOf ':' with
+        | i when i > 0 -> create (ProviderId(text.Substring(0, i))) (text.Substring(i + 1))
+        | _ -> None
+
 /// Who the person is, as the provider reports it for a token (FID-PRV-003).
 /// `Subject` is the provider's stable account id; `Login` is for display.
+/// `AuthenticatedAt` is when the person last signed in interactively, on the
+/// reader's own clock; `None` means unknown, which a reader must treat as not
+/// recent (FID-IDN-010). A provider never sets it.
 type Identity =
     { Provider: ProviderId
       Subject: string
       Login: string
-      Name: string option }
+      Name: string option
+      AuthenticatedAt: DateTimeOffset option }
+
+module Identity =
+    /// The key applications use for this person (FID-IDN-003). A provider
+    /// contract violation (empty subject) has no principal.
+    let principal (identity: Identity) = Principal.create identity.Provider identity.Subject
+
+    /// Whether the person authenticated within `maxAge` before `now`
+    /// (FID-IDN-010). Fails closed: an unknown time, a time in the future and
+    /// a non-positive `maxAge` are all not recent. Fides cannot detect a
+    /// recovered or taken-over provider account (FID-IDN-008); applications
+    /// needing that assurance require recent authentication.
+    let authenticatedWithin (maxAge: TimeSpan) (now: DateTimeOffset) (identity: Identity) =
+        match identity.AuthenticatedAt with
+        | Some at -> maxAge > TimeSpan.Zero && at <= now && now - at <= maxAge
+        | None -> false
 
 /// Tokens the provider issued, with absolute expiry instants.
 type TokenGrant =

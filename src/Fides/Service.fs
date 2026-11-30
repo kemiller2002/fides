@@ -152,7 +152,7 @@ module Service =
                 |> Effect.map (fun (result, now) ->
                     let response, outcome =
                         match result with
-                        | Ok(Exchange.SignedIn(grant, identity)) -> respond configuration request 200 (encodeGrantAt now grant (Some identity)), "signed_in"
+                        | Ok(Exchange.SignedIn(grant, identity)) -> respond configuration request 200 (encodeGrantAt now grant (Some { identity with AuthenticatedAt = Some now })), "signed_in"
                         | Ok(Exchange.Refreshed grant) -> respond configuration request 200 (encodeGrantAt now grant None), "refreshed"
                         | Ok Exchange.Revoked -> respond configuration request 204 "", "revoked"
                         | Error refusal -> refuse configuration request refusal, code refusal

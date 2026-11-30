@@ -868,7 +868,7 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P1
 - Owner: Fides.Client
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2A (stable identities, provider identity mapping)
 - Rationale: A second provider must not collide with GitHub subjects; applications need one key.
@@ -876,8 +876,8 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: `Identity` exposes a `Principal` value; the client guide and the UI requirements use it.
 - Positive test: Two identities with the same subject from different providers yield different principals.
 - Negative test: A login rename keeps the principal; a reused login with a new subject yields a new principal.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/Provider.fs (Principal, Identity.principal); src/Fides/Protocol.fs; docs/client/README.md; tests/Fides.Tests/IdentityModelTests.fs
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-IDN-004** A callback MUST be accepted only in the tab and for the application that started the sign-in; a callback carrying another application's or another tab's `state` MUST be refused without an exchange call.
@@ -921,7 +921,7 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Source: WI-0022 phase 2A (provider identity mapping)
 - Rationale: E-mail matching enables account takeover through a provider that does not verify e-mail.
 - Depends on: FID-IDN-003
-- Acceptance: Deferred until a second provider is approved.
+- Acceptance: Deferred until a second provider is approved. Until then nothing links principals: the identity carries no e-mail and the principal is provider-qualified (FID-IDN-003; tests/Fides.Tests/IdentityModelTests.fs, not claimed as verification).
 - Positive test: Linking after two fresh authentications.
 - Negative test: Same e-mail, different providers, no explicit link: two principals.
 - Evidence: none
@@ -948,7 +948,7 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P2
 - Owner: Fides.Governance
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2A (account recovery)
 - Rationale: Users and operators need to know where recovery happens.
@@ -956,8 +956,8 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: The client guide and the error screens state it.
 - Positive test: Document review in the UI requirements.
 - Negative test: n/a: documentation obligation; the threat (SEC-THR-119) is covered by FID-IDN-001.
-- Evidence: none
-- Levels achieved: none
+- Evidence: docs/client/README.md (Identity: principal, authentication time, recovery); docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md (S5, S10); docs/architecture/EXCHANGE-PROTOCOL.md
+- Levels achieved: document
 - Levels required: document
 
 **FID-IDN-009** A provider outage during sign-in MUST leave any existing session and its state unchanged and MUST let the person retry with a fresh `state` and verifier.
@@ -980,7 +980,7 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P2
 - Owner: Fides.Client
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2A (MFA and step-up as future capabilities)
 - Rationale: Step-up needs a trustworthy time of the last interactive sign-in.
@@ -988,8 +988,8 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: `authenticatedAt` is set at `/v1/token` and kept unchanged by refresh.
 - Positive test: Sign-in records the time; refresh keeps it.
 - Negative test: A refreshed session does not reset the authentication time.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/Provider.fs (Identity.AuthenticatedAt, authenticatedWithin); src/Fides/Service.fs; src/Fides.Client/SignIn.fs; tests/Fides.Tests/IdentityModelTests.fs
+- Levels achieved: unit
 - Levels required: unit
 
 ## 10. Sessions (FID-SES)

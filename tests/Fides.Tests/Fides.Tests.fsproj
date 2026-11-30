@@ -36,6 +36,7 @@
     <Compile Include="ClientTests.fs" />
     <Compile Include="ClientCorrectnessTests.fs" />
     <Compile Include="ClientPersistedMarkTests.fs" />
+    <Compile Include="IdentityModelTests.fs" />
     <Compile Include="ClientEndToEndTests.fs" />
     <Compile Include="ArcaBridgeTests.fs" />
   </ItemGroup>
