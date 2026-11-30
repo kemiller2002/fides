@@ -118,7 +118,9 @@ let ``a 401 never writes its mark over a grant another tab renewed and stored`` 
     let kept = stored browser.Device
     Assert.Equal("ghu_fake_c", Secret.reveal kept.Grant.AccessToken)
     Assert.Equal(epoch.AddHours 8., kept.Grant.AccessTokenExpiresAt)
-    Assert.Equal(1, refreshCalls browser)
+    // With the refresh lock (WI-0029) the tab adopts the sibling's newer grant
+    // under the lock instead of spending an exchange call on the old one.
+    Assert.Equal(0, refreshCalls browser)
 
 [<Fact>]
 [<Trait("Verifies", "FID-REL-010")>]

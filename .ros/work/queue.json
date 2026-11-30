@@ -706,10 +706,10 @@
         "fides,client,sessions"
       ],
       "priority": "medium",
-      "status": "captured",
+      "status": "ready",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:18.962Z",
-      "updatedAt": "2026-11-09T14:39:18.962Z",
+      "updatedAt": "2026-11-30T07:09:08Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
@@ -1226,6 +1226,54 @@
       "createdAt": "2026-11-30T07:03:54.544Z",
       "updatedAt": "2026-11-30T07:03:54.544Z",
       "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0053",
+      "title": "Sign out everywhere: exchange endpoint that revokes the person's whole GitHub App grant, as a versioned protocol change, with the disclosure that it signs the person out of every application sharing the App (FID-SES-010)",
+      "description": "Left open by WI-0029. The decisions (DF-FIDES-2026-0004, 0012) allow it only as grant revocation at the provider, which needs the OAuth client secret and so a new exchange endpoint (protocol 2.2.0), a provider capability, simulator and live tests. A client-only variant would duplicate SignOut, which already ends every tab of the application (FID-SES-007), so none was added. FID-SES-004 and FID-TEST-012 gate it.",
+      "tags": [
+        "fides",
+        "sessions"
+      ],
+      "priority": "low",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T07:15:49Z",
+      "updatedAt": "2026-11-30T07:15:49Z",
+      "createdBy": "anthropic/claude-code",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0054",
+      "title": "Verify the cross-tab refresh lock in a real browser: Web Locks or localStorage lease, two tabs, one exchange call (FID-SES-003)",
+      "description": "Left open by WI-0029, which verifies the lock by unit tests only (a storage lease, Fischer-style, no compare-and-swap). The browser-wasm level needs a multi-tab browser run, and a Limen Web Locks port would replace the lease; until then the sibling-adoption backstop (FID-SES-006) covers a lost race.",
+      "tags": [
+        "fides",
+        "sessions"
+      ],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T07:15:49Z",
+      "updatedAt": "2026-11-30T07:15:49Z",
+      "createdBy": "anthropic/claude-code",
       "createdByActor": {
         "kind": "agent",
         "id": "anthropic/claude-code",

@@ -998,48 +998,48 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P1
 - Owner: Fides.Client
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2A (session expiration)
-- Rationale: A six-month refresh grant is longer than most applications should keep a session.
+- Rationale: A six-month refresh grant is longer than most applications should keep a session. Implemented by WI-0029 (2026-11-30): `SessionPolicy.MaxLifetime`, measured from `Identity.AuthenticatedAt` on the client's clock; a refresh never extends it, a missing or future sign-in time ends the session (fail closed), and the refresh token's own expiry still bounds it.
 - Depends on: FID-IDN-010
 - Acceptance: Past the configured lifetime the token provider answers `expired` and the session is cleared.
 - Positive test: Within the lifetime, refresh continues.
 - Negative test: Past the lifetime, refresh is not attempted and the state is `expired`.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides.Client/Lifecycle.fs (SessionPolicy, Lifecycle.verdict); src/Fides.Client/FidesClient.fs (createWith: token, reportUnauthorized, restore); tests/Fides.Tests/SessionLifecycleTests.fs
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-SES-002** An application MAY set an idle timeout; when set, a session idle beyond it MUST end as `expired`.
 
 - Priority: P2
 - Owner: Fides.Client
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2A
-- Rationale: Shared devices.
+- Rationale: Shared devices. Implemented by WI-0029 (2026-11-30): `SessionPolicy.IdleTimeout`, measured from the later of the last token request and the sign-in; stored retention keeps the instant in the same store, so sibling tabs of a persistent session share it. Unknown or future activity ends the session (fail closed). Nothing extra is stored when no limit is set.
 - Depends on: FID-SES-001
 - Acceptance: Idle time is measured from the last token request.
 - Positive test: Activity within the timeout keeps the session.
 - Negative test: Idle beyond the timeout ends it.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides.Client/Lifecycle.fs (SessionPolicy, Lifecycle.verdict); src/Fides.Client/FidesClient.fs (createWith: recordActivity, verdictFor); tests/Fides.Tests/SessionLifecycleTests.fs
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-SES-003** Refresh MUST be serialized across the application's tabs (for example with the Web Locks API through a Limen port), so two tabs never present the same refresh token.
 
 - Priority: P1
 - Owner: Fides.Client
-- Status: missing
+- Status: implemented-unverified
 - Change: added
 - Source: WI-0022 phase 2G (concurrent refresh); SEC-THR-105
-- Rationale: Single-flight is per tab today; across tabs the client recovers by adopting a sibling's stored session, which works only for stored retention modes.
+- Rationale: Single-flight is per tab; across tabs a refresh now takes a lease in the origin's local storage (WI-0029, 2026-11-30), then re-reads the stored session and adopts a sibling's newer one instead of calling the exchange. Browser storage has no compare-and-swap, so the lease is Fischer-style (write, settle, read back) and holds only while the settle wait exceeds a sibling's read-to-write gap; a crashed holder blocks siblings for at most the lease. The backstops stay (FID-SES-006). Memory-only tabs hold separate grants, so the lock only orders their refreshes. Only unit-verified: the browser-wasm level (two real tabs) is open in WI-0054.
 - Depends on: FID-REL-004
 - Acceptance: Two tabs needing a refresh at once make one exchange call.
 - Positive test: Two simulated tabs, one refresh.
 - Negative test: Memory-only retention in two tabs: neither tab is signed out by the other's rotation.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides.Client/Lifecycle.fs (RefreshLock); src/Fides.Client/FidesClient.fs (createWith: acquireLock, refreshLocked); tests/Fides.Tests/SessionLifecycleTests.fs; tests/Fides.Client.Wasm/Program.fs (single-tab flow with the lock enabled)
+- Levels achieved: unit
 - Levels required: unit, browser-wasm
 
 **FID-SES-004** Sign-out MUST leave no usable grant: if revoking the access token does not invalidate its refresh token (FID-TEST-012), sign-out MUST also invalidate the refresh grant.
@@ -1145,7 +1145,7 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Status: missing
 - Change: added
 - Source: DF-FIDES-2026-0004 consequence; DF-FIDES-2026-0012
-- Rationale: The stateless exchange has no central session list; the grant is the only global handle.
+- Rationale: The stateless exchange has no central session list; the grant is the only global handle. Not implemented by WI-0029 (2026-11-30): revoking the whole grant needs the OAuth client secret, so it is an exchange endpoint (a protocol change, WI-0053). A client-only action would only repeat SignOut, which already ends every tab of the application (FID-SES-007), so none was added.
 - Depends on: FID-SES-004, FID-DATA-006
 - Acceptance: DF-FIDES-2026-0012 accepted 2026-11-09; endpoint added in a versioned protocol change after FID-DATA-006.
 - Positive test: After sign-out everywhere, every tab's next refresh is refused.

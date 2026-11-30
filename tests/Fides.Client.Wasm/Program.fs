@@ -68,7 +68,13 @@ let private flow () =
           ClientId = fixtureClientId
           RedirectUri = "https://chrona.example/auth/callback" }
 
-    let client = FidesClient.create configuration (ProviderCatalog.ofList [ GitHub.provider GitHub.githubDotCom ]) ports
+    // The browser runtime has one thread and this flow must finish without
+    // waiting, so the refresh lock's settle wait is zero: this is one tab, and
+    // the lock's contention behaviour is covered by the unit tests, not here.
+    let policy =
+        { SessionPolicy.unlimited with RefreshLock = { SessionPolicy.defaultLockTiming with Settle = TimeSpan.Zero } }
+
+    let client = FidesClient.createWith policy configuration (ProviderCatalog.ofList [ GitHub.provider GitHub.githubDotCom ]) ports
 
     check "sign-in starts" (now' (client.SignIn MemoryOnly) = Ok())
     let url = Uri(navigations[0])

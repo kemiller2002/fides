@@ -201,6 +201,66 @@ you" (UI requirements, S5 and S10).
 `SignOut` is the clear-token action: it clears every store first, tells the
 other tabs, then revokes the token at GitHub through the exchange.
 
+## Session limits and tabs (FID-SES-001, FID-SES-002, FID-SES-003)
+
+A GitHub refresh token lasts about six months. An application that wants a
+shorter session builds its client with a policy:
+
+```fsharp
+let policy =
+    SessionPolicy.create (Some(TimeSpan.FromHours 12.)) (Some(TimeSpan.FromMinutes 30.))
+    |> Result.defaultWith failwith
+
+let fides = FidesClient.createWith policy configuration catalog ports
+```
+
+`FidesClient.create` is `createWith SessionPolicy.unlimited`. Limits must be
+positive, and the idle timeout cannot exceed the maximum lifetime.
+
+- **Maximum lifetime** runs from `Identity.AuthenticatedAt` (the person's
+  sign-in, on the browser's clock). A refresh never extends it. At the
+  instant it elapses the token provider answers `expired`, the stores are
+  cleared and no refresh is attempted; a `401` reported then does not refresh
+  either. The refresh token's own expiry still applies, so the effective limit
+  is the shorter of the two.
+- **Idle timeout** runs from the later of the last token request (not a page
+  load, not a reported `401`) and the sign-in. For `Persistent` sessions the
+  instant is kept in local storage, so activity in any tab of the application
+  counts for all of them; `SessionScoped` and `MemoryOnly` sessions are
+  per tab. Nothing extra is stored when no idle timeout is set.
+- **Fail closed.** A session stored without an authentication time (before
+  protocol 2.1.0) cannot satisfy a maximum lifetime and expires; so does a
+  sign-in or activity time later than the clock reads (the clock moved back).
+  The person signs in again.
+
+**Refresh across tabs.** Before calling the exchange a tab takes a lease on
+the key `fides.<application>.refresh-lock` in local storage, whatever the
+retention mode (it holds only an owner and an end time, never a token, and is
+removed afterwards). With the lock held it re-reads the stored session and, if
+a sibling already rotated the grant, uses that instead of calling the exchange,
+so two tabs needing a refresh at once make one call. A tab that cannot get the
+lock within about 25 seconds does not refresh: the token provider answers
+`provider_unavailable` (`refresh_lock_unavailable`) and keeps the session.
+
+**What the lock cannot promise.** Browser storage has no compare-and-swap, so
+the lease is write, wait, read back (`RefreshLockTiming.Settle`, 50 ms by
+default): it excludes siblings only while that wait exceeds a sibling's gap
+between reading the lock free and writing its own claim. A tab that dies
+holding it blocks siblings for at most the 20-second lease, and a lease that
+runs out during a very slow refresh can overlap a sibling's. The lock narrows
+the race; it does not remove it. The backstops are unchanged: a refresh token
+already seen rotated is never presented again, and a refused refresh first
+adopts a newer session a sibling stored (FID-SES-006). `MemoryOnly` and
+`SessionScoped` tabs hold separate grants, so the lock only orders their
+refreshes. A Web Locks port through Limen would replace the lease, and a
+real-browser run of two tabs is open work (WI-0054).
+
+**Sign out everywhere (FID-SES-010) is not available.** `SignOut` ends the
+session in every tab of this application and revokes its token. Revoking the
+person's whole grant, which signs them out of every application sharing the
+GitHub App, needs the exchange's client secret and so a new exchange endpoint
+in a later protocol version (WI-0053).
+
 ## Session states (FID-CLI-003)
 
 `fides.State()` is one of `SignedOut`, `SigningIn`, `SignedIn identity`,
