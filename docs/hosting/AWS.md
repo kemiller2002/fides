@@ -95,6 +95,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Binding key separate from the client secret (WI-0051)"
+    EXE-20261130T205910610Z-dbdf814c:
+      operations: [modified]
+      at: 2026-11-30T21:21:11Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
 ---
 
 # Deploying the Fides exchange to AWS
@@ -237,6 +247,37 @@ deployment and never replaces it. Deploy the secret **before** the exchange: a
 missing or unusable key makes every operation `configuration_unavailable`.
 Rotation is in `docs/runbooks/client-secret-rotation.md`.
 
+### 3b. The refresh-cookie sealing key (protocol 3.0, wire `/v2`)
+
+Wire `/v2` keeps the refresh token in an `HttpOnly` cookie the exchange seals
+(AES-256-GCM) under its own key, separate from the binding key and from the
+GitHub client secret (DF-FIDES-2026-0019). Create the secret once per
+environment; the value has the same shape as the binding key's, each key at
+least 32 characters:
+
+```bash
+umask 077; f="$(mktemp)"
+printf '{"current":"%s"}' "$(openssl rand -base64 48 | tr -d '\n')" > "$f"
+aws secretsmanager create-secret --region "$REGION" \
+  --name "fides/$ENVIRONMENT/refresh-cookie-sealing-key" --secret-string "file://$f"
+rm -f "$f"
+```
+
+Pass its ARN as `SealingKeySecretArn`; the function role may read exactly this
+secret, the binding key and the client secret. `scripts/deploy-aws.sh` creates it on
+the first deployment and never replaces or prints it. Rotate it exactly as the
+binding key (`docs/runbooks/client-secret-rotation.md`); removing `previous`
+ends every cookie sealed under it (people sign in again).
+
+The browser sends the cookie only to a host on the same site as the
+application, so serve the exchange from a host on the applications' own
+registrable domain (`auth.echelonfoundry.com` for `app.echelonfoundry.com`).
+The template sets `exchangeOrigin` to `https://<DomainName>`; an application
+whose origins are on another site is served on `/v1` only and `/v2` answers it
+`not_found`. Hosts on a public suffix (`*.cloudfront.net`, `*.github.io`,
+`*.execute-api.amazonaws.com`) are separate sites from one another and cannot
+use `/v2`.
+
 ### 4. The application registrations
 
 `ApplicationsJson` is a JSON array, one entry per application in this
@@ -282,6 +323,7 @@ environment:
 | `GitHubClientId` | `Iv23li…` | no |
 | `ClientSecretArn` | `arn:aws:secretsmanager:REGION:ACCOUNT:secret:fides/production/github-client-secret-…` | no (a reference) |
 | `BindingKeySecretArn` | `arn:aws:secretsmanager:REGION:ACCOUNT:secret:fides/production/grant-binding-key-…` | no (a reference) |
+| `SealingKeySecretArn` | `arn:aws:secretsmanager:REGION:ACCOUNT:secret:fides/production/refresh-cookie-sealing-key-…` | no (a reference) |
 | `ApplicationsJson` | see above | no |
 | `CodeBucket`, `CodeKey` | `my-artifacts`, `fides/0.1.0/fides-exchange-linux-arm64.zip` | no |
 | `ThrottleRatePerSecond`, `ThrottleBurst` | `20`, `40` (defaults) | no |
@@ -317,7 +359,7 @@ aws cloudformation deploy \
   --capabilities CAPABILITY_IAM \
   --parameter-overrides \
     EnvironmentName="$ENVIRONMENT" DomainName="$DOMAIN" CertificateArn="$CERTIFICATE_ARN" \
-    GitHubClientId="$CLIENT_ID" ClientSecretArn="$SECRET_ARN" BindingKeySecretArn="$BINDING_KEY_ARN" \
+    GitHubClientId="$CLIENT_ID" ClientSecretArn="$SECRET_ARN" BindingKeySecretArn="$BINDING_KEY_ARN" SealingKeySecretArn="$SEALING_KEY_ARN" \
     ApplicationsJson="$(cat applications.$ENVIRONMENT.json)" \
     CodeBucket="$BUCKET" CodeKey="fides/$VERSION/fides-exchange-linux-arm64.zip"
 

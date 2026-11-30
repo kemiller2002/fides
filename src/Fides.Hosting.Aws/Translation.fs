@@ -47,9 +47,18 @@ module Translation =
             | null -> []
             | headers -> [ for KeyValue(name, value) in headers -> name, string value ]
 
+        // API Gateway's HTTP API removes `Cookie` from the headers and lists
+        // the cookies apart (payload format 2.0); the exchange reads the
+        // header, so it is put back, exactly as the browser sent it.
+        let cookies =
+            match request.Cookies with
+            | null -> []
+            | cookies when cookies.Length = 0 -> []
+            | cookies -> [ "Cookie", String.Join("; ", cookies) ]
+
         { Method = httpMethod
           Path = path (string request.RawPath) stage
-          Headers = headers
+          Headers = headers @ cookies
           Body = body request }
 
     /// The API Gateway request id, the same value the access log records as
@@ -67,7 +76,16 @@ module Translation =
     let toLambdaResponse (response: Service.HostResponse) =
         let headers = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 
-        for name, value in response.Headers do
-            headers[name] <- value
+        // `Set-Cookie` cannot share a dictionary key, so API Gateway takes the
+        // cookies as a list (payload format 2.0) and writes one header each.
+        let isCookie (name: string) = String.Equals(name, "Set-Cookie", StringComparison.OrdinalIgnoreCase)
 
-        APIGatewayHttpApiV2ProxyResponse(StatusCode = response.Status, Headers = headers, Body = response.Body, IsBase64Encoded = false)
+        for name, value in response.Headers do
+            if not (isCookie name) then
+                headers[name] <- value
+
+        let cookies = response.Headers |> List.filter (fst >> isCookie) |> List.map snd
+
+        let result = APIGatewayHttpApiV2ProxyResponse(StatusCode = response.Status, Headers = headers, Body = response.Body, IsBase64Encoded = false)
+        if not cookies.IsEmpty then result.Cookies <- cookies |> Array.ofList
+        result

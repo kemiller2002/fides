@@ -44,6 +44,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Tenant proofs under the binding key (WI-0062)"
+    EXE-20261130T205910610Z-dbdf814c:
+      operations: [modified]
+      at: 2026-11-30T21:21:11Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
 ---
 
 # Runbook: client-secret rotation and its rehearsal
@@ -156,6 +166,22 @@ If the binding key is exposed, do steps 1 to 3 with the minimum waits and
 accept that people sign in again; to end every session at once, replace
 `current` and leave out `previous`. A missing or unreadable secret makes every
 operation `configuration_unavailable` (an alarm), never an unsigned binding.
+
+## Rotating the refresh-cookie sealing key
+
+The sealing key (WI-0064, wire `/v2`) is a third operator secret (stack parameter
+`SealingKeySecretArn`, secret `fides/<environment>/refresh-cookie-sealing-key`)
+with the same document and the same three writes as the binding key above: it
+seals the refresh cookie with `current` and opens it under `current` or
+`previous`; the cookie names the key that sealed it. Rotate it in three writes
+at least ten minutes apart, in the same order. The difference is the third write:
+a cookie still sealed under the removed key is refused as `cookie_invalid` and
+the person signs in again, so wait until the oldest session you intend to keep has
+refreshed (a refresh reseals under `current`). If the sealing key is exposed,
+anyone who also holds a person's cookie could read the refresh token in it, so
+replace `current` and leave out `previous` to end every cookie at once. A missing
+or unreadable secret makes a `/v2` sign-in or refresh `configuration_unavailable`
+(an alarm); `/v1` and `/v2` sessions kept in memory are not affected.
 
 ## Rehearsal record
 

@@ -108,3 +108,135 @@ let ``the hosting configuration loader reports a missing or invalid document`` (
     Assert.True(Result.isError (Host.configuration None))
     Assert.True(Result.isError (Host.configuration (Some "{}")))
     Assert.True(Result.isOk (Host.configuration (Some ExchangeFixture.configurationDocument)))
+
+// ---------------------------------------------------------------------------
+// Wire /v2 through the Lambda function (WI-0064, FID-SES-008): the cookie
+// crosses the API Gateway payload exactly as the template and adapter
+// promise, with the real HttpClient path pointed at the simulator.
+
+let private invokeWith (configuration: Configuration) (ports: Ports) event =
+    let context = TestLambdaContext()
+    let logger = TestLambdaLogger()
+    context.Logger <- logger
+    let aegis, _ = Collecting.aegis ()
+    let response = (Function.handle aegis configuration ports event context).GetAwaiter().GetResult()
+    response, logger.Buffer.ToString()
+
+let private v2Headers = [ "content-type", "application/json"; "origin", "https://chrona.example" ]
+
+let private v2TokenEvent (code: string) =
+    let body = Protocol.encodeTokenRequestV2 Protocol.CookieRetention.Persistent { Application = "chrona-test"; Code = code; CodeVerifier = verifier; RedirectUri = chrona.RedirectUris.Head }
+    Events.event "POST" "/v2/token" v2Headers (Some body)
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``a v2 sign-in through the function sets the cookie in the response's cookies list with its attributes intact`` () =
+    let world, context = signedInAtGitHub chrona octocat (initial epoch)
+    let handler = new SimulatorHttpHandler(world)
+    let response, log = invokeWith ExchangeFixture.cookieConfiguration (ports handler (TimeSpan.FromSeconds 5.) (fun () -> handler.World) true) (v2TokenEvent context.Code)
+    Assert.Equal(200, response.StatusCode)
+    let cookie = Assert.Single response.Cookies
+    Assert.StartsWith("__Secure-fides-chrona-test=fsc1.", cookie)
+    Assert.EndsWith("; Path=/v2; Secure; HttpOnly; SameSite=Strict; Max-Age=15811200", cookie)
+    Assert.DoesNotContain("Domain", cookie)
+    // Nothing in the response carries the refresh token, and `Set-Cookie` is not a header.
+    Assert.False(response.Headers.ContainsKey "Set-Cookie")
+    Assert.DoesNotContain("\"refreshToken\":", response.Body)
+    Assert.DoesNotContain("ghr_sim", response.Body + cookie)
+    Assert.Equal("https://chrona.example", response.Headers["Access-Control-Allow-Origin"])
+    Assert.Equal("true", response.Headers["Access-Control-Allow-Credentials"])
+    // The log carries the audit line and nothing of the cookie.
+    Assert.Contains("\"outcome\":\"signed_in\"", log)
+    Assert.DoesNotContain(cookie.Substring(cookie.IndexOf '=' + 1, 40), log)
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``a v2 refresh through the function reads the cookie API Gateway lists apart and rotates it`` () =
+    let world, context = signedInAtGitHub chrona octocat (initial epoch)
+    let handler = new SimulatorHttpHandler(world)
+    let p = ports handler (TimeSpan.FromSeconds 5.) (fun () -> handler.World) true
+    let signedIn, _ = invokeWith ExchangeFixture.cookieConfiguration p (v2TokenEvent context.Code)
+    let first = Assert.Single signedIn.Cookies
+    let pair = first.Substring(0, first.IndexOf ';')
+
+    let refresh =
+        Events.read (
+            Events.jsonWithCookies "POST" "/v2/refresh" v2Headers [ pair ] (Some(Protocol.encodeRefreshRequestCookie { Application = "chrona-test"; RefreshToken = ""; Tenant = None }))
+        )
+
+    let refreshed, _ = invokeWith ExchangeFixture.cookieConfiguration p refresh
+    Assert.Equal(200, refreshed.StatusCode)
+    Assert.False((first = Assert.Single refreshed.Cookies))
+    Assert.DoesNotContain("\"refreshToken\":", refreshed.Body)
+
+    // No cookie in the event is `cookie_missing`, a 401 with nothing set.
+    let missing, _ = invokeWith ExchangeFixture.cookieConfiguration p (Events.event "POST" "/v2/refresh" v2Headers (Some(Protocol.encodeRefreshRequestCookie { Application = "chrona-test"; RefreshToken = ""; Tenant = None })))
+    Assert.Equal(401, missing.StatusCode)
+    Assert.Equal("""{"error":"cookie_missing"}""", missing.Body)
+    Assert.True(isNull missing.Cookies || missing.Cookies.Length = 0)
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``a v2 preflight allows credentials for a registered origin only, and v1's never does`` () =
+    let handler = new SimulatorHttpHandler(initial epoch)
+    let p = ports handler (TimeSpan.FromSeconds 5.) (fun () -> handler.World) true
+
+    let preflight path origin = invokeWith ExchangeFixture.cookieConfiguration p (Events.event "OPTIONS" path [ "origin", origin ] None) |> fst
+
+    let allowed = preflight "/v2/refresh" "https://chrona.example"
+    Assert.Equal(204, allowed.StatusCode)
+    Assert.Equal("https://chrona.example", allowed.Headers["Access-Control-Allow-Origin"])
+    Assert.Equal("true", allowed.Headers["Access-Control-Allow-Credentials"])
+
+    let denied = preflight "/v2/refresh" "https://attacker.example"
+    Assert.Equal(403, denied.StatusCode)
+    Assert.False(denied.Headers.ContainsKey "Access-Control-Allow-Credentials")
+    Assert.False(denied.Headers.ContainsKey "Access-Control-Allow-Origin")
+
+    let v1 = preflight "/v1/refresh" "https://chrona.example"
+    Assert.Equal(204, v1.StatusCode)
+    Assert.False(v1.Headers.ContainsKey "Access-Control-Allow-Credentials")
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``the function serves v2 only to applications on the exchange's site and v1 to all`` () =
+    let world, context = signedInAtGitHub summa octocat (initial epoch)
+    let handler = new SimulatorHttpHandler(world |> grantRead "echelon-data/summa" octocat)
+    let p = ports handler (TimeSpan.FromSeconds 5.) (fun () -> handler.World) true
+
+    let v2Body = Protocol.encodeTokenRequestV2 Protocol.CookieRetention.Session { Application = "summa-test"; Code = context.Code; CodeVerifier = verifier; RedirectUri = summa.RedirectUris.Head }
+    let off, _ = invokeWith ExchangeFixture.cookieConfiguration p (Events.event "POST" "/v2/token" [ "content-type", "application/json"; "origin", "https://summa.example" ] (Some v2Body))
+    Assert.Equal(404, off.StatusCode)
+    Assert.True(isNull off.Cookies || off.Cookies.Length = 0)
+    Assert.Empty handler.World.Requests
+
+    let v1, _ = invokeWith ExchangeFixture.cookieConfiguration p (Events.event "POST" "/v1/token" [ "content-type", "application/json"; "origin", "https://summa.example" ] (Some(tokenBody summa context.Code verifier summa.RedirectUris.Head)))
+    Assert.Equal(200, v1.StatusCode)
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``the function refuses to serve v2 when the sealing key cannot be read, without calling GitHub`` () =
+    let world, context = signedInAtGitHub chrona octocat (initial epoch)
+    let handler = new SimulatorHttpHandler(world)
+    let response, _ = invokeWith ExchangeFixture.cookieConfiguration (ports handler (TimeSpan.FromSeconds 5.) (fun () -> handler.World) false) (v2TokenEvent context.Code)
+    Assert.Equal(500, response.StatusCode)
+    Assert.True(isNull response.Cookies || response.Cookies.Length = 0)
+    Assert.Empty handler.World.Requests
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``a v2 revoke through the function deletes the cookie in the cookies list`` () =
+    let world, context = signedInAtGitHub chrona octocat (initial epoch)
+    let handler = new SimulatorHttpHandler(world)
+    let p = ports handler (TimeSpan.FromSeconds 5.) (fun () -> handler.World) true
+    let signedIn, _ = invokeWith ExchangeFixture.cookieConfiguration p (v2TokenEvent context.Code)
+    let pair = (Assert.Single signedIn.Cookies) |> fun c -> c.Substring(0, c.IndexOf ';')
+    let access = (field "accessToken" signedIn.Body).Value
+    let body = Protocol.encodeRevokeRequest { Application = "chrona-test"; AccessToken = access; RefreshToken = None }
+    let revoked, _ = invokeWith ExchangeFixture.cookieConfiguration p (Events.read (Events.jsonWithCookies "POST" "/v2/revoke" v2Headers [ pair ] (Some body)))
+    Assert.Equal(204, revoked.StatusCode)
+
+    Assert.Equal(
+        "__Secure-fides-chrona-test=; Path=/v2; Secure; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+        Assert.Single revoked.Cookies
+    )

@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+Sealed HttpOnly refresh cookie, wire `/v2`, protocol 3.0.0 (WI-0064; FID-SES-008 evidence; DF-FIDES-2026-0019).
+`/v1` is unchanged and served alongside. Nothing was deployed and no secret was created.
+
+- **Protocol 3.0.0 (additive endpoints, breaking only for a client that moves)**: `/v2/token`,
+  `/v2/refresh`, `/v2/revoke`, `/v2/revoke-grant` and `/v2/organization`. Except for `retention:
+  memory`, no response carries `refreshToken`; the exchange sets a per-application
+  `__Secure-fides-<application>` cookie (`Path=/v2; Secure; HttpOnly; SameSite=Strict`, host-only,
+  `Max-Age` only for `persistent`), sealed with AES-256-GCM under HKDF from a new operator
+  `sealingKey` (`current` / `previous`, rotated like the binding key). Every refresh sets a new
+  cookie; revoke always deletes it. New refusals `cookie_missing` and `cookie_invalid` (401).
+  `/v2` answers `Access-Control-Allow-Credentials: true` for the exact registered origin, refuses a
+  `cross-site` `Sec-Fetch-Site`, an unregistered origin and a non-JSON body, and every verb but
+  `POST` and `OPTIONS`. A deployment without `sealingKey`, and an application off the exchange's
+  site, get `not_found` from `/v2`.
+- **EchelonFoundry.Fides (additive)**: `CookieSeal`, `Configuration.Cookies` (`sealingKey` and
+  `exchangeOrigin`, given together, optional), `Configuration.sameSite` / `servesCookies`, an
+  `Entropy` effect for the nonce, `Protocol.V2`, `CookieRetention`, the two refusals,
+  `SecretKind.SealingKey`.
+- **EchelonFoundry.Fides.Client (additive)**: `FidesClient.createCookieSession` (`createOn Wire2`).
+  A session in tab or device storage keeps no refresh token (a non-secret marker stands in);
+  `MemoryOnly` gets no cookie and does not survive a reload (owner decision); a stored `/v1`
+  session is discarded, not migrated; a lost cookie ends the session as `expired`. The host's
+  `PostToExchange` must send credentials on `/v2` paths. `createWith` and `create` are unchanged.
+- **AWS hosting**: the Lambda adapter maps API Gateway's `cookies` list to the `Cookie` header and
+  `Set-Cookie` to the response's `cookies`; the template adds `SealingKeySecretArn`, the
+  `ReadSealingKeySecretOnly` IAM statement, `sealingKey` / `exchangeOrigin` in the function
+  configuration and the ten `/v2` routes; `scripts/deploy-aws.sh` creates the sealing key secret
+  once and never prints or replaces it.
+- **Decision**: DF-FIDES-2026-0019 is `accepted` on the owner's timed-out defaults (OWNER-2026-11-30-05;
+  the owner may still override): `MemoryOnly` is not cookie-resumed, `auth.echelonfoundry.com` is the
+  exchange host, `/v1` stays until every Echelon client is on `/v2` with at least 90 days' notice, a
+  forced re-sign-in is acceptable.
+- **Requirements**: FID-SES-008 stays `implemented-unverified`, now with unit, simulated-provider,
+  emulated-host and browser-wasm levels; the live-provider level is WI-0066. SEC-THR-124 is mitigated
+  (simulated, emulated, Chromium); SEC-THR-125 stays open; SEC-THR-106 is reduced, not closed.
+- **Tests**: `CookieSealTests`, `SealedCookieExchangeTests`, `CookieClientTests`, `CookieBrowserFixtureTests`,
+  the Lambda adapter and template tests, a `/v2` client flow in `Fides.Client.Wasm`, and
+  `tests/browser/cookie-check.mjs` in Chromium (CI job `cookie-browser`).
+
 Service identity contract (WI-0039; FID-SVC-001..004 evidence; DF-FIDES-2026-0014).
 Simulated installation API only; nothing was deployed.
 

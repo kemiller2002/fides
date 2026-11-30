@@ -24,6 +24,14 @@ type Retention =
     /// In local storage, across restarts; only with the person's consent.
     | Persistent of PersistenceConsent
 
+/// Which wire version of the exchange a client speaks (protocol section 7).
+type WireVersion =
+    /// `/v1`: the refresh token is in the response body and held by the client.
+    | Wire1
+    /// `/v2` (protocol 3.0.0): the refresh token is in a sealed `HttpOnly`
+    /// cookie the exchange sets, unless the session is kept in memory only.
+    | Wire2
+
 /// How an application is set up to use Fides. Nothing here is secret.
 type ClientConfiguration =
     { /// The application's id as registered with the exchange.

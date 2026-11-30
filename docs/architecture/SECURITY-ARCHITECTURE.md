@@ -36,6 +36,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Record the owner's acceptance of DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023)"
+    EXE-20261130T205910610Z-dbdf814c:
+      operations: [modified]
+      at: 2026-11-30T21:21:12Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
 ---
 
 # Fides security architecture
@@ -116,7 +126,7 @@ B1-B5 are defined in TRUST-BOUNDARIES.md. This architecture adds:
 | A single 401 marks the session revoked | FID-SES-005 | WI-0024 |
 | A failed re-sign-in sets `provider_unavailable` over a live session | FID-IDN-009 | WI-0024 |
 | Audit lines carry no correlation id or principal | FID-OPS-004, FID-OPS-007 | WI-0030 |
-| Persistent retention keeps a six-month refresh token in local storage | FID-SES-008 | WI-0040 (risk statement and no default done; sealed cookie designed in protocol section 7, DF-FIDES-2026-0019, build is a follow-up) |
+| Persistent retention keeps a six-month refresh token in local storage | FID-SES-008 | WI-0040 (risk statement and no default), WI-0064 (sealed `HttpOnly` cookie on wire `/v2`, protocol 3.0.0, DF-FIDES-2026-0019; live-provider check is WI-0066) |
 
 ## 6. Verification levels
 

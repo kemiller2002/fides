@@ -42,6 +42,16 @@ let json (httpMethod: string) (rawPath: string) (stage: string) (headers: (strin
               "isBase64Encoded", Some(Bool base64) ]
     )
 
+/// The same event with the cookies listed apart, as payload format 2.0
+/// delivers them: API Gateway removes `Cookie` from the headers.
+let jsonWithCookies (httpMethod: string) (rawPath: string) (headers: (string * string) list) (cookies: string list) (body: string option) =
+    let plain = json httpMethod rawPath "$default" headers body false
+
+    plain.TrimEnd('}')
+    + ",\"cookies\":"
+    + render (Array [ for c in cookies -> String c ])
+    + "}"
+
 let read (eventJson: string) =
     use stream = new MemoryStream(Encoding.UTF8.GetBytes eventJson)
     serializer.Deserialize<APIGatewayHttpApiV2ProxyRequest> stream

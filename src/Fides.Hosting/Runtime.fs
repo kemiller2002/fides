@@ -25,4 +25,5 @@ module Runtime =
                 let! secret = ports.ReadSecret reference
                 return! run ports (next secret)
             | Now next -> return! run ports (next (ports.Now()))
+            | Entropy(count, next) -> return! run ports (next (System.Security.Cryptography.RandomNumberGenerator.GetBytes count))
         }

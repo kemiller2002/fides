@@ -51,9 +51,30 @@ module FidesClient =
     /// The cross-tab messages. They carry no token, only what happened.
     let message (configuration: ClientConfiguration) (event: string) = $"fides:{configuration.Application}:{event}"
 
-    /// A client that applies the application's own session limits and
-    /// serializes refresh across tabs (FID-SES-001..003).
-    let createWith (policy: SessionPolicy) (configuration: ClientConfiguration) (catalog: ProviderCatalog) (ports: ClientPorts) : FidesClient =
+    /// A client on the given wire version that applies the application's own
+    /// session limits and serializes refresh across tabs (FID-SES-001..003).
+    ///
+    /// Under `Wire2` a session kept in memory is as under `Wire1` (its refresh
+    /// token in memory, nothing in a cookie); a session kept in tab or device
+    /// storage holds no refresh token at all, because the exchange keeps it in
+    /// a cookie page script cannot read. The host's `PostToExchange` must send
+    /// credentials (`fetch(..., { credentials: "include" })`) on `/v2` paths.
+    let createOn (wire: WireVersion) (policy: SessionPolicy) (configuration: ClientConfiguration) (catalog: ProviderCatalog) (ports: ClientPorts) : FidesClient =
+        let v2 = (wire = Wire2)
+        let tokenPath = if v2 then Protocol.V2.TokenPath else Protocol.TokenPath
+        let refreshPath = if v2 then Protocol.V2.RefreshPath else Protocol.RefreshPath
+        let revokePath = if v2 then Protocol.V2.RevokePath else Protocol.RevokePath
+        let revokeGrantPath = if v2 then Protocol.V2.RevokeGrantPath else Protocol.RevokeGrantPath
+        let switchPath = if v2 then Protocol.V2.SwitchPath else Protocol.SwitchPath
+        // Whether the session's refresh token is in the cookie, not in this client.
+        let cookieHeld (current: Session) = v2 && current.Retention <> MemoryOnly
+
+        let cookieRetention =
+            function
+            | MemoryOnly -> Protocol.CookieRetention.Memory
+            | SessionScoped -> Protocol.CookieRetention.Session
+            | Persistent _ -> Protocol.CookieRetention.Persistent
+
         let mutable session: Session option = None
         // The last token request this tab made (FID-SES-002); the stores hold
         // the same instant for stored retention, so sibling tabs share it.
@@ -134,7 +155,25 @@ module FidesClient =
             async {
                 let! inTab = ports.TabStorage.Read key
                 let! onDevice = ports.DeviceStorage.Read key
-                return [ inTab; onDevice ] |> List.choose id |> List.tryPick Codec.decodeSession
+                // A stored session that still holds a real refresh token in storage
+                // is from a `/v1` client: not migrated, so a `/v2` client never
+                // reads it and the person signs in again (DF-FIDES-2026-0019).
+                let current (found: Session) = not v2 || found.Retention = MemoryOnly || Protocol.isCookieMarker found.Grant.RefreshToken
+
+                return [ inTab; onDevice ] |> List.choose id |> List.choose Codec.decodeSession |> List.tryFind current
+            }
+
+        // Under `/v2`, removes a stored `/v1` session (it holds a real refresh
+        // token where page script can read it); nothing is migrated.
+        let discardLegacy () =
+            async {
+                if v2 then
+                    let! inTab = ports.TabStorage.Read key
+                    let! onDevice = ports.DeviceStorage.Read key
+                    let stored = [ inTab; onDevice ] |> List.choose id |> List.choose Codec.decodeSession
+
+                    if stored |> List.exists (fun found -> found.Retention <> MemoryOnly && not (Protocol.isCookieMarker found.Grant.RefreshToken)) then
+                        do! clearStores ()
             }
 
         // Whether the session may continue by the application's own limits,
@@ -172,16 +211,18 @@ module FidesClient =
         let exchangeRefresh (current: Session) =
             async {
                 do! persistMark ()
-                let request =
-                    Protocol.encodeRefreshRequest
-                        { Application = configuration.Application
-                          RefreshToken = Secret.reveal current.Grant.RefreshToken
-                          // The exchange verifies this; it is never taken as given.
-                          Tenant = current.Tenancy |> Option.bind Tenancy.presented }
-                let requestedAt = ports.Now()
-                let! outcome = ports.PostToExchange Protocol.RefreshPath request
+                let refresh: Protocol.RefreshRequest =
+                    { Application = configuration.Application
+                      RefreshToken = Secret.reveal current.Grant.RefreshToken
+                      // The exchange verifies this; it is never taken as given.
+                      Tenant = current.Tenancy |> Option.bind Tenancy.presented }
 
-                match Tokens.refreshed requestedAt current outcome with
+                let request = if cookieHeld current then Protocol.encodeRefreshRequestCookie refresh else Protocol.encodeRefreshRequest refresh
+                let requestedAt = ports.Now()
+                let! outcome = ports.PostToExchange refreshPath request
+                let read = if v2 then Tokens.refreshedV2 else Tokens.refreshed
+
+                match read requestedAt current outcome with
                 | Tokens.Renewed next ->
                     do! save next
                     return Ok next.Grant.AccessToken
@@ -205,6 +246,26 @@ module FidesClient =
                         do! forget SessionState.Revoked
                         broadcast "revoked"
                         return Error TokenUnavailable.Revoked
+                | Tokens.Lapsed ->
+                    // The cookie is gone or does not open: the session ends as
+                    // expired, unless a sibling tab already refreshed it.
+                    let! stored = readStored ()
+
+                    match stored with
+                    | Some other when other.Grant.RefreshToken <> current.Grant.RefreshToken ->
+                        match Tokens.decide (ports.Now()) (SignedIn other.Identity) (Some other) with
+                        | Tokens.Use token ->
+                            setSession (Some other)
+                            state <- SignedIn other.Identity
+                            return Ok token
+                        | _ ->
+                            do! forget SessionState.Expired
+                            broadcast "signed_out"
+                            return Error TokenUnavailable.Expired
+                    | _ ->
+                        do! forget SessionState.Expired
+                        broadcast "signed_out"
+                        return Error TokenUnavailable.Expired
                 | Tokens.Unreachable reason ->
                     // A 401 that joined this refresh while it ran marked the
                     // session too; keep that mark across a reload.
@@ -361,10 +422,14 @@ module FidesClient =
                 | SignIn.Exchange request ->
                     if session.IsNone then state <- SigningIn
                     let requestedAt = ports.Now()
-                    let! outcome = ports.PostToExchange Protocol.TokenPath (Protocol.encodeTokenRequest request)
                     let retention = pending |> Option.map _.Retention |> Option.defaultValue MemoryOnly
 
-                    match SignIn.completed retention requestedAt outcome with
+                    let body =
+                        if v2 then Protocol.encodeTokenRequestV2 (cookieRetention retention) request else Protocol.encodeTokenRequest request
+
+                    let! outcome = ports.PostToExchange tokenPath body
+
+                    match (if v2 then SignIn.completedV2 else SignIn.completed) retention requestedAt outcome with
                     | Ok next ->
                         do! save next
                         broadcast "signed_in"
@@ -396,7 +461,7 @@ module FidesClient =
                         else
                             do! forget SessionState.Expired
                     | Some _ -> do! forget SessionState.Expired
-                    | None -> ()
+                    | None -> do! discardLegacy ()
 
                     return state
             }
@@ -410,7 +475,11 @@ module FidesClient =
                 match had with
                 | None -> return NothingToRevoke
                 | Some previous ->
-                    let! outcome = ports.PostToExchange Protocol.RevokePath (SignOutFlow.request configuration previous.Grant previous.Grant.AccessToken)
+                    let body =
+                        if v2 then SignOutFlow.requestV2 configuration previous previous.Grant.AccessToken
+                        else SignOutFlow.request configuration previous.Grant previous.Grant.AccessToken
+
+                    let! outcome = ports.PostToExchange revokePath body
                     return SignOutFlow.answered outcome
             }
 
@@ -427,7 +496,10 @@ module FidesClient =
                 | None, _ -> return NothingToRevoke
                 | Some _, Error reason -> return RevocationFailed(TokenUnavailable.code reason)
                 | Some previous, Ok access ->
-                    let! outcome = ports.PostToExchange Protocol.RevokeGrantPath (SignOutFlow.request configuration previous.Grant access)
+                    let body =
+                        if v2 then SignOutFlow.requestV2 configuration previous access else SignOutFlow.request configuration previous.Grant access
+
+                    let! outcome = ports.PostToExchange revokeGrantPath body
                     return SignOutFlow.answered outcome
             }
 
@@ -450,7 +522,8 @@ module FidesClient =
                         | Ok access ->
                             // A refresh may have rotated the grant meanwhile.
                             let latest = session |> Option.defaultValue (Organizations.cleared current)
-                            let! outcome = ports.PostToExchange Protocol.SwitchPath (Protocol.encodeSwitchRequest (Organizations.request configuration latest access organization))
+                            let switch = (if v2 then Organizations.requestV2 else Organizations.request) configuration latest access organization
+                            let! outcome = ports.PostToExchange switchPath (Protocol.encodeSwitchRequest switch)
 
                             match Organizations.answered outcome with
                             | Switched view as result ->
@@ -493,6 +566,16 @@ module FidesClient =
           Tenancy = fun () -> session |> Option.bind _.Tenancy
           SwitchOrganization = switchOrganization
           OnOrganizationChanged = fun handler -> changeHandlers <- changeHandlers @ [ handler ] }
+
+    /// A `/v1` client that applies the application's own session limits and
+    /// serializes refresh across tabs (FID-SES-001..003).
+    let createWith (policy: SessionPolicy) (configuration: ClientConfiguration) (catalog: ProviderCatalog) (ports: ClientPorts) : FidesClient =
+        createOn Wire1 policy configuration catalog ports
+
+    /// A `/v2` client (protocol 3.0.0): the sealed refresh cookie, with the
+    /// application's own session limits.
+    let createCookieSession (policy: SessionPolicy) (configuration: ClientConfiguration) (catalog: ProviderCatalog) (ports: ClientPorts) : FidesClient =
+        createOn Wire2 policy configuration catalog ports
 
     /// A client with no limits beyond the provider's own token lifetimes.
     let create (configuration: ClientConfiguration) (catalog: ProviderCatalog) (ports: ClientPorts) : FidesClient =

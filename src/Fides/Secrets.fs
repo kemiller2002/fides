@@ -22,6 +22,9 @@ module SecretKind =
     type BindingKey = class end
 
     [<AbstractClass; Sealed>]
+    type SealingKey = class end
+
+    [<AbstractClass; Sealed>]
     type AppPrivateKey = class end
 
     [<AbstractClass; Sealed>]
@@ -62,6 +65,11 @@ type ClientSecret = Secret<SecretKind.ClientSecret>
 /// An operator-held key that signs grant bindings (WI-0051). It is neither
 /// the provider's client secret nor derived from it.
 type BindingKey = Secret<SecretKind.BindingKey>
+
+/// An operator-held key that seals the refresh cookie (WI-0064, protocol
+/// section 7). It encrypts, where the binding key authenticates, and is
+/// neither the binding key nor the client secret.
+type SealingKey = Secret<SecretKind.SealingKey>
 
 /// A GitHub App's private key (PEM), held by a service's own runtime and never
 /// by the public exchange (FID-SVC-002). It signs the short-lived JWT that

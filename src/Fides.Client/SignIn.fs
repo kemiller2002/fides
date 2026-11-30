@@ -70,14 +70,18 @@ module SignIn =
                       CodeVerifier = Secret.reveal pending.Verifier
                       RedirectUri = configuration.RedirectUri }
 
-    /// Reads the exchange's answer to `/v1/token`, requested at `requestedAt`
-    /// on the client's clock: the deadlines are `requestedAt` plus the
-    /// lifetimes the exchange sent (FID-REL-006).
-    let completed (retention: Retention) (requestedAt: DateTimeOffset) (outcome: HttpOutcome) : Result<Session, Protocol.Refusal> =
+    /// Reads the exchange's answer to a token request, requested at
+    /// `requestedAt` on the client's clock: the deadlines are `requestedAt`
+    /// plus the lifetimes the exchange sent (FID-REL-006). `cookie` is true
+    /// when the answer is a `/v2` response whose refresh token is in a cookie,
+    /// so the body has none (protocol 3.0.0).
+    let private answeredAs (cookie: bool) (retention: Retention) (requestedAt: DateTimeOffset) (outcome: HttpOutcome) : Result<Session, Protocol.Refusal> =
+        let read = if cookie then Protocol.decodeGrantCookieReceivedAt else Protocol.decodeGrantReceivedAt
+
         match outcome with
         | Failed _ -> Error Protocol.ProviderUnavailable
         | Responded { Status = 200; Body = body } ->
-            match Protocol.decodeGrantReceivedAt requestedAt body, Protocol.decodeTenancy body with
+            match read requestedAt body, Protocol.decodeTenancy body with
             // The authentication time is the instant the client sent the
             // request, on its own clock, whatever the exchange's clock says
             // (FID-IDN-010, FID-REL-006); a refresh never sets it again.
@@ -87,3 +91,13 @@ module SignIn =
                 Ok { Grant = grant; Identity = { identity with AuthenticatedAt = Some requestedAt }; Retention = retention; Tenancy = Some view }
             | _ -> Error Protocol.ProviderContractViolation
         | Responded response -> Error(Protocol.decodeRefusal response.Body |> Option.defaultValue Protocol.ProviderUnavailable)
+
+    /// Reads the exchange's answer to `/v1/token`.
+    let completed (retention: Retention) (requestedAt: DateTimeOffset) (outcome: HttpOutcome) : Result<Session, Protocol.Refusal> =
+        answeredAs false retention requestedAt outcome
+
+    /// Reads the exchange's answer to `/v2/token`: a session kept in memory
+    /// gets its refresh token in the body, as in `/v1`; any other retention
+    /// has it in the cookie, so the body has none.
+    let completedV2 (retention: Retention) (requestedAt: DateTimeOffset) (outcome: HttpOutcome) : Result<Session, Protocol.Refusal> =
+        answeredAs (retention <> MemoryOnly) retention requestedAt outcome

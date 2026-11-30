@@ -67,9 +67,15 @@ let ``every refusal code in the protocol is expected by an exchange scenario`` (
             | Status _ -> None)
         |> Set.ofList
 
-    Assert.Equal(17, codes.Count)
-    Assert.Empty(Set.difference codes expected)
+    // The two cookie refusals (protocol 3.0, WI-0064) exist only on `/v2`, which
+    // the standard fixture does not serve (it holds no sealing key); the
+    // cookie-serving exchange expects each of them in SealedCookieExchangeTests.
+    let cookieOnly = set [ "cookie_missing"; "cookie_invalid" ]
+
+    Assert.Equal(19, codes.Count)
+    Assert.Empty(Set.difference (Set.difference codes expected) cookieOnly)
     Assert.Empty(Set.difference expected codes)
+    Assert.Empty(Set.intersect expected cookieOnly)
 
 [<Fact>]
 let ``every callback outcome in the protocol is exercised`` () =

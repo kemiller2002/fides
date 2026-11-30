@@ -69,6 +69,10 @@ module Tokens =
         /// The grant is gone: revoked, its refresh token already used elsewhere,
         /// or the renewed token lost the required repository.
         | Rejected
+        /// The cookie that carried the refresh token is gone or does not open
+        /// (`cookie_missing`, `cookie_invalid`, protocol 3.0.0): the session
+        /// ends as `expired`, not `revoked`.
+        | Lapsed
         /// The exchange or provider failed; keep the session and retry later.
         | Unreachable of reason: string
 
@@ -76,18 +80,22 @@ module Tokens =
     /// on the client's clock. The new deadlines are `requestedAt` plus the
     /// lifetimes the exchange sent (FID-REL-006); the request precedes the
     /// answer, so the deadlines can only err early.
-    let refreshed (requestedAt: DateTimeOffset) (session: Session) (outcome: HttpOutcome) =
+    let private refreshedAs (cookie: bool) (requestedAt: DateTimeOffset) (session: Session) (outcome: HttpOutcome) =
+        let read = if cookie then Protocol.decodeGrantCookieReceivedAt else Protocol.decodeGrantReceivedAt
+
         match outcome with
         | Failed _ -> Unreachable(Protocol.code Protocol.ProviderUnavailable)
         | Responded { Status = 200; Body = body } ->
             // The tenancy is replaced by what the exchange just derived: a
             // refresh never carries an organization over by itself (FID-ORG-003).
-            match Protocol.decodeGrantReceivedAt requestedAt body, Protocol.decodeTenancy body with
+            match read requestedAt body, Protocol.decodeTenancy body with
             | Some(grant, _), Protocol.NoTenancy -> Renewed { session with Grant = grant; Tenancy = None }
             | Some(grant, _), Protocol.Tenancy view -> Renewed { session with Grant = grant; Tenancy = Some view }
             | _ -> Unreachable(Protocol.code Protocol.ProviderContractViolation)
         | Responded response ->
             match Protocol.decodeRefusal response.Body with
+            | Some Protocol.CookieMissing
+            | Some Protocol.CookieInvalid -> Lapsed
             | Some Protocol.RefreshRejected -> Rejected
             // The renewed token can no longer read the application's required
             // repository, or is refused outright: the exchange revoked it, and
@@ -100,3 +108,11 @@ module Tokens =
             | Some Protocol.IdentityRevoked -> Rejected
             | Some refusal -> Unreachable(Protocol.code refusal)
             | None -> Unreachable(Protocol.code Protocol.ProviderUnavailable)
+
+    /// Reads the exchange's answer to `/v1/refresh`.
+    let refreshed (requestedAt: DateTimeOffset) (session: Session) (outcome: HttpOutcome) = refreshedAs false requestedAt session outcome
+
+    /// Reads the exchange's answer to `/v2/refresh`: a session whose refresh
+    /// token is in the cookie reads a response without `refreshToken`.
+    let refreshedV2 (requestedAt: DateTimeOffset) (session: Session) (outcome: HttpOutcome) =
+        refreshedAs (session.Retention <> MemoryOnly) requestedAt session outcome
