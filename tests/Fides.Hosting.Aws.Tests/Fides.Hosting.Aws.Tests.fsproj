@@ -15,10 +15,12 @@
     <Compile Include="SecretsTests.fs" />
     <Compile Include="HttpPortTests.fs" />
     <Compile Include="TemplateTests.fs" />
+    <Compile Include="OperationsTemplateTests.fs" />
     <Compile Include="RuntimeEmulationTests.fs" />
     <Compile Include="ConformanceTests.fs" />
     <Compile Include="DiagnosticsTests.fs" />
     <Compile Include="OperationalTests.fs" />
+    <Compile Include="SmokeTestScriptTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Amazon.Lambda.TestUtilities" Version="4.2.0" />

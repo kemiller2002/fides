@@ -42,6 +42,12 @@
       "mediaType": "application/zip"
     },
     {
+      "name": "fides-sbom.cdx.json",
+      "purpose": "sbom",
+      "platform": null,
+      "mediaType": "application/vnd.cyclonedx+json"
+    },
+    {
       "name": "checksums.txt",
       "purpose": "checksums",
       "platform": null,
