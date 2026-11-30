@@ -1245,10 +1245,10 @@
         "sessions"
       ],
       "priority": "low",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-11-30T07:15:49Z",
-      "updatedAt": "2026-11-30T09:15:58Z",
+      "updatedAt": "2026-11-30T09:23:48Z",
       "createdBy": "anthropic/claude-code",
       "createdByActor": {
         "kind": "agent",
