@@ -44,6 +44,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Tenant proofs under the binding key (WI-0062)"
+    EXE-20261130T205910610Z-dbdf814c:
+      operations: [modified]
+      at: 2026-11-30T21:21:11Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
 ---
 
 # Runbook: client-secret rotation and its rehearsal

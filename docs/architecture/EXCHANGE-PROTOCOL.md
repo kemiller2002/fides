@@ -93,6 +93,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Service identity contract (WI-0039)"
+    EXE-20261130T205910610Z-dbdf814c:
+      operations: [modified]
+      at: 2026-11-30T21:21:09Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
 ---
 
 # Fides exchange and client protocol

@@ -94,6 +94,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Retention guidance and sealed refresh cookie design (WI-0040)"
+    EXE-20261130T205910610Z-dbdf814c:
+      operations: [modified]
+      at: 2026-11-30T21:21:10Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
 ---
 
 # Using the Fides client

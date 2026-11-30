@@ -95,6 +95,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Binding key separate from the client secret (WI-0051)"
+    EXE-20261130T205910610Z-dbdf814c:
+      operations: [modified]
+      at: 2026-11-30T21:21:11Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
 ---
 
 # Deploying the Fides exchange to AWS
