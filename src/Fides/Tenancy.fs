@@ -56,29 +56,39 @@ module Tenancy =
 
     let private utf8 (value: string) = Encoding.UTF8.GetBytes value
 
-    let private key (credentials: ClientCredentials) =
-        HMACSHA256.HashData(utf8 (Secret.reveal credentials.ClientSecret), utf8 ("fides-tenant-context-v1\n" + credentials.ClientId))
+    /// The key a proof is made with: derived from a binding key and the
+    /// provider client id, under a purpose of its own so that a tag made for a
+    /// grant binding can never be a tenant proof (DF-FIDES-2026-0018). The
+    /// client secret is not an input: rotating it leaves proofs valid.
+    let private derive (key: BindingKey) (credentials: ClientCredentials) =
+        HMACSHA256.HashData(utf8 (Secret.reveal key), utf8 ("fides-tenant-context-v2\n" + credentials.ClientId))
 
-    let private tag (credentials: ClientCredentials) (Fides.ApplicationId application) (principal: Principal) (organization: OrganizationKey) =
-        HMACSHA256.HashData(key credentials, utf8 (String.Join("\n", [| application; Principal.value principal; OrganizationKey.value organization |])))
+    let private tagWith (key: BindingKey) (credentials: ClientCredentials) (Fides.ApplicationId application) (principal: Principal) (organization: OrganizationKey) =
+        HMACSHA256.HashData(derive key credentials, utf8 (String.Join("\n", [| application; Principal.value principal; OrganizationKey.value organization |])))
         |> Pkce.base64Url
 
-    /// The context as the exchange hands it out. The proof binds the
-    /// application, the person and the organization under a key only the
-    /// exchange holds, so a context cannot be moved to another person, another
-    /// application or another organization.
-    let sign (credentials: ClientCredentials) (application: Fides.ApplicationId) (context: TenantContext) : ActiveTenant =
+    /// The context as the exchange hands it out, proved with the current
+    /// binding key. The proof binds the application, the person and the
+    /// organization under a key only the exchange holds, so a context cannot
+    /// be moved to another person, another application or another
+    /// organization.
+    let sign (keys: GrantBinding.BindingKeys) (credentials: ClientCredentials) (application: Fides.ApplicationId) (context: TenantContext) : ActiveTenant =
         { Tenant = context.Tenant
-          Proof = tag credentials application context.Principal context.Tenant.Organization }
+          Proof = tagWith keys.Current credentials application context.Principal context.Tenant.Organization }
 
     /// The organization a client presented, if the proof is the exchange's for
-    /// this application and person. A tampered organization, a proof from
-    /// another person or application, or no proof at all is `None`. Whether the
-    /// person still belongs to it is a separate, live question.
-    let verify (credentials: ClientCredentials) (application: Fides.ApplicationId) (principal: Principal) (presented: PresentedTenant) : OrganizationKey option =
+    /// this application and person, made with the current or the previous
+    /// binding key. A tampered organization, a proof from another person or
+    /// application, a proof made under a key no longer held, or no proof at
+    /// all is `None`. Whether the person still belongs to it is a separate,
+    /// live question. Every accepted key is tried, so the time taken does not
+    /// say which one matched.
+    let verify (keys: GrantBinding.BindingKeys) (credentials: ClientCredentials) (application: Fides.ApplicationId) (principal: Principal) (presented: PresentedTenant) : OrganizationKey option =
         OrganizationKey.parse presented.Claimed
         |> Option.filter (fun organization ->
-            CryptographicOperations.FixedTimeEquals(utf8 (tag credentials application principal organization), utf8 presented.Proof))
+            (keys.Current :: Option.toList keys.Previous)
+            |> List.map (fun key -> CryptographicOperations.FixedTimeEquals(utf8 (tagWith key credentials application principal organization), utf8 presented.Proof))
+            |> List.fold (||) false)
 
     /// A session's view: its eligible memberships and active tenant.
     let view (eligible: Membership list) (active: ActiveTenant option) : TenantView =

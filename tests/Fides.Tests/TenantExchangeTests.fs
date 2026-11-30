@@ -316,3 +316,55 @@ let ``a present but unreadable tenant context is not ignored`` () =
 
     let _, (answered, _) = answer world (post "https://chrona.example" RefreshPath body)
     refused 403 "tenant_context_invalid" answered
+
+// ---------------------------------------------------------------------------
+// WI-0062: tenant proofs are made with the binding key (DF-FIDES-2026-0018).
+
+let private tenantKeyA = "tenant-e2e-key-A-0123456789-0123456789-aaa"
+let private tenantKeyB = "tenant-e2e-key-B-0123456789-0123456789-bbb"
+
+let private storeWith (keys: string) (clientSecret: string) (reference: string) =
+    if reference = fixtureBindingKeyReference then Ok keys else Ok clientSecret
+
+let private answerWith store (world: World) request =
+    let world, (response, _) = SimulatedHost.runStore store world (Service.handle configuration request)
+    world, response
+
+[<Fact>]
+[<Trait("Verifies", "FID-DATA-003")>]
+[<Trait("Verifies", "FID-OPS-014")>]
+let ``a tenant proof survives a binding-key rotation through the overlap and ends when the old key is dropped`` () =
+    let storeA = storeWith (bindingKeysDocument tenantKeyA None) fixtureClientSecret
+    let overlap = storeWith (bindingKeysDocument tenantKeyB (Some tenantKeyA)) fixtureClientSecret
+    let afterOverlap = storeWith (bindingKeysDocument tenantKeyB None) fixtureClientSecret
+
+    let world, context = signedInAtGitHub chrona octocat acmeOnly
+    let world, signedIn = answerWith storeA world (post "https://chrona.example" TokenPath (tokenBody chrona context.Code verifier chrona.RedirectUris.Head))
+    let body = requireOk signedIn
+    let proofA = (tenancyOf body).Active.Value.Proof
+
+    // Overlap: the proof made under A verifies; the refresh re-proves under B.
+    let world, refreshed = answerWith overlap world (refreshWith (presented (tenancyOf body)) body)
+    let rebound = requireOk refreshed
+    let proofB = (tenancyOf rebound).Active.Value.Proof
+    Assert.Equal(Some "acme", activeLogin (tenancyOf rebound))
+    Assert.NotEqual<string>(proofA, proofB)
+
+    // Previous removed: the proof made under B lives on, the one made under A is refused.
+    // (Both refreshes start from the same world: a provider refresh token is single use.)
+    let _, kept = answerWith afterOverlap world (refreshWith (presented (tenancyOf rebound)) rebound)
+    Assert.Equal(Some "acme", activeLogin (tenancyOf (requireOk kept)))
+    let _, old = answerWith afterOverlap world (refreshWith (presented (tenancyOf body)) rebound)
+    refused 403 "tenant_context_invalid" old
+
+[<Fact>]
+[<Trait("Verifies", "FID-DATA-003")>]
+[<Trait("Verifies", "FID-OPS-014")>]
+let ``rotating the client secret leaves the tenant context valid through the exchange`` () =
+    let keys = bindingKeysDocument tenantKeyA None
+    let world, context = signedInAtGitHub chrona octocat acmeOnly
+    let world, signedIn = answerWith (storeWith keys fixtureClientSecret) world (post "https://chrona.example" TokenPath (tokenBody chrona context.Code verifier chrona.RedirectUris.Head))
+    let body = requireOk signedIn
+    let rotatedSecret = "rotated-client-secret-not-real-0001"
+    let _, refreshed = answerWith (storeWith keys rotatedSecret) { world with ClientSecret = rotatedSecret } (refreshWith (presented (tenancyOf body)) body)
+    Assert.Equal(Some "acme", activeLogin (tenancyOf (requireOk refreshed)))

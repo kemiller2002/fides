@@ -846,6 +846,20 @@
             "created"
           ],
           "reason": "Binding key separate from the client secret (WI-0051)"
+        },
+        "EXE-20261130T193430196Z-a8b22d43": {
+          "actor": {
+            "id": "anthropic/claude-code",
+            "kind": "agent",
+            "model": "unknown",
+            "provider": "anthropic",
+            "runtime": "claude-code"
+          },
+          "at": "2026-11-30T19:35:22Z",
+          "operations": [
+            "modified"
+          ],
+          "reason": "Tenant proofs under the binding key (WI-0062)"
         }
       }
     },
@@ -866,6 +880,52 @@
       "secrets"
     ],
     "title": "Grant bindings are signed with an operator-held binding key, separate from the provider client secret, with a current-and-previous rotation overlap and no client-secret fallback",
+    "updated": "2026-11-30",
+    "version": "1.0.0"
+  },
+  {
+    "created": "2026-11-30",
+    "id": "DF-FIDES-2026-0018",
+    "owners": [
+      "fides"
+    ],
+    "path": "research/decisions/DF-FIDES-2026-0018--tenant-proof-under-the-binding-key.md",
+    "provenance": {
+      "contributions": {
+        "EXE-20261130T193430196Z-a8b22d43": {
+          "actor": {
+            "id": "anthropic/claude-code",
+            "kind": "agent",
+            "model": "unknown",
+            "provider": "anthropic",
+            "runtime": "claude-code"
+          },
+          "at": "2026-11-30T19:35:21Z",
+          "operations": [
+            "created"
+          ],
+          "reason": "Tenant proofs under the binding key (WI-0062)"
+        }
+      }
+    },
+    "related_documents": [
+      "research/decisions/DF-FIDES-2026-0017--grant-binding-key-separate-from-client-secret.md",
+      "research/decisions/DF-FIDES-2026-0011--organization-membership-ownership.md",
+      "docs/architecture/EXCHANGE-PROTOCOL.md",
+      "docs/requirements/FIDES-REQUIREMENTS.md",
+      "docs/runbooks/client-secret-rotation.md"
+    ],
+    "review_cycle": "on-trigger",
+    "status": "accepted",
+    "superseded_by": [],
+    "supersedes": [],
+    "tags": [
+      "security",
+      "rotation",
+      "tenancy",
+      "secrets"
+    ],
+    "title": "Tenant-context proofs are made and verified with the grant-binding key, with the same current-and-previous overlap",
     "updated": "2026-11-30",
     "version": "1.0.0"
   }

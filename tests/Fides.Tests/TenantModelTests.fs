@@ -103,6 +103,7 @@ let ``the request carries the person's token alone and asks for active membershi
 let private principal = Principal.create (ProviderId "github") "583231" |> Option.get
 let private chronaApp = configuration.Applications[ApplicationId "chrona-test"]
 let private credentials: ClientCredentials = { ClientId = fixtureClientId; ClientSecret = Secret.create fixtureClientSecret }
+let private bindingKeys: GrantBinding.BindingKeys = { Current = Secret.create fixtureBindingKey; Previous = None }
 let private reported (organizations: Organization list) = organizations |> List.map (fun o -> { Membership.Organization = key o; Login = o.Login })
 
 [<Fact>]
@@ -126,19 +127,89 @@ let ``a tenant context exists only for an eligible member, with the operator's r
 [<Trait("Verifies", "FID-DATA-003")>]
 let ``a context's proof binds the person, the application and the organization`` () =
     let eligible = Tenancy.eligible chronaApp (reported [ acme; globex ])
-    let signed (organization: Organization) = Tenancy.activate chronaApp principal eligible (key organization) |> Option.map (Tenancy.sign credentials chronaApp.Id) |> Option.get
+    let signed (organization: Organization) = Tenancy.activate chronaApp principal eligible (key organization) |> Option.map (Tenancy.sign bindingKeys credentials chronaApp.Id) |> Option.get
     let acmeActive = signed acme
     let present (a: ActiveTenant) = { Claimed = OrganizationKey.value a.Tenant.Organization; Proof = a.Proof }
-    let verify who app presented = Tenancy.verify credentials app who presented
+    let verify who app presented = Tenancy.verify bindingKeys credentials app who presented
     let other = Principal.create (ProviderId "github") "2" |> Option.get
     Assert.Equal(Some(key acme), verify principal chronaApp.Id (present acmeActive))
     Assert.Equal(None, verify other chronaApp.Id (present acmeActive))
     Assert.Equal(None, verify principal (ApplicationId "summa-test") (present acmeActive))
     Assert.Equal(None, verify principal chronaApp.Id { present acmeActive with Claimed = OrganizationKey.value (key globex) })
     Assert.Equal(None, verify principal chronaApp.Id { present acmeActive with Proof = (signed globex).Proof })
-    // Another client secret (a rotation, or another exchange) makes it void.
+    // Another binding key makes it void; the client secret is not an input.
+    let otherKeys: GrantBinding.BindingKeys = { Current = Secret.create "another-binding-key-0123456789-0123456789"; Previous = None }
+    Assert.Equal(None, Tenancy.verify otherKeys credentials chronaApp.Id principal (present acmeActive))
+
+let private keyA = "tenant-key-A-0123456789-0123456789-aaaaaa"
+let private keyB = "tenant-key-B-0123456789-0123456789-bbbbbb"
+let private keyC = "tenant-key-C-0123456789-0123456789-cccccc"
+
+let private held (current: string) (previous: string option) : GrantBinding.BindingKeys =
+    { Current = Secret.create current; Previous = previous |> Option.map Secret.create }
+
+let private proofUnder (keys: GrantBinding.BindingKeys) =
+    let eligible = Tenancy.eligible chronaApp (reported [ acme; globex ])
+    let active = Tenancy.activate chronaApp principal eligible (key acme) |> Option.map (Tenancy.sign keys credentials chronaApp.Id) |> Option.get
+    { Claimed = OrganizationKey.value active.Tenant.Organization; Proof = active.Proof }
+
+let private accepts (keys: GrantBinding.BindingKeys) (presented: PresentedTenant) =
+    Tenancy.verify keys credentials chronaApp.Id principal presented = Some(key acme)
+
+[<Fact>]
+[<Trait("Verifies", "FID-DATA-003")>]
+[<Trait("Verifies", "FID-OPS-014")>]
+let ``rotating the client secret no longer invalidates a tenant proof`` () =
+    let presented = proofUnder (held keyA None)
     let rotated = { credentials with ClientSecret = Secret.create "another-secret" }
-    Assert.Equal(None, Tenancy.verify rotated chronaApp.Id principal (present acmeActive))
+    Assert.Equal(Some(key acme), Tenancy.verify (held keyA None) rotated chronaApp.Id principal presented)
+    // The proof is the same bytes whatever the client secret was.
+    let again = Tenancy.activate chronaApp principal (Tenancy.eligible chronaApp (reported [ acme ])) (key acme) |> Option.map (Tenancy.sign (held keyA None) rotated chronaApp.Id) |> Option.get
+    Assert.Equal<string>(presented.Proof, again.Proof)
+
+[<Fact>]
+[<Trait("Verifies", "FID-DATA-003")>]
+[<Trait("Verifies", "FID-OPS-014")>]
+let ``a tenant proof is made with the current key and verifies under current or previous only`` () =
+    let underA = proofUnder (held keyA None)
+    Assert.True(accepts (held keyA None) underA)
+    Assert.False(accepts (held keyB None) underA)
+    // Overlap: B signs, A still verifies; a new proof is made with B.
+    let overlap = held keyB (Some keyA)
+    Assert.True(accepts overlap underA)
+    let underB = proofUnder overlap
+    Assert.True(accepts (held keyB None) underB)
+    Assert.False(accepts (held keyA None) underB)
+    // Previous removed: the old proof is refused; two rotations old is too.
+    Assert.False(accepts (held keyB None) underA)
+    Assert.False(accepts (held keyC (Some keyB)) underA)
+
+[<Fact>]
+[<Trait("Verifies", "FID-DATA-003")>]
+let ``a tampered tenant proof is refused under every accepted key`` () =
+    let overlap = held keyB (Some keyA)
+    for signedUnder in [ held keyA None; held keyB None ] do
+        let presented = proofUnder signedUnder
+        Assert.True(accepts overlap presented)
+        let flipped = (if presented.Proof.StartsWith "A" then "B" else "A") + presented.Proof.Substring 1
+        Assert.False(accepts overlap { presented with Proof = flipped })
+        Assert.False(accepts overlap { presented with Proof = presented.Proof.Substring 1 })
+        Assert.False(accepts overlap { presented with Proof = "" })
+        Assert.False(accepts overlap { presented with Claimed = OrganizationKey.value (key globex) })
+
+[<Fact>]
+[<Trait("Verifies", "FID-DATA-003")>]
+let ``a grant-binding tag is never a tenant proof under the same key`` () =
+    // Same key, different purpose: the proof is not any tag GrantBinding makes.
+    let keys = held keyA None
+    let grant: TokenGrant =
+        { AccessToken = Secret.create "ghu_sim_0001"
+          AccessTokenExpiresAt = System.DateTimeOffset.UnixEpoch
+          RefreshToken = Secret.create "ghr_sim_0001"
+          RefreshTokenExpiresAt = System.DateTimeOffset.UnixEpoch }
+    let bound = Secret.reveal (GrantBinding.bind keys credentials chronaApp.Id grant).RefreshToken
+    for tag in bound.Split('.', 4)[1..2] do
+        Assert.False(accepts keys { proofUnder keys with Proof = tag })
 
 [<Fact>]
 [<Trait("Verifies", "FID-ORG-007")>]
@@ -157,7 +228,7 @@ let ``a user-supplied organization is a candidate only when it names a membershi
 
 let private view =
     let eligible = Tenancy.eligible chronaApp (reported [ acme; globex ])
-    let active = Tenancy.activate chronaApp principal eligible (key acme) |> Option.map (Tenancy.sign credentials chronaApp.Id)
+    let active = Tenancy.activate chronaApp principal eligible (key acme) |> Option.map (Tenancy.sign bindingKeys credentials chronaApp.Id)
     Tenancy.view eligible active
 
 [<Fact>]

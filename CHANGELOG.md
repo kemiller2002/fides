@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+Tenant-proof key (WI-0062; FID-DATA-003, FID-ORG-007 and FID-OPS-014 evidence; DF-FIDES-2026-0018).
+Nothing here was deployed.
+
+- **Protocol 2.5.0 (compatible with 2.4.0)**: the tenant-context `proof`
+  (`tenancy.active.proof`, sent back as `tenantContext.proof`) is made with the
+  operator binding key from 2.4.0, not a key derived from the provider client
+  secret: signed with `current`, verified under `current` or `previous`, refused
+  once `previous` is removed. It stays an opaque string, so clients need no
+  change; a proof made by a 2.4.0 exchange is `tenant_context_invalid` once (no
+  client-secret fallback: nothing was deployed). Rotating the client secret no
+  longer voids tenant proofs.
+- **No new secret or configuration**: the same `bindingKey` secret and the same
+  rotation procedure cover grant bindings and tenant proofs. The derivation
+  label differs (`fides-tenant-context-v2`), so a binding tag is never a proof.
+- **EchelonFoundry.Fides (API change)**: `Tenancy.sign` and `Tenancy.verify`
+  take the `GrantBinding.BindingKeys` as their first argument.
+
 Grant-binding key (WI-0051; FID-AUZ-009 and FID-OPS-014 evidence; DF-FIDES-2026-0017).
 Nothing here was deployed.
 
@@ -22,8 +39,7 @@ Nothing here was deployed.
 - **EchelonFoundry.Fides (API change)**: `Configuration.BindingKey`,
   `GrantBinding.BindingKeys`/`parseKeys`, `SecretKind.BindingKey`/`BindingKey`;
   `GrantBinding.bind/refreshable/revocable/owns` take the keys.
-- Not done: tenant-context proofs (`Tenancy`) are still keyed from the client
-  secret.
+- Follow-up WI-0062 moved tenant-context proofs to the same key (DF-FIDES-2026-0018).
 
 Operational security (WI-0030; FID-OPS-002, 003, 004 and 007 implemented and
 verified; FID-OPS-009..014 implemented or documented, not verified against a

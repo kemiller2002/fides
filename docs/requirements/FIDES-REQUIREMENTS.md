@@ -106,6 +106,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Binding key separate from the client secret (WI-0051)"
+    EXE-20261130T193430196Z-a8b22d43:
+      operations: [modified]
+      at: 2026-11-30T19:35:23Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Tenant proofs under the binding key (WI-0062)"
 ---
 
 # Fides single sign-on requirements
@@ -1449,12 +1459,12 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2C; SAF-URL-4
-- Rationale: A user-chosen tenant parameter is a cross-tenant request waiting to happen (SEC-THR-108). Implemented by WI-0037 (2026-11-30): `TenantContext` has a private constructor; only `Tenancy.activate` makes one, from derived memberships and the operator's tenant configuration. The repositories come from configuration; the exchange signs the context (HMAC over application, principal and organization) and verifies what a client presents before using it.
+- Rationale: A user-chosen tenant parameter is a cross-tenant request waiting to happen (SEC-THR-108). Implemented by WI-0037 (2026-11-30): `TenantContext` has a private constructor; only `Tenancy.activate` makes one, from derived memberships and the operator's tenant configuration. The repositories come from configuration; the exchange signs the context (HMAC over application, principal and organization, under the operator binding key since WI-0062: current to sign, current or previous to verify, DF-FIDES-2026-0018) and verifies what a client presents before using it.
 - Depends on: FID-ORG-001
 - Acceptance: Per DF-FIDES-2026-0011 (accepted) the tenant is the App installation plus its configured Arca repositories; the tenant context type cannot be built from request text without validation against memberships.
 - Positive test: The tenant comes from configuration and membership.
 - Negative test: A URL naming another tenant yields "not permitted", with no request to that tenant's repository.
-- Evidence: src/Fides/Tenancy.fs; src/Fides/Exchange.fs; tests/Fides.Tests/TenantModelTests.fs; tests/Fides.Tests/TenantExchangeTests.fs; tests/Fides.Tests/TenantClientTests.fs
+- Evidence: src/Fides/Tenancy.fs; src/Fides/Exchange.fs; tests/Fides.Tests/TenantModelTests.fs (proof under current and previous binding keys, tampering, client-secret rotation, WI-0062); tests/Fides.Tests/TenantExchangeTests.fs (tenant proof through a binding-key rotation, WI-0062); tests/Fides.Tests/TenantClientTests.fs
 - Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
@@ -2138,7 +2148,7 @@ These requirements are detailed, with the screen inventory, in
 - Acceptance: Rehearsal record with no failed sign-in during the change.
 - Positive test: Sign-in works throughout rotation.
 - Negative test: After the old secret is deleted, the exchange stops using it within the cache lifetime.
-- Evidence: docs/runbooks/client-secret-rotation.md; docs/hosting/AWS.md; scripts/smoke-test.sh (--repeat watches a rotation); tests/Fides.Tests/BindingKeyTests.fs (a client-secret rotation leaves sessions signed in, WI-0051)
+- Evidence: docs/runbooks/client-secret-rotation.md; docs/hosting/AWS.md; scripts/smoke-test.sh (--repeat watches a rotation); tests/Fides.Tests/BindingKeyTests.fs (a client-secret rotation leaves sessions signed in, WI-0051); tests/Fides.Tests/TenantModelTests.fs and TenantExchangeTests.fs (a client-secret rotation leaves tenant proofs valid, WI-0062)
 - Levels achieved: document
 - Levels required: live-provider
 
