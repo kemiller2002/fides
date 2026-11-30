@@ -2,7 +2,7 @@
 id: FIDES-EXCHANGE-PROTOCOL
 title: Fides exchange and client protocol
 status: accepted
-version: 2.4.0
+version: 2.5.0
 created: 2026-10-08
 updated: 2026-11-30
 owners:
@@ -63,6 +63,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Binding key separate from the client secret (WI-0051)"
+    EXE-20261130T193430196Z-a8b22d43:
+      operations: [modified]
+      at: 2026-11-30T19:35:22Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Tenant proofs under the binding key (WI-0062)"
 ---
 
 # Fides exchange and client protocol
@@ -221,6 +231,18 @@ without it, or with an unusable one, every operation is
 
 ### 2.2 Organizations and tenants (2.2.0, WI-0037)
 
+**Tenant proof key (2.5.0, WI-0062).** 2.5.0 is compatible: `proof` was already
+an opaque string, so no field, shape or path changes and a 2.4.0 client needs
+no change. Only the exchange's keying changed (DF-FIDES-2026-0018): the proof
+is made with the binding key described under 2.1 (current to sign, current or
+previous to verify) instead of a key derived from the client secret, so a
+client-secret rotation no longer makes a held proof `tenant_context_invalid`.
+A proof made by a 2.4.0 exchange does not verify after the upgrade (no
+fallback: nothing was deployed); a tenanted application's first refresh then
+answers `tenant_context_invalid` and the person signs in once. Dropping the
+previous binding key ends the proofs made under it the same way; a refresh
+re-proves under the current key.
+
 2.2.0 is additive. Nothing changes for an application that configures no
 tenants (`tenants` in its exchange configuration): its responses carry no
 `tenancy`, its refresh requests carry no `tenantContext`, and `/v1/organization`
@@ -258,10 +280,14 @@ response carry:
 `memberships` are the eligible organizations (`login` is for display only).
 `active` is absent when the person has no active organization. Its
 `repositories` come from the operator's configuration, never from a request.
-The `proof` is an HMAC-SHA256 under a key derived from the application's
-provider client secret and client id, over the application id, the person's
-principal and the organization key. Only the exchange can make it, and it does
-not verify for another person, application or organization.
+The `proof` is an HMAC-SHA256 under a key derived from the operator's
+grant-binding key and the provider client id (purpose `fides-tenant-context-v2`,
+distinct from the grant-binding tags), over the application id, the person's
+principal and the organization key (2.5.0, DF-FIDES-2026-0018). It is made with
+the current binding key and verifies under the current or the previous one.
+Only the exchange can make it, and it does not verify for another person,
+application or organization. It is opaque to clients and the exchange stores
+nothing: a client keeps it only as part of its session.
 
 **Who is active.** At sign-in the only eligible organization is active; with
 several, none is (Fides never guesses). `POST /v1/organization` makes one

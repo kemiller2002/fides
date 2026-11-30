@@ -141,7 +141,7 @@ module Exchange =
     /// memberships; failing either denies (FID-ORG-007, FID-DATA-003). No
     /// repository of any organization is contacted. An application without
     /// tenants has no tenancy.
-    let private tenancy (application: Application) provider credentials (token: AccessToken) (principal: Principal option) (want: Want) =
+    let private tenancy (application: Application) provider keys credentials (token: AccessToken) (principal: Principal option) (want: Want) =
         match application.Tenants, principal with
         | [], _ -> Done(Ok None)
         | _, None -> Done(Error ProviderContractViolation)
@@ -154,7 +154,7 @@ module Exchange =
 
                     let activeFor organization =
                         Tenancy.activate application principal eligible organization
-                        |> Option.map (Tenancy.sign credentials application.Id)
+                        |> Option.map (Tenancy.sign keys credentials application.Id)
 
                     let viewOf eligible active = Ok(Some(Tenancy.view eligible active))
 
@@ -167,7 +167,7 @@ module Exchange =
                     | [ only ], (Default | Keep None) -> return viewOf eligible (activeFor only.Organization)
                     | _, (Default | Keep None) -> return viewOf eligible None
                     | _, Keep(Some presented) ->
-                        match Tenancy.verify credentials application.Id principal presented with
+                        match Tenancy.verify keys credentials application.Id principal presented with
                         | None -> return Error TenantContextInvalid
                         // A membership that ended since leaves no active tenant:
                         // nothing carries over from the organization left.
@@ -184,12 +184,12 @@ module Exchange =
     /// Accepts a token only while it can read the required repository and the
     /// person still belongs to an organization the application serves. A
     /// token that is refused is revoked, not returned.
-    let private admitted (application: Application) provider credentials (grant: TokenGrant) principal (want: Want) (build: TenantView option -> 'a) =
+    let private admitted (application: Application) provider keys credentials (grant: TokenGrant) principal (want: Want) (build: TenantView option -> 'a) =
         effect {
             match! requireRepository application provider credentials grant (Ok()) with
             | Error refusal -> return Error refusal
             | Ok() ->
-                match! tenancy application provider credentials grant.AccessToken principal want with
+                match! tenancy application provider keys credentials grant.AccessToken principal want with
                 | Ok view -> return Ok(build view)
                 | Error refusal -> return! discard provider credentials grant.AccessToken refusal
         }
@@ -209,7 +209,7 @@ module Exchange =
                     return!
                         withPrincipal
                             principal
-                            (admitted application provider credentials grant principal Default (fun view -> SignedIn(bound, identity, view)))
+                            (admitted application provider keys credentials grant principal Default (fun view -> SignedIn(bound, identity, view)))
         }
 
     /// Refreshes a grant only through the application that issued it
@@ -233,7 +233,7 @@ module Exchange =
                         return!
                             withPrincipal
                                 principal
-                                (admitted application provider credentials grant principal (Keep request.Tenant) (fun view -> Refreshed(bound, view)))
+                                (admitted application provider keys credentials grant principal (Keep request.Tenant) (fun view -> Refreshed(bound, view)))
             }
 
     /// Revokes an access token only for the application it was issued
@@ -284,7 +284,7 @@ module Exchange =
                 | Ok identity ->
                     let principal = Identity.principal identity
 
-                    match! tenancy application provider credentials token principal (Switch organization) with
+                    match! tenancy application provider keys credentials token principal (Switch organization) with
                     | Ok(Some view) -> return { Result = Ok(Switched view); Principal = principal }
                     | Ok None -> return { Result = Error OrganizationAccessDenied; Principal = principal }
                     | Error refusal -> return { Result = Error refusal; Principal = principal }

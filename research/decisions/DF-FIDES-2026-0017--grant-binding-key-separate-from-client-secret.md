@@ -29,6 +29,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Binding key separate from the client secret (WI-0051)"
+    EXE-20261130T193430196Z-a8b22d43:
+      operations: [modified]
+      at: 2026-11-30T19:35:22Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Tenant proofs under the binding key (WI-0062)"
 ---
 
 # DF-FIDES-2026-0017 — The binding key is its own secret
@@ -110,9 +120,9 @@ after the longest refresh interval the operator is willing to cut off.
   protect; its compromise lets an attacker forge bindings (cross-application
   refresh among applications sharing a provider client), but not obtain any
   provider token, which still requires a real refresh token.
-- Tenant-context proofs (`Tenancy`) are still keyed from the client secret and
-  are unchanged here; they are not a sign-out (a missing or stale proof falls
-  back to the default tenant). Moving them to the binding key is a follow-up.
+- Tenant-context proofs (`Tenancy`) were still keyed from the client secret
+  here; WI-0062 moved them to the binding key with the same overlap
+  (DF-FIDES-2026-0018, protocol 2.5.0).
 
 ## Rejected alternatives
 

@@ -34,6 +34,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Binding key separate from the client secret (WI-0051)"
+    EXE-20261130T193430196Z-a8b22d43:
+      operations: [modified]
+      at: 2026-11-30T19:35:23Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Tenant proofs under the binding key (WI-0062)"
 ---
 
 # Runbook: client-secret rotation and its rehearsal
@@ -52,7 +62,9 @@ exists (below).
 sessions: refresh tokens are bound to applications with the separate
 grant-binding key (WI-0051, DF-FIDES-2026-0017), not with the client secret, so
 a client-secret rotation leaves every binding valid and no one is refused as
-`refresh_rejected` because of it. If a person is refused during the rehearsal,
+`refresh_rejected` because of it. Tenant-context proofs use the same key
+(WI-0062, DF-FIDES-2026-0018), so a tenanted application's held proof stays
+valid too. If a person is refused during the rehearsal,
 that is a finding: record it. Rotating the binding key itself is a different
 procedure (below).
 
@@ -136,6 +148,9 @@ never as a command-line argument:
 3. `current` = new, no `previous`, once the oldest session you intend to keep
    has refreshed (a refresh re-binds under `current`). A session that has not
    refreshed since step 2 is refused as `refresh_rejected` and signs in again.
+   The same holds for the tenant proof a tenanted application's client holds:
+   made under the old key, it is refused as `tenant_context_invalid` at its next
+   refresh; a refresh re-proves it under `current`.
 
 If the binding key is exposed, do steps 1 to 3 with the minimum waits and
 accept that people sign in again; to end every session at once, replace

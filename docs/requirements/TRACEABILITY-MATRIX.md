@@ -225,7 +225,7 @@ satisfied by the GitHub simulator.
 | FID-AUZ-011 | P1 | Application | missing | added | none | none | live-provider |
 | FID-DATA-001 | P0 | Fides.Arca | implemented-verified | added | src/Fides.Arca/TokenBridge.fs; tests/Fides.Tests/ArcaBridgeTests.fs | unit | unit |
 | FID-DATA-002 | P0 | Arca | implemented-unverified | added | docs/architecture/SECURITY-ARCHITECTURE.md | document | document, live-provider |
-| FID-DATA-003 | P0 | Application | implemented-verified | added | src/Fides/Tenancy.fs; src/Fides/Exchange.fs; tests/Fides.Tests/TenantModelTests.fs; tests/Fides.Tests/TenantExchangeTests.fs; tests/Fides... | unit, simulated-provider | unit, simulated-provider |
+| FID-DATA-003 | P0 | Application | implemented-verified | added | src/Fides/Tenancy.fs; src/Fides/Exchange.fs; tests/Fides.Tests/TenantModelTests.fs (proof under current and previous binding keys, tamper... | unit, simulated-provider | unit, simulated-provider |
 | FID-DATA-004 | P0 | Arca | implemented-unverified | added | src/Fides/Configuration.fs (tenants, tenantOverlaps); src/Fides/Tenancy.fs (permits); tests/Fides.Tests/TenantModelTests.fs; tests/Fides.... | unit, simulated-provider | live-provider |
 | FID-DATA-005 | P2 | Strata | deferred | added | none | none | integration |
 | FID-DATA-006 | P0 | Fides.Core | implemented-verified | added | src/Fides/Configuration.fs (clients, client, isolationDomain); src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs (WI-00... | unit, simulated-provider | unit, simulated-provider |
