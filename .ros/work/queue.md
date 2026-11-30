@@ -58,4 +58,4 @@
 | WI-0053 | Sign out everywhere: exchange endpoint that revokes the person's whole GitHub App grant, as a versioned protocol change, with the disclosure that it signs the person out of every application sharing the App (FID-SES-010) | captured | fides, sessions | low |
 | WI-0054 | Verify the cross-tab refresh lock in a real browser: Web Locks or localStorage lease, two tabs, one exchange call (FID-SES-003) | captured | fides, sessions | medium |
 | WI-0055 | Tenant model verification follow-ups: live cross-tenant test against a test GitHub App (FID-DATA-004, with FID-TEST-006) and an organization switcher tested in the Fides UI (FID-ORG-003, with WI-0031) | captured | fides, tenancy, verification | medium |
-| WI-0056 | Deflake ClientCorrectnessTests '401 while a refresh is already running': start the report inline so it joins the running refresh deterministically (failed twice under load) | ready |  | medium |
+| WI-0056 | Deflake ClientCorrectnessTests '401 while a refresh is already running': start the report inline so it joins the running refresh deterministically (failed twice under load) | complete |  | medium |
