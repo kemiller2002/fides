@@ -1855,7 +1855,27 @@
       "updatedAt": "2026-11-30T21:27:18Z",
       "telemetryExecutionIds": [
         "EXE-20261130T212719493Z-e379989e"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "865c808d9a2580eb302f67cd",
+        "recordedAt": "2026-11-30T21:31:30Z",
+        "executionId": "EXE-20261130T212719493Z-e379989e",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0034-dokimos-verification",
+        "commit": "b12c7e9433a3639e55324e90da51dc0ca8a61e48",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0034-dokimos-verification",
+        "remoteCommit": "b12c7e9433a3639e55324e90da51dc0ca8a61e48",
+        "summary": "UI catalogue, manifest, verification workflow, tests, docs done",
+        "nextAction": "complete WI-0034 and open the draft PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      }
     }
   ]
 }
