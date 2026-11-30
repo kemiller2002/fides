@@ -2,9 +2,9 @@
 id: FIDES-EXCHANGE-PROTOCOL
 title: Fides exchange and client protocol
 status: accepted
-version: 1.3.0
+version: 2.0.0
 created: 2026-10-08
-updated: 2026-11-29
+updated: 2026-11-30
 owners:
   - fides
 related_documents:
@@ -89,7 +89,7 @@ typed required fields are `malformed_request`.
 |---|---|---|
 | `POST /v1/token` | `application`, `code`, `codeVerifier`, `redirectUri` | `200` with tokens and `identity` |
 | `POST /v1/refresh` | `application`, `refreshToken` | `200` with tokens |
-| `POST /v1/revoke` | `application`, `accessToken` | `204`, no body |
+| `POST /v1/revoke` | `application`, `accessToken`, `refreshToken` (2.0) | `204`, no body |
 | `OPTIONS` any of the above | none | `204` with CORS headers for a registered origin |
 
 A token response is:
@@ -118,6 +118,53 @@ lifetimes (an exchange before 1.3.0) falls back to the instants. Every response 
 `Cache-Control: no-store`. `identity` is present on `/v1/token` only. `subject` is the provider's
 stable numeric account id; `login` is a display value.
 
+### 2.1 Application-bound grants (2.0.0, WI-0025)
+
+Refresh and revocation are bound to the application whose sign-in issued the
+grant (FID-AUZ-009), without server-side state (DF-FIDES-2026-0012):
+
+- The `refreshToken` in every token response is opaque to clients:
+  `fgb1.<refresh tag>.<access tag>.<provider refresh token>`. Each tag is an
+  HMAC-SHA256 under a key derived from the application's provider client
+  secret and client id, over the purpose, the application id and the token.
+  A client stores it and sends it back unchanged; clients before 2.0 already
+  did, so they need no change to refresh.
+- `POST /v1/refresh` accepts only a refresh token whose refresh tag is the
+  requesting application's. Anything else is `refresh_rejected`, answered
+  before the provider is called, so a token issued through application A is
+  never refreshed through application B, even when both share one provider
+  client (DF-FIDES-2026-0016).
+- `POST /v1/revoke` carries the session's bound `refreshToken` with the
+  access token; the access tag must be the requesting application's for
+  exactly that access token. Otherwise it is `grant_not_bound`, before the
+  provider is called.
+- If the application has a required repository, `POST /v1/refresh` repeats
+  the check with the new token (FID-AUZ-008). A token that can no longer read
+  it is revoked and the refresh answers `repository_access_denied`; the
+  client ends the session (`revoked`). An outage during that check revokes
+  the new token too and answers `provider_unavailable`: the refresh grant is
+  then spent, and the person signs in again.
+- Every provider request other than the code exchange, refresh and
+  revocation carries only the user's token (FID-DATA-008).
+
+**Compatibility.** Rotating the client secret invalidates bound refresh
+tokens. A refresh token issued before 2.0 (a bare provider token) and a
+revocation without `refreshToken` are 1.x requests: the exchange refuses
+them unless the operator sets `"unboundGrants": "accept"` in its
+configuration for a migration window. With `accept`, a 1.x refresh returns a
+bound token, so each session upgrades on its next refresh. Under the default
+(`refuse`), a 1.x session's next refresh is `refresh_rejected` and the
+person signs in once more; a client before 2.0 signing out gets
+`grant_not_bound`, and its local session is cleared regardless.
+
+**Provider clients.** The exchange configuration can name a provider client
+(for GitHub, an App) per application (`clients`, and `client` on the
+application), and every operation for that application uses that client
+only (FID-DATA-006). An application's `isolationDomain` defaults to its
+client's name; a configuration that puts two isolation domains on one client
+is refused. Under DF-FIDES-2026-0016 every Echelon application still shares
+one App, and so one domain, until WI-0043 splits it.
+
 ## 3. Refusals
 
 A refusal is `{"error": "<code>"}` with the status below and nothing else:
@@ -133,9 +180,10 @@ contract.
 | `invalid_code_verifier` | 400 | `codeVerifier` is not 43-128 characters of `A-Z a-z 0-9 - . _ ~` | no |
 | `configuration_unavailable` | 500 | The client secret could not be read, or the provider rejected the exchange's client credentials | no, or yes when the provider rejected the credentials |
 | `code_rejected` | 400 | The provider refused the code: wrong, expired, already used (replayed) or not matching the verifier | yes |
-| `refresh_rejected` | 401 | The provider refused the refresh token: revoked, expired or already used | yes |
+| `refresh_rejected` | 401 | The provider refused the refresh token: revoked, expired or already used; or (2.0) the refresh token is not bound to the requesting application, in which case the provider is not called | yes, or no when unbound |
 | `identity_revoked` | 401 | The provider refused the new token when resolving the identity | yes |
-| `repository_access_denied` | 403 | The application's required repository is not readable with the new token; the token was revoked and not returned | yes |
+| `repository_access_denied` | 403 | The application's required repository is not readable with the new token, at sign-in or (2.0) on refresh; the token was revoked and not returned | yes |
+| `grant_not_bound` | 403 | A revocation whose `refreshToken` does not bind the access token to the requesting application, or is missing while unbound grants are refused (2.0) | no |
 | `provider_unavailable` | 503 | The provider failed, timed out or rate-limited; nothing was issued to the client | yes |
 | `provider_contract_violation` | 502 | The provider answered in a shape Fides does not accept, including a token without expiry | yes |
 | `not_found` | 404 | Unknown path | no |
@@ -193,7 +241,7 @@ published port (`Arca.TokenUnavailable` in EchelonFoundry.Arca.Core 0.1.0:
 | token | `Ok` | Signed in and the access token is valid for at least the refresh margin (5 minutes), refreshing first if needed |
 | `none` | `NoToken` | Signed out or signing in |
 | `expired` | `Expired` | The access token expired and the refresh token is past its own expiry: the person must sign in again |
-| `revoked` | `Revoked` | The provider refused the refresh grant before its expiry. A `401` the application reports for the token triggers one refresh attempt first; only a refused grant means revoked (FID-SES-005) |
+| `revoked` | `Revoked` | The provider refused the refresh grant before its expiry, or (2.0) the renewed token can no longer read the application's required repository. A `401` the application reports for the token triggers one refresh attempt first; only a refused grant means revoked (FID-SES-005) |
 | `provider_unavailable` | `ProviderFailed` | The token needed refreshing (or was reported with a `401`) and the exchange or provider was unavailable; the session is kept, no token is handed out until a refresh succeeds, and the next call retries (FID-REL-010) |
 
 Refresh tokens are single use, so the client runs at most one refresh at a

@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+Application-bound exchange (WI-0025; FID-DATA-006, FID-AUZ-009, FID-AUZ-008,
+FID-DATA-008). Verified by unit tests and against the GitHub simulator only,
+not against live GitHub.
+
+- **Protocol 2.0.0 (breaking for revocation and 1.x refresh tokens)**: the
+  `refreshToken` in a token response is now an opaque, application-bound
+  token (`fgb1.<refresh tag>.<access tag>.<provider token>`, HMAC-SHA256
+  under a key derived from the application's client secret). `/v1/refresh`
+  refuses, as `refresh_rejected` and before GitHub is called, a refresh token
+  issued through another application, even one on the same shared App.
+  `/v1/revoke` takes the session's `refreshToken` with the access token and
+  refuses an access token issued through another application with the new
+  code `grant_not_bound` (403). `/v1/refresh` repeats the required-repository
+  check with the new token; when it fails, the token is revoked and the
+  refresh answers `repository_access_denied`.
+- **Compatibility**: clients before 2.0 keep refreshing unchanged, because
+  they treat the refresh token as opaque. Bare 1.x refresh tokens and
+  revocations without `refreshToken` are refused by default. The exchange
+  configuration's `"unboundGrants": "accept"` keeps them for a migration
+  window and upgrades each session on its next refresh. Rotating the client
+  secret invalidates bound refresh tokens.
+- **EchelonFoundry.Fides**: configuration can name a provider client per
+  application (`clients` and `client` on the application) and an
+  `isolationDomain`, which defaults to the client's name. A configuration
+  that puts two isolation domains on one client (even under two names) is
+  refused. The existing `providers` form is unchanged and still means one
+  shared client and one domain (DF-FIDES-2026-0016); splitting the App is
+  WI-0043. **API change**: `Configuration.Clients` is keyed by client name;
+  `Application` gains `Client` and `IsolationDomain`; `ProviderClient` gains
+  `Provider`; `RevokeRequest` gains `RefreshToken`; new module
+  `GrantBinding` and new refusal `GrantNotBound`.
+- **EchelonFoundry.Fides.Client**: sign-out sends the bound refresh token
+  with the revocation. A refresh answered with `repository_access_denied` or
+  `identity_revoked` ends the session as `revoked`. `FidesClient`,
+  `TokenProvider` and the Arca bridge are unchanged.
+
 Client correctness (WI-0024; FID-REL-006, FID-REL-007, FID-REL-010,
 FID-SES-005, FID-SES-009, FID-IDN-004, FID-IDN-009). Verified by unit tests
 and against the GitHub simulator only, not against live GitHub.

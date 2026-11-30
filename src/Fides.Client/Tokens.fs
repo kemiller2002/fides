@@ -66,7 +66,8 @@ module Tokens =
     type RefreshResult =
         /// New tokens; the session continues.
         | Renewed of Session
-        /// The grant is gone: revoked, or its refresh token already used elsewhere.
+        /// The grant is gone: revoked, its refresh token already used elsewhere,
+        /// or the renewed token lost the required repository.
         | Rejected
         /// The exchange or provider failed; keep the session and retry later.
         | Unreachable of reason: string
@@ -85,5 +86,10 @@ module Tokens =
         | Responded response ->
             match Protocol.decodeRefusal response.Body with
             | Some Protocol.RefreshRejected -> Rejected
+            // The renewed token can no longer read the application's required
+            // repository, or is refused outright: the exchange revoked it, and
+            // the session ends (FID-AUZ-008).
+            | Some Protocol.RepositoryAccessDenied
+            | Some Protocol.IdentityRevoked -> Rejected
             | Some refusal -> Unreachable(Protocol.code refusal)
             | None -> Unreachable(Protocol.code Protocol.ProviderUnavailable)

@@ -18,6 +18,7 @@
     <Compile Include="Provider.fs" />
     <Compile Include="GitHub.fs" />
     <Compile Include="Configuration.fs" />
+    <Compile Include="GrantBinding.fs" />
     <Compile Include="Protocol.fs" />
     <Compile Include="Exchange.fs" />
     <Compile Include="Service.fs" />

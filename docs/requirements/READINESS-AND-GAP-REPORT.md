@@ -89,7 +89,7 @@ Each of these tests got a `Verifies` trait only after its content was read and f
 
 | # | Violation | Requirement | Severity | Evidence |
 |---|---|---|---|---|
-| V1 | The exchange keys provider clients by provider and accepts any registered application's refresh or revocation of any token (cross-application confused deputy) | FID-AUZ-009, FID-DATA-006 | High | `src/Fides/Configuration.fs` (`Clients: Map<ProviderId, ProviderClient>`), `src/Fides/Exchange.fs` (`RefreshTokens`) |
+| V1 | The exchange keys provider clients by provider and accepts any registered application's refresh or revocation of any token (cross-application confused deputy). **Resolved in code by WI-0025** (protocol 2.0: application-bound grants, a client per application); live-provider verification open in WI-0043 | FID-AUZ-009, FID-DATA-006 | High | `src/Fides/Configuration.fs` (`Clients: Map<ProviderId, ProviderClient>`), `src/Fides/Exchange.fs` (`RefreshTokens`) |
 | V2 | One GitHub App per environment serves every application, so applications share token reach | FID-DATA-006 | High | `docs/hosting/AWS.md` §1 |
 | V3 | The client compares absolute expiries from the exchange's clock with the browser clock | FID-REL-006 | Medium | `src/Fides/GitHub.fs` (`receivedAt.AddSeconds`), `src/Fides.Client/Tokens.fs` |
 | V4 | One 401 marks the session revoked without trying a refresh | FID-SES-005 | Medium | `FidesClient.ReportUnauthorized` |

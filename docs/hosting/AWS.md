@@ -216,8 +216,19 @@ environment:
   absolute `https` URIs; both are compared character for character.
 - Every redirect URI must also be a Callback URL of the GitHub App.
 - `requiredRepository` is optional. When set, a person whose token cannot
-  read that repository is refused at sign-in (`repository_access_denied`).
+  read that repository is refused at sign-in, and from protocol 2.0 at every
+  refresh (`repository_access_denied`, FID-AUZ-008).
 - `id` is 1-64 characters of `a-z`, `0-9` and `-`.
+- From protocol 2.0 (WI-0025) the exchange binds every grant to the
+  application that issued it. This template configures the one shared App as
+  the `github` provider client, so all applications here are one isolation
+  domain (DF-FIDES-2026-0016). Sessions from before 2.0 hold unbound refresh
+  tokens: the first refresh after the upgrade is refused and the person signs
+  in once more. The core configuration's `"unboundGrants": "accept"` keeps
+  them for a migration window, but this template does not set it. A client
+  per application (`clients` and `client`, FID-DATA-006) is supported by the
+  exchange; the template gains it with the App split (WI-0043). See
+  `docs/architecture/EXCHANGE-PROTOCOL.md` section 2.1.
 
 ## Template parameters
 

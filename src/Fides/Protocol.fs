@@ -18,6 +18,8 @@ module Protocol =
         | RefreshRejected
         | IdentityRevoked
         | RepositoryAccessDenied
+        /// A revocation not bound to the requesting application (protocol 2.0).
+        | GrantNotBound
         | ProviderUnavailable
         | ProviderContractViolation
         | NotFound
@@ -26,7 +28,7 @@ module Protocol =
     let allRefusals =
         [ MalformedRequest; UnknownApplication; OriginNotAllowed; RedirectUriNotAllowed; InvalidCodeVerifier
           ConfigurationUnavailable; CodeRejected; RefreshRejected; IdentityRevoked; RepositoryAccessDenied
-          ProviderUnavailable; ProviderContractViolation; NotFound; MethodNotAllowed ]
+          GrantNotBound; ProviderUnavailable; ProviderContractViolation; NotFound; MethodNotAllowed ]
 
     let code =
         function
@@ -40,6 +42,7 @@ module Protocol =
         | RefreshRejected -> "refresh_rejected"
         | IdentityRevoked -> "identity_revoked"
         | RepositoryAccessDenied -> "repository_access_denied"
+        | GrantNotBound -> "grant_not_bound"
         | ProviderUnavailable -> "provider_unavailable"
         | ProviderContractViolation -> "provider_contract_violation"
         | NotFound -> "not_found"
@@ -55,7 +58,8 @@ module Protocol =
         | RefreshRejected
         | IdentityRevoked -> 401
         | OriginNotAllowed
-        | RepositoryAccessDenied -> 403
+        | RepositoryAccessDenied
+        | GrantNotBound -> 403
         | NotFound -> 404
         | MethodNotAllowed -> 405
         | ConfigurationUnavailable -> 500
@@ -82,8 +86,13 @@ module Protocol =
     /// `POST /v1/refresh`.
     type RefreshRequest = { Application: string; RefreshToken: string }
 
-    /// `POST /v1/revoke`.
-    type RevokeRequest = { Application: string; AccessToken: string }
+    /// `POST /v1/revoke`. `RefreshToken` (protocol 2.0) is the session's
+    /// bound refresh token; it proves the access token was issued through the
+    /// requesting application (FID-AUZ-009).
+    type RevokeRequest =
+        { Application: string
+          AccessToken: string
+          RefreshToken: string option }
 
     open JsonWrite
 
@@ -111,13 +120,18 @@ module Protocol =
             | _ -> None)
 
     let encodeRevokeRequest (r: RevokeRequest) =
-        render (Object [ "application", String r.Application; "accessToken", String r.AccessToken ])
+        render (
+            objectOf
+                [ "application", Some(String r.Application)
+                  "accessToken", Some(String r.AccessToken)
+                  "refreshToken", r.RefreshToken |> Option.map String ]
+        )
 
     let decodeRevokeRequest (body: string) =
         body
         |> JsonRead.object (fun root ->
             match text "application" root, text "accessToken" root with
-            | Some application, Some token -> Some { Application = application; AccessToken = token }
+            | Some application, Some token -> Some { Application = application; AccessToken = token; RefreshToken = text "refreshToken" root }
             | _ -> None)
 
     /// The application named by a request body, if it names one.

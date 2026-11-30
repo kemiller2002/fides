@@ -307,7 +307,13 @@ module FidesClient =
                 match had with
                 | None -> return NothingToRevoke
                 | Some previous ->
-                    let request = Protocol.encodeRevokeRequest { Application = configuration.Application; AccessToken = Secret.reveal previous.Grant.AccessToken }
+                    let request =
+                        Protocol.encodeRevokeRequest
+                            { Application = configuration.Application
+                              AccessToken = Secret.reveal previous.Grant.AccessToken
+                              // The bound refresh token proves the access token
+                              // is this application's (FID-AUZ-009).
+                              RefreshToken = Some(Secret.reveal previous.Grant.RefreshToken) }
                     let! outcome = ports.PostToExchange Protocol.RevokePath request
 
                     match outcome with
