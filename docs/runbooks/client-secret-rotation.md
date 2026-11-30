@@ -24,6 +24,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Operator runbooks (WI-0030, FID-OPS-012)"
+    EXE-20261130T185440953Z-7b097dff:
+      operations: [modified]
+      at: 2026-11-30T18:56:53Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Binding key separate from the client secret (WI-0051)"
 ---
 
 # Runbook: client-secret rotation and its rehearsal
@@ -38,14 +48,13 @@ repository has not run against: the first is to be confirmed on the App's
 settings page, and the whole procedure is a rehearsal item until a record
 exists (below).
 
-**What people see.** New sign-ins keep working throughout. Existing sessions
-are not as lucky: refresh tokens are bound to applications with a key derived
-from the client secret (`GrantBinding`), so after the exchange starts using
-the new secret every outstanding refresh token is refused as
-`refresh_rejected` and the person signs in again. During the cache window a
-mix of old and new functions answer, so a refresh can succeed or be refused
-at random for up to five minutes. This coupling is tracked as WI-0051;
-until it is removed, announce a rotation to the applications' owners first.
+**What people see.** New sign-ins keep working throughout, and so do existing
+sessions: refresh tokens are bound to applications with the separate
+grant-binding key (WI-0051, DF-FIDES-2026-0017), not with the client secret, so
+a client-secret rotation leaves every binding valid and no one is refused as
+`refresh_rejected` because of it. If a person is refused during the rehearsal,
+that is a finding: record it. Rotating the binding key itself is a different
+procedure (below).
 
 ## Preconditions
 
@@ -108,6 +117,31 @@ Times are measured from step 3. Record the wall-clock time of every step.
   after the old secret is deleted the exchange keeps working, which only
   happens if it stopped using the old one within the cache lifetime.
 
+## Rotating the grant-binding key
+
+The binding key is a separate operator secret (stack parameter
+`BindingKeySecretArn`, secret `fides/<environment>/grant-binding-key`) whose
+value is `{"current":"<key>","previous":"<key>"}` (`previous` optional, each key
+at least 32 characters). Tags are made with `current` and verify under
+`current` or `previous`. Rotate it in three writes at least ten minutes apart
+(the secret cache lasts five), so no warm function ever meets a token it
+cannot verify. Generate the new key without displaying it, for example
+`openssl rand -base64 48`, and write the document from a file with `umask 077`,
+never as a command-line argument:
+
+1. `current` = old, `previous` = new. Every function can now verify the new
+   key; nothing is signed with it yet.
+2. `current` = new, `previous` = old. New bindings are made with the new key;
+   sessions bound under the old key keep working.
+3. `current` = new, no `previous`, once the oldest session you intend to keep
+   has refreshed (a refresh re-binds under `current`). A session that has not
+   refreshed since step 2 is refused as `refresh_rejected` and signs in again.
+
+If the binding key is exposed, do steps 1 to 3 with the minimum waits and
+accept that people sign in again; to end every session at once, replace
+`current` and leave out `previous`. A missing or unreadable secret makes every
+operation `configuration_unavailable` (an alarm), never an unsigned binding.
+
 ## Rehearsal record
 
 Copy this into `docs/runbooks/rehearsals/YYYY-MM-DD-client-secret-rotation.md`
@@ -128,7 +162,7 @@ Step 6  live sign-in (time, result, support reference):
 Step 7  first secret deleted (time):
 Step 8  sign-in and smoke test after deletion (times, results):
 Watch: runs, FAIL lines (times), alarms fired:
-Existing sessions: refresh_rejected observed? (yes/no; WI-0051)
+Existing sessions: refresh_rejected observed? (expected no since WI-0051; yes is a finding)
 Surprises and corrections to this runbook:
 Result: PASS / FAIL
 ```

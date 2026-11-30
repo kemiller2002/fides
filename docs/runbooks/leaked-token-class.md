@@ -24,6 +24,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Operator runbooks (WI-0030, FID-OPS-012)"
+    EXE-20261130T185440953Z-7b097dff:
+      operations: [modified]
+      at: 2026-11-30T18:56:54Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Binding key separate from the client secret (WI-0051)"
 ---
 
 # Runbook: a leaked token class
@@ -31,7 +41,7 @@ provenance:
 A token class is one kind of credential Fides handles: the authorization
 code (single use, minutes), the PKCE verifier, the access token (8 hours),
 the provider refresh token (6 months) and the application-bound refresh token
-(`fgb1.` prefix, which wraps the provider refresh token). Fides logs none of
+(`fgb2.` prefix, which wraps the provider refresh token). Fides logs none of
 them: the audit line holds an allowed field set and a test scans every
 operation's log and fault output for token material (FID-OPS-007,
 FID-EXC-005).

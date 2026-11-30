@@ -24,6 +24,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Operator runbooks (WI-0030, FID-OPS-012)"
+    EXE-20261130T185440953Z-7b097dff:
+      operations: [modified]
+      at: 2026-11-30T18:56:54Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Binding key separate from the client secret (WI-0051)"
 ---
 
 # Runbook: client-secret compromise
@@ -62,10 +72,14 @@ Treat it as compromised until shown otherwise; do not wait for proof.
 
 ## What rotation does to people
 
-Rotating the client secret also changes the key that binds refresh tokens to
-applications (`GrantBinding`). Every person's refresh token is refused as
-`refresh_rejected` and they sign in again (WI-0051 tracks removing this
-coupling). That is the correct outcome after a compromise.
+Since WI-0051 the key that binds refresh tokens to applications
+(`GrantBinding`) is a separate secret, so rotating the client secret does not
+sign anyone out. After a compromise that is not always what you want: a stolen
+client secret alone cannot forge a binding, but if you believe the provider
+refresh tokens themselves were exposed, end every session by revoking at
+GitHub (revoking the App's tokens) or by replacing the binding key without a
+`previous` (`docs/runbooks/client-secret-rotation.md`, "Rotating the
+grant-binding key"); people then sign in again.
 
 ## Recovery and evidence
 

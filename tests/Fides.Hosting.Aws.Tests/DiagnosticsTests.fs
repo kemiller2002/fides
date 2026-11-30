@@ -29,7 +29,7 @@ let private simulated (world: World) secretAvailable =
 
     handler,
     { Send = HttpPort.send client (TimeSpan.FromSeconds 5.)
-      ReadSecret = fun _ -> Task.FromResult(if secretAvailable then Ok(Secret.create fixtureClientSecret) else Error())
+      ReadSecret = fun (SecretReference reference) -> Task.FromResult(if secretAvailable then Ok(Secret.create (fixtureSecretFor reference)) else Error())
       Now = fun () -> handler.World.Now }
 
 let private secretMaterial (code: string) =

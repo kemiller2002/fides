@@ -31,6 +31,11 @@
       "AllowedPattern": "^arn:aws[a-z-]*:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+$",
       "Description": "The Secrets Manager secret whose SecretString is the GitHub App client secret. The template never sees the secret."
     },
+    "BindingKeySecretArn": {
+      "Type": "String",
+      "AllowedPattern": "^arn:aws[a-z-]*:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+$",
+      "Description": "The Secrets Manager secret whose SecretString is the grant-binding key document {\"current\":\"...\",\"previous\":\"...\"} (previous optional; each key at least 32 characters). An operator secret, separate from the GitHub client secret. The template never sees it."
+    },
     "ApplicationsJson": {
       "Type": "String",
       "MinLength": 2,
@@ -172,6 +177,14 @@
                   "Resource": {
                     "Ref": "ClientSecretArn"
                   }
+                },
+                {
+                  "Sid": "ReadBindingKeySecretOnly",
+                  "Effect": "Allow",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "Resource": {
+                    "Ref": "BindingKeySecretArn"
+                  }
                 }
               ]
             }
@@ -216,7 +229,7 @@
         "Environment": {
           "Variables": {
             "FIDES_CONFIGURATION": {
-              "Fn::Sub": "{\"providers\":{\"github\":{\"clientId\":\"${GitHubClientId}\",\"clientSecret\":\"${ClientSecretArn}\"}},\"applications\":${ApplicationsJson}}"
+              "Fn::Sub": "{\"bindingKey\":\"${BindingKeySecretArn}\",\"providers\":{\"github\":{\"clientId\":\"${GitHubClientId}\",\"clientSecret\":\"${ClientSecretArn}\"}},\"applications\":${ApplicationsJson}}"
             }
           }
         },

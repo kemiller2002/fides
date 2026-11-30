@@ -56,6 +56,9 @@ type Configuration =
       /// after its provider.
       Clients: Map<string, ProviderClient>
       UnboundGrants: UnboundGrants
+      /// The secret-store reference of the grant-binding keys (WI-0051). A
+      /// reference, never the key.
+      BindingKey: SecretReference
       Catalog: ProviderCatalog }
 
 /// Reads and validates the operator's configuration document.
@@ -249,6 +252,7 @@ module Configuration =
     ///
     /// ```json
     /// { "allowLoopback": false,
+    ///   "bindingKey": "arn:aws:secretsmanager:...",
     ///   "providers": { "github": { "clientId": "Iv23...", "clientSecret": "arn:aws:secretsmanager:..." } },
     ///   "applications": [ { "id": "chrona-production", "provider": "github",
     ///                       "origins": ["https://chrona.example"],
@@ -265,6 +269,8 @@ module Configuration =
     /// two declared domains is refused. `unboundGrants` (`refuse`, the
     /// default, or `accept`) says whether protocol 1.x refresh tokens and
     /// revocations without a bound refresh token are still accepted.
+    /// `bindingKey` is required: the secret-store reference of the keys that
+    /// sign grant bindings (`GrantBinding.BindingKeys`).
     let parse (catalog: ProviderCatalog) (document: string) : Result<Configuration, string list> =
         let read root =
             let allowLoopback = JsonRead.bool "allowLoopback" root |> Option.defaultValue false
@@ -278,10 +284,16 @@ module Configuration =
                 | Some "accept" -> Ok Accept
                 | Some _ -> Error [ "unboundGrants must be \"refuse\" or \"accept\"" ]
 
-            match collect (fromProviders @ fromClients), unbound with
-            | Error e, _
-            | _, Error e -> Some(Error e)
-            | Ok clients, Ok unbound ->
+            let bindingKey =
+                match JsonRead.string "bindingKey" root with
+                | Some reference when reference.Length > 0 -> Ok(SecretReference reference)
+                | _ -> Error [ "bindingKey (a secret-store reference to the grant-binding keys) is required" ]
+
+            match collect (fromProviders @ fromClients), unbound, bindingKey with
+            | Error e, _, _
+            | _, Error e, _
+            | _, _, Error e -> Some(Error e)
+            | Ok clients, Ok unbound, Ok bindingKey ->
                 let twice =
                     clients |> List.countBy fst |> List.filter (fun (_, n) -> n > 1) |> List.map (fun (name, _) -> $"client '{name}' is defined twice")
 
@@ -311,6 +323,7 @@ module Configuration =
                                 { Applications = applications |> List.map (fun a -> a.Id, a) |> Map.ofList
                                   Clients = clientMap
                                   UnboundGrants = unbound
+                                  BindingKey = bindingKey
                                   Catalog = catalog }
                         )
                     | problems -> Some(Error problems)

@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-11-30T10:22:22Z",
+  "updatedAt": "2026-11-30T18:57:12Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -1594,6 +1594,47 @@
         }
       },
       "completedAt": "2026-11-30T10:22:22Z"
+    },
+    {
+      "id": "WI-0051",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides/GrantBinding.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/BindingKeyTests.fs"
+        }
+      ],
+      "updatedAt": "2026-11-30T18:57:12Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T185440953Z-7b097dff"
+      ],
+      "latestCheckpoint": {
+        "id": "6ed5691864d0da073d4b9602",
+        "recordedAt": "2026-11-30T18:57:11Z",
+        "executionId": "EXE-20261130T185440953Z-7b097dff",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0051-binding-key",
+        "commit": "abc07a9e29fcef39d4665138df4cee7790d7ed6b",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0051-binding-key",
+        "remoteCommit": "abc07a9e29fcef39d4665138df4cee7790d7ed6b",
+        "summary": "Implementation pushed; completing",
+        "nextAction": "Complete WI-0051",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T18:57:12Z"
     }
   ]
 }

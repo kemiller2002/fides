@@ -21,7 +21,7 @@ let private client (name: string) (provider: string) (clientId: string) =
     "\"" + name + "\":{\"provider\":\"" + provider + "\",\"clientId\":\"" + clientId + "\",\"clientSecret\":\"ref-" + name + "\"}"
 
 let private document (head: string) (clients: string list) (applications: string list) =
-    "{" + head + "\"clients\":{" + String.concat "," clients + "},\"applications\":[" + String.concat "," applications + "]}"
+    "{\"bindingKey\":\"" + fixtureBindingKeyReference + "\"," + head + "\"clients\":{" + String.concat "," clients + "},\"applications\":[" + String.concat "," applications + "]}"
 
 /// Chrona and Summa, each with its own GitHub App (two provider clients).
 let private twoClients (unbound: string) =
@@ -64,6 +64,9 @@ let private signIn configuration (registration: Registration) (world: World) =
 let private fieldOf name body = field name body |> Option.get
 
 let private credentials secret clientId = { ClientId = clientId; ClientSecret = Secret.create<SecretKind.ClientSecret> secret }
+
+let private bindingKeys (current: string) (previous: string option) : GrantBinding.BindingKeys =
+    { Current = Secret.create current; Previous = previous |> Option.map Secret.create }
 
 let private grant: TokenGrant =
     { AccessToken = Secret.create "ghu_sim_0001"
@@ -131,29 +134,31 @@ let ``an unknown client, a client of another provider and an unknown unbound-gra
 [<Trait("Verifies", "FID-AUZ-009")>]
 let ``a bound grant verifies only for the application and client that issued it`` () =
     let chronaCredentials = credentials "secret-a" fixtureClientId
-    let bound = GrantBinding.bind chronaCredentials (ApplicationId "chrona-test") grant
+    let keys = bindingKeys "binding-key-a-0123456789-0123456789" None
+    let bound = GrantBinding.bind keys chronaCredentials (ApplicationId "chrona-test") grant
     let token = Secret.reveal bound.RefreshToken
-    Assert.StartsWith("fgb1.", token)
+    Assert.StartsWith("fgb2.", token)
     Assert.EndsWith(".ghr_sim_0001", token)
-    let refreshable = GrantBinding.refreshable Refuse
+    let refreshable = GrantBinding.refreshable Refuse keys
     Assert.Equal(Some(Secret.create<SecretKind.RefreshToken> "ghr_sim_0001"), refreshable chronaCredentials (ApplicationId "chrona-test") token)
     // Another application on the same shared client, or another client.
     Assert.Equal(None, refreshable chronaCredentials (ApplicationId "summa-test") token)
     Assert.Equal(None, refreshable (credentials "secret-b" summaClientId) (ApplicationId "chrona-test") token)
-    Assert.Equal(None, refreshable (credentials "secret-rotated" fixtureClientId) (ApplicationId "chrona-test") token)
+    // The client secret is not part of the binding (WI-0051): rotating it keeps the grant valid.
+    Assert.Equal(Some(Secret.create<SecretKind.RefreshToken> "ghr_sim_0001"), refreshable (credentials "secret-rotated" fixtureClientId) (ApplicationId "chrona-test") token)
     // A tampered or swapped provider token, a malformed or a bare 1.x token.
     Assert.Equal(None, refreshable chronaCredentials (ApplicationId "chrona-test") (token.Replace("ghr_sim_0001", "ghr_sim_0002")))
-    Assert.Equal(None, refreshable chronaCredentials (ApplicationId "chrona-test") "fgb1.only-two")
+    Assert.Equal(None, refreshable chronaCredentials (ApplicationId "chrona-test") "fgb2.only-two")
     Assert.Equal(None, refreshable chronaCredentials (ApplicationId "chrona-test") "ghr_sim_0001")
-    Assert.True((GrantBinding.refreshable Accept chronaCredentials (ApplicationId "chrona-test") "ghr_sim_0001").IsSome)
+    Assert.True((GrantBinding.refreshable Accept keys chronaCredentials (ApplicationId "chrona-test") "ghr_sim_0001").IsSome)
     // Revocation: the access tag covers exactly the issued access token.
-    let revocable = GrantBinding.revocable Refuse chronaCredentials
+    let revocable = GrantBinding.revocable Refuse keys chronaCredentials
     Assert.True(revocable (ApplicationId "chrona-test") "ghu_sim_0001" (Some token))
     Assert.False(revocable (ApplicationId "chrona-test") "ghu_sim_0009" (Some token))
     Assert.False(revocable (ApplicationId "summa-test") "ghu_sim_0001" (Some token))
     Assert.False(revocable (ApplicationId "chrona-test") "ghu_sim_0001" None)
-    Assert.True(GrantBinding.revocable Accept chronaCredentials (ApplicationId "chrona-test") "ghu_sim_0001" None)
-    Assert.False(GrantBinding.revocable Accept chronaCredentials (ApplicationId "chrona-test") "ghu_sim_0001" (Some "fgb1.x"))
+    Assert.True(GrantBinding.revocable Accept keys chronaCredentials (ApplicationId "chrona-test") "ghu_sim_0001" None)
+    Assert.False(GrantBinding.revocable Accept keys chronaCredentials (ApplicationId "chrona-test") "ghu_sim_0001" (Some "fgb2.x"))
 
 [<Fact>]
 [<Trait("Verifies", "FID-AUZ-009")>]
@@ -180,7 +185,7 @@ let ``under accept a 1.x refresh token upgrades to a bound one; under refuse it 
     let world, body = signIn accepting chrona (initial epoch)
     let _, (upgraded, _) = answer accepting world (post "https://chrona.example" RefreshPath (refreshBody "chrona-test" (legacy body)))
     Assert.Equal(200, upgraded.Status)
-    Assert.StartsWith("fgb1.", fieldOf "refreshToken" upgraded.Body)
+    Assert.StartsWith("fgb2.", fieldOf "refreshToken" upgraded.Body)
     let refusing = parsed (twoClients "refuse")
     let world, body = signIn refusing chrona (initial epoch)
     let before = world.Requests.Length

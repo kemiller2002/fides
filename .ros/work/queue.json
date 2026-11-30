@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 62,
+  "nextSeq": 63,
   "items": [
     {
       "id": "WI-0001",
@@ -1200,10 +1200,10 @@
       "description": null,
       "tags": [],
       "priority": "medium",
-      "status": "captured",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-11-30T07:02:08.702Z",
-      "updatedAt": "2026-11-30T07:02:08.702Z",
+      "updatedAt": "2026-11-30T18:57:12Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
@@ -1428,6 +1428,27 @@
       "attachments": [],
       "createdAt": "2026-11-30T10:18:41.946Z",
       "updatedAt": "2026-11-30T10:18:41.946Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0062",
+      "title": "Tenant-context proofs (Tenancy.fs) are still keyed from the provider client secret; move them to the grant-binding key with the same current/previous overlap (follow-up to WI-0051)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T18:57:03.138Z",
+      "updatedAt": "2026-11-30T18:57:03.138Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

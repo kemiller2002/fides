@@ -120,7 +120,7 @@ let ``an unbound, partial or tampered token pair is refused, even where 1.x toke
     let attempts =
         [ "no refresh token", json [ "application", "chrona-test"; "accessToken", access ]
           "a 1.x refresh token", json [ "application", "chrona-test"; "accessToken", access; "refreshToken", raw ]
-          "a malformed binding", json [ "application", "chrona-test"; "accessToken", access; "refreshToken", "fgb1.only-two" ]
+          "a malformed binding", json [ "application", "chrona-test"; "accessToken", access; "refreshToken", "fgb2.only-two" ]
           "another access token", json [ "application", "chrona-test"; "accessToken", "ghu_sim_9999"; "refreshToken", refresh ]
           "a tampered access tag", json [ "application", "chrona-test"; "accessToken", access; "refreshToken", tampered refresh ]
           "a swapped provider token", json [ "application", "chrona-test"; "accessToken", access; "refreshToken", refresh.Replace(raw, "ghr_sim_0007") ] ]

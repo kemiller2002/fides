@@ -29,7 +29,7 @@ type private Answer =
 
 let private ports (handler: SimulatorHttpHandler) secretAvailable =
     { Send = HttpPort.send (new HttpClient(handler)) (TimeSpan.FromSeconds 5.)
-      ReadSecret = fun _ -> Task.FromResult(if secretAvailable then Ok(Secret.create fixtureClientSecret) else Error())
+      ReadSecret = fun (SecretReference reference) -> Task.FromResult(if secretAvailable then Ok(Secret.create (fixtureSecretFor reference)) else Error())
       Now = fun () -> handler.World.Now }
 
 let private invoke (ports: Ports) (event) =
@@ -221,7 +221,7 @@ let private traffic () =
         [ invoke { ports with ReadSecret = fun _ -> Task.FromResult(Error()) } (signIn chrona [] context.Code)
           invoke { ports with ReadSecret = fun _ -> failwith $"store failed for {fixtureClientSecret} {access}" } (signIn chrona [] context.Code) ]
 
-    signedIn :: (others @ failing), [ access; refresh; context.Code; fixtureClientSecret; verifier; "ghu_sim"; "ghr_sim"; "fgb1." ]
+    signedIn :: (others @ failing), [ access; refresh; context.Code; fixtureClientSecret; verifier; "ghu_sim"; "ghr_sim"; "fgb2." ]
 
 [<Fact>]
 [<Trait("Verifies", "FID-OPS-007")>]

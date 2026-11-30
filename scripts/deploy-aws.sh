@@ -222,6 +222,20 @@ store_secret() { # store_secret VALUE: writes the client secret to Secrets Manag
   note "client secret stored in AWS Secrets Manager ($name)"
 }
 
+ensure_binding_key() { # creates the grant-binding key secret once; never replaces or prints it (WI-0051)
+  local name="fides/$ENVIRONMENT/grant-binding-key" file
+  BINDING_KEY_ARN="$(aws secretsmanager describe-secret --region "$REGION" --secret-id "$name" --query ARN --output text 2>/dev/null || true)"
+  if [[ -z "$BINDING_KEY_ARN" ]]; then
+    command -v openssl >/dev/null || fail "openssl is needed to generate the grant-binding key"
+    file="$(umask 077; mktemp)"
+    printf '{"current":"%s"}' "$(openssl rand -base64 48 | tr -d '\n')" > "$file"
+    BINDING_KEY_ARN="$(aws secretsmanager create-secret --region "$REGION" --name "$name" --secret-string "file://$file" --query ARN --output text)"
+    rm -f "$file"
+    note "grant-binding key generated and stored in AWS Secrets Manager ($name)"
+  fi
+  save_setting BINDING_KEY_ARN "$BINDING_KEY_ARN"
+}
+
 manifest_json() {
   printf '{"name":"%s","url":"%s","hook_attributes":{"url":"%s","active":false},"redirect_url":"%s","callback_urls":%s,"public":false,"request_oauth_on_install":false,"setup_on_update":false,"default_permissions":{"contents":"write","metadata":"read"},"default_events":[]}' \
     "$APP_NAME" "$HOMEPAGE" "$HOMEPAGE" "$MANIFEST_REDIRECT" "$(callback_urls_json)"
@@ -395,12 +409,13 @@ ensure_template() { # ensure_template VERSION: the release's template, without r
 stack() { printf 'fides-exchange-%s' "$ENVIRONMENT"; }
 
 deploy_stack() { # deploy_stack VERSION
+  ensure_binding_key
   say "Deploying stack $(stack)"
   aws cloudformation deploy --region "$REGION" --stack-name "$(stack)" \
     --template-file "$WORK_DIR/src/infrastructure/aws/fides-exchange.template.json" \
     --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset \
     --parameter-overrides EnvironmentName="$ENVIRONMENT" DomainName="$DOMAIN" CertificateArn="$CERT_ARN" \
-      GitHubClientId="$CLIENT_ID" ClientSecretArn="$SECRET_ARN" ApplicationsJson="$(applications_json)" \
+      GitHubClientId="$CLIENT_ID" ClientSecretArn="$SECRET_ARN" BindingKeySecretArn="$BINDING_KEY_ARN" ApplicationsJson="$(applications_json)" \
       CodeBucket="$BUCKET" CodeKey="fides/$1/$PACKAGE"
   save_setting VERSION "$1"
 }

@@ -7,7 +7,7 @@ open Fides.Acceptance
 let private parse (document: string) = Configuration.parse ExchangeFixture.catalog document
 
 let private withApplication (application: string) =
-    """{"providers":{"github":{"clientId":"Iv23x","clientSecret":"arn:aws:secretsmanager:r:1:secret:x"}},"applications":["""
+    """{"bindingKey":"arn:aws:secretsmanager:r:1:secret:b","providers":{"github":{"clientId":"Iv23x","clientSecret":"arn:aws:secretsmanager:r:1:secret:x"}},"applications":["""
     + application
     + "]}"
 
@@ -43,7 +43,7 @@ let ``unsafe registrations are refused with a reason`` (application: string, rea
 let ``loopback redirects and origins are allowed only when the configuration opts in`` () =
     let app = """{"id":"app","provider":"github","origins":["http://localhost:5000"],"redirectUris":["http://localhost:5000/cb"]}"""
     Assert.NotEmpty(problems (withApplication app))
-    Assert.Empty(problems ((withApplication app).Replace("{\"providers\"", "{\"allowLoopback\":true,\"providers\"")))
+    Assert.Empty(problems ((withApplication app).Replace("{\"bindingKey\"", "{\"allowLoopback\":true,\"bindingKey\"")))
 
 [<Fact>]
 let ``every problem is reported, not only the first`` () =
@@ -52,7 +52,7 @@ let ``every problem is reported, not only the first`` () =
 
 [<Fact>]
 let ``a provider without a secret reference is refused`` () =
-    let document = """{"providers":{"github":{"clientId":"Iv23x"}},"applications":[]}"""
+    let document = """{"bindingKey":"b","providers":{"github":{"clientId":"Iv23x"}},"applications":[]}"""
     Assert.Contains(problems document, fun p -> p.Contains "clientSecret")
 
 [<Fact>]

@@ -94,7 +94,7 @@ let ``switching to a member organization asks the exchange, clears the old one f
     // The switch carried the session's bound refresh token, so the exchange
     // could tell the access token is this application's.
     let _, body = browser.Posted |> Seq.filter (fun (p, _) -> p = Protocol.SwitchPath) |> Seq.last
-    Assert.Contains("\"refreshToken\":\"fgb1.", body)
+    Assert.Contains("\"refreshToken\":\"fgb2.", body)
     Assert.Empty(repositoryRequests scene.GitHub)
 
 [<Fact>]

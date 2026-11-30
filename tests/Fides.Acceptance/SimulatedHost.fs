@@ -37,7 +37,18 @@ let send (world: World) (request: ProviderRequest) =
 let run (secretAvailable: bool) (world: World) (effect: Effect<'a>) =
     Effect.runWith
         send
-        (fun _ _ -> if secretAvailable then Ok(Secret.create fixtureClientSecret) else Error())
+        (fun _ (SecretReference reference) -> if secretAvailable then Ok(Secret.create (fixtureSecretFor reference)) else Error())
+        (fun world -> world.Now)
+        world
+        effect
+
+/// Runs an effect against the simulated world with a secret store of the
+/// test's own: `store` answers each reference, so a test can hold any binding
+/// key document, or none.
+let runStore (store: string -> Result<string, unit>) (world: World) (effect: Effect<'a>) =
+    Effect.runWith
+        send
+        (fun _ (SecretReference reference) -> store reference |> Result.map Secret.create)
         (fun world -> world.Now)
         world
         effect

@@ -220,7 +220,7 @@ satisfied by the GitHub simulator.
 | FID-AUZ-006 | P1 | Application | missing | added | none | none | live-provider |
 | FID-AUZ-007 | P0 | Application | missing | added | none | none | unit, live-provider |
 | FID-AUZ-008 | P1 | Fides.Core | implemented-verified | added | src/Fides/Exchange.fs (renew, requireRepository); src/Fides.Client/Tokens.fs; tests/Fides.Tests/ApplicationBindingTests.fs (WI-0025) | unit, simulated-provider | unit, simulated-provider |
-| FID-AUZ-009 | P0 | Fides.Core | implemented-unverified | added | src/Fides/GrantBinding.fs; src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs; acceptance scenarios cross-application-re... | unit, simulated-provider | unit, simulated-provider, live-provider |
+| FID-AUZ-009 | P0 | Fides.Core | implemented-unverified | added | src/Fides/GrantBinding.fs; src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs; tests/Fides.Tests/BindingKeyTests.fs (bin... | unit, simulated-provider | unit, simulated-provider, live-provider |
 | FID-AUZ-010 | P1 | Operator | implemented-unverified | added | docs/hosting/AWS.md; scripts/deploy-aws.sh (manifest_json); tests/Fides.Hosting.Aws.Tests/TemplateTests.fs | document, unit | unit, live-provider |
 | FID-AUZ-011 | P1 | Application | missing | added | none | none | live-provider |
 | FID-DATA-001 | P0 | Fides.Arca | implemented-verified | added | src/Fides.Arca/TokenBridge.fs; tests/Fides.Tests/ArcaBridgeTests.fs | unit | unit |
@@ -267,7 +267,7 @@ satisfied by the GitHub simulator.
 | FID-OPS-011 | P1 | Fides.Governance | implemented-unverified | added | docs/security/THREAT-MODEL.md; tests/Fides.Tests/RunbookTests.fs | document, unit | document, unit |
 | FID-OPS-012 | P1 | Operator | implemented-unverified | added | docs/runbooks/README.md; docs/runbooks/client-secret-compromise.md; docs/runbooks/leaked-token-class.md; docs/runbooks/compromised-releas... | document | document, live-provider |
 | FID-OPS-013 | P1 | Operator | implemented-unverified | added | scripts/smoke-test.sh; scripts/deploy-aws.sh (check); tests/Fides.Hosting.Aws.Tests/SmokeTestScriptTests.fs | emulated-host | live-provider |
-| FID-OPS-014 | P1 | Operator | implemented-unverified | added | docs/runbooks/client-secret-rotation.md; docs/hosting/AWS.md; scripts/smoke-test.sh (--repeat watches a rotation) | document | live-provider |
+| FID-OPS-014 | P1 | Operator | implemented-unverified | added | docs/runbooks/client-secret-rotation.md; docs/hosting/AWS.md; scripts/smoke-test.sh (--repeat watches a rotation); tests/Fides.Tests/Bind... | document | live-provider |
 | FID-REL-001 | P2 | Owner decision | blocked | added | none | none | live-provider |
 | FID-REL-002 | P2 | Owner decision | blocked | added | none | none | unit, live-provider |
 | FID-REL-003 | P0 | Fides.Core | implemented-verified | added | src/Fides/GitHub.fs; tests/Fides.Tests/ProviderTests.fs | unit | unit |

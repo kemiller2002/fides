@@ -16,7 +16,8 @@ let secretReference = "arn:aws:secretsmanager:us-east-1:000000000000:secret:fide
 let configurationDocument =
     render (
         Object
-            [ "providers", Object [ "github", Object [ "clientId", String fixtureClientId; "clientSecret", String secretReference ] ]
+            [ "bindingKey", String fixtureBindingKeyReference
+              "providers", Object [ "github", Object [ "clientId", String fixtureClientId; "clientSecret", String secretReference ] ]
               "applications",
               Array
                   [ for r in registrations ->
