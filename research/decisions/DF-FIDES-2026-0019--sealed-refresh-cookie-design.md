@@ -1,7 +1,7 @@
 ---
 id: DF-FIDES-2026-0019
 title: Sealed HttpOnly refresh cookie is designed as wire /v2 (protocol 3.0.0); nothing is implemented until the owner answers four questions
-status: proposed
+status: draft
 version: 1.0.0
 created: 2026-11-30
 updated: 2026-11-30
@@ -16,12 +16,24 @@ related_documents:
   - docs/security/THREAT-MODEL.md
   - docs/requirements/FIDES-REQUIREMENTS.md
 tags: [client, tokens, browser, security, protocol]
+provenance:
+  contributions:
+    EXE-20261130T200606576Z-3717a985:
+      operations: [created]
+      at: 2026-11-30T20:10:10.926Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Sealed refresh cookie design (WI-0040)"
 ---
 
 # DF-FIDES-2026-0019 — Sealed refresh cookie design
 
 - **Date:** 2026-11-30
-- **Status:** proposed. DF-FIDES-2026-0015 (accepted) authorizes the design
+- **Status:** draft (a proposal; not accepted). DF-FIDES-2026-0015 (accepted) authorizes the design
   only: "design option 2 as Fides 1.0's protocol change". This record holds the
   design's choices and the questions that gate building it. It changes no
   released behaviour.
@@ -80,5 +92,5 @@ bearer credential for the exchange until the provider rotates the token under it
   template and deployment script, the credentials-aware CORS and fetch change in
   the client, and tests at every level in protocol section 7.8, including a real
   browser and live GitHub.
-- On acceptance, this record becomes `accepted` and the protocol section's
+- On acceptance, this record becomes `accepted` (the decision schema has no "proposed" status, so it is `draft` until then) and the protocol section's
   heading drops "design only".

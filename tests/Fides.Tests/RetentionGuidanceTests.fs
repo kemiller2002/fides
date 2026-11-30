@@ -63,4 +63,4 @@ let ``the sealed refresh cookie design names the cookie, sealing, same-site, CSR
           "7.8 Verification needed" ] do
         Assert.Contains(required, text)
 
-    Assert.Contains("status: proposed", RepositoryFiles.read "research/decisions/DF-FIDES-2026-0019--sealed-refresh-cookie-design.md")
+    Assert.Contains("status: draft", RepositoryFiles.read "research/decisions/DF-FIDES-2026-0019--sealed-refresh-cookie-design.md")

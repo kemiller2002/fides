@@ -73,6 +73,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Tenant proofs under the binding key (WI-0062)"
+    EXE-20261130T200606576Z-3717a985:
+      operations: [modified]
+      at: 2026-11-30T20:10:11.308Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Retention guidance and sealed refresh cookie design (WI-0040)"
 ---
 
 # Fides exchange and client protocol

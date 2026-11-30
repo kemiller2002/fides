@@ -84,6 +84,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "fides 0.2.0 resolves from echelon-current 1.7.0 (WI-0021)"
+    EXE-20261130T200606576Z-3717a985:
+      operations: [modified]
+      at: 2026-11-30T20:10:11.695Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Retention guidance and sealed refresh cookie design (WI-0040)"
 ---
 
 # Using the Fides client
