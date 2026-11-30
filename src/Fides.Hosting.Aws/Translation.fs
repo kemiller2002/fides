@@ -52,6 +52,18 @@ module Translation =
           Headers = headers
           Body = body request }
 
+    /// The API Gateway request id, the same value the access log records as
+    /// `$context.requestId`. The caller's own headers are never consulted
+    /// (FID-OPS-004).
+    let platformRequestId (request: APIGatewayHttpApiV2ProxyRequest) =
+        match request.RequestContext with
+        | null -> None
+        | context ->
+            match context.RequestId with
+            | null
+            | "" -> None
+            | id -> Some id
+
     let toLambdaResponse (response: Service.HostResponse) =
         let headers = Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 

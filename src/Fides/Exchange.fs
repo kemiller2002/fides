@@ -24,6 +24,20 @@ module Exchange =
         | Revoked
         | GrantRevoked
 
+    /// An outcome with the person it concerned, when the exchange had
+    /// established who that was before it answered: the audit record names
+    /// the principal of a refusal that came after identification too
+    /// (FID-OPS-007). `None` before identity, and for operations that carry
+    /// only tokens.
+    type Audited =
+        { Result: Result<Outcome, Refusal>
+          Principal: Principal option }
+
+    let private anonymous (result: Result<Outcome, Refusal>) = { Result = result; Principal = None }
+
+    let private withPrincipal (principal: Principal option) (answer: Effect<Result<Outcome, Refusal>>) =
+        Effect.map (fun result -> { Result = result; Principal = principal }) answer
+
     /// Which call a provider refusal came from; the same provider answer means
     /// different things at different steps.
     type private Step =
@@ -75,10 +89,10 @@ module Exchange =
 
     open Effect
 
-    let private withCredentials (client: ProviderClient) (next: ClientCredentials -> Effect<Result<'a, Refusal>>) =
+    let private withCredentials (client: ProviderClient) (next: ClientCredentials -> Effect<Audited>) =
         effect {
             match! readSecret client.ClientSecret with
-            | Error() -> return Error ConfigurationUnavailable
+            | Error() -> return anonymous (Error ConfigurationUnavailable)
             | Ok secret -> return! next { ClientId = client.ClientId; ClientSecret = secret }
         }
 
@@ -174,16 +188,19 @@ module Exchange =
     let private signIn (application: Application) provider credentials (request: TokenRequest) verifier =
         effect {
             match! Provider.exchangeCode provider credentials (Secret.create request.Code) verifier request.RedirectUri with
-            | Error refusal -> return Error(refusalFor CodeStep refusal)
+            | Error refusal -> return anonymous (Error(refusalFor CodeStep refusal))
             | Ok grant ->
                 match! Provider.identify provider grant.AccessToken with
-                | Error refusal -> return! discard provider credentials grant.AccessToken (refusalFor IdentityStep refusal)
+                | Error refusal ->
+                    return! withPrincipal None (discard provider credentials grant.AccessToken (refusalFor IdentityStep refusal))
                 | Ok identity ->
                     let bound = GrantBinding.bind credentials application.Id grant
+                    let principal = Identity.principal identity
 
                     return!
-                        admitted application provider credentials grant (Identity.principal identity) Default (fun view ->
-                            SignedIn(bound, identity, view))
+                        withPrincipal
+                            principal
+                            (admitted application provider credentials grant principal Default (fun view -> SignedIn(bound, identity, view)))
         }
 
     /// Refreshes a grant only through the application that issued it
@@ -192,20 +209,22 @@ module Exchange =
     /// refused as `refresh_rejected` before the provider is called.
     let private renew (configuration: Configuration) (application: Application) provider credentials (request: RefreshRequest) =
         match GrantBinding.refreshable configuration.UnboundGrants credentials application.Id request.RefreshToken with
-        | None -> Done(Error Refusal.RefreshRejected)
+        | None -> Done(anonymous (Error Refusal.RefreshRejected))
         | Some refreshToken ->
             effect {
                 match! Provider.refresh provider credentials refreshToken with
-                | Error refusal -> return Error(refusalFor RefreshStep refusal)
+                | Error refusal -> return anonymous (Error(refusalFor RefreshStep refusal))
                 | Ok grant ->
                     let bound = GrantBinding.bind credentials application.Id grant
 
                     match! principalFor application provider grant.AccessToken with
-                    | Error refusal -> return! discard provider credentials grant.AccessToken (refusalFor IdentityStep refusal)
+                    | Error refusal ->
+                        return! withPrincipal None (discard provider credentials grant.AccessToken (refusalFor IdentityStep refusal))
                     | Ok principal ->
                         return!
-                            admitted application provider credentials grant principal (Keep request.Tenant) (fun view ->
-                                Refreshed(bound, view))
+                            withPrincipal
+                                principal
+                                (admitted application provider credentials grant principal (Keep request.Tenant) (fun view -> Refreshed(bound, view)))
             }
 
     /// Revokes an access token only for the application it was issued
@@ -214,8 +233,9 @@ module Exchange =
         if GrantBinding.revocable configuration.UnboundGrants credentials application.Id request.AccessToken request.RefreshToken then
             Provider.revoke provider credentials (Secret.create request.AccessToken)
             |> map (Result.map (fun () -> Revoked) >> Result.mapError (refusalFor RevocationStep))
+            |> withPrincipal None
         else
-            Done(Error GrantNotBound)
+            Done(anonymous (Error GrantNotBound))
 
     /// Revokes the person's whole grant at the provider (FID-SES-010,
     /// DF-FIDES-2026-0012). It ends every token the person holds for the
@@ -229,9 +249,10 @@ module Exchange =
             if provider.Capabilities.Contains GrantRevocation then
                 Provider.revokeGrant provider credentials (Secret.create request.AccessToken)
                 |> map (Result.map (fun () -> GrantRevoked) >> Result.mapError (refusalFor GrantStep))
+                |> withPrincipal None
             else
-                Done(Error ConfigurationUnavailable)
-        | _ -> Done(Error GrantNotBound)
+                Done(anonymous (Error ConfigurationUnavailable))
+        | _ -> Done(anonymous (Error GrantNotBound))
 
     /// Switches the organization the person acts in. The person's memberships
     /// are derived afresh from the provider with the access token, which must
@@ -240,26 +261,29 @@ module Exchange =
     /// repository being contacted (FID-ORG-003, FID-ORG-007).
     let private switch (configuration: Configuration) (application: Application) provider credentials (request: SwitchRequest) =
         match OrganizationKey.parse request.Organization with
-        | _ when application.Tenants.IsEmpty -> Done(Error OrganizationAccessDenied)
+        | _ when application.Tenants.IsEmpty -> Done(anonymous (Error OrganizationAccessDenied))
         | _ when not (GrantBinding.revocable configuration.UnboundGrants credentials application.Id request.AccessToken request.RefreshToken) ->
-            Done(Error GrantNotBound)
-        | None -> Done(Error MalformedRequest)
-        | Some organization when not (OrganizationKey.isOf application.Provider organization) -> Done(Error MalformedRequest)
+            Done(anonymous (Error GrantNotBound))
+        | None -> Done(anonymous (Error MalformedRequest))
+        | Some organization when not (OrganizationKey.isOf application.Provider organization) -> Done(anonymous (Error MalformedRequest))
         | Some organization ->
             let token = Secret.create request.AccessToken
 
             effect {
                 match! Provider.identify provider token with
-                | Error refusal -> return Error(refusalFor IdentityStep refusal)
+                | Error refusal -> return anonymous (Error(refusalFor IdentityStep refusal))
                 | Ok identity ->
-                    match! tenancy application provider credentials token (Identity.principal identity) (Switch organization) with
-                    | Ok(Some view) -> return Ok(Switched view)
-                    | Ok None -> return Error OrganizationAccessDenied
-                    | Error refusal -> return Error refusal
+                    let principal = Identity.principal identity
+
+                    match! tenancy application provider credentials token principal (Switch organization) with
+                    | Ok(Some view) -> return { Result = Ok(Switched view); Principal = principal }
+                    | Ok None -> return { Result = Error OrganizationAccessDenied; Principal = principal }
+                    | Error refusal -> return { Result = Error refusal; Principal = principal }
             }
 
-    /// Runs one operation. `origin` is the request's `Origin` header.
-    let run (configuration: Configuration) (origin: string option) (operation: Operation) : Effect<Result<Outcome, Refusal>> =
+    /// Runs one operation and says whom it concerned. `origin` is the
+    /// request's `Origin` header.
+    let runAudited (configuration: Configuration) (origin: string option) (operation: Operation) : Effect<Audited> =
         match operation with
         | ExchangeCode request ->
             let prepared =
@@ -270,26 +294,30 @@ module Exchange =
                     |> Result.map (fun verifier -> application, provider, client, verifier))
 
             match prepared with
-            | Error refusal -> Done(Error refusal)
+            | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client, verifier) ->
                 withCredentials client (fun credentials -> signIn application provider credentials request verifier)
         | RefreshTokens request ->
             match validated configuration origin request.Application with
-            | Error refusal -> Done(Error refusal)
+            | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
                 withCredentials client (fun credentials -> renew configuration application provider credentials request)
         | RevokeToken request ->
             match validated configuration origin request.Application with
-            | Error refusal -> Done(Error refusal)
+            | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
                 withCredentials client (fun credentials -> revokeBound configuration application provider credentials request)
         | SwitchOrganization request ->
             match validated configuration origin request.Application with
-            | Error refusal -> Done(Error refusal)
+            | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
                 withCredentials client (fun credentials -> switch configuration application provider credentials request)
         | RevokeGrant request ->
             match validated configuration origin request.Application with
-            | Error refusal -> Done(Error refusal)
+            | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
                 withCredentials client (fun credentials -> revokeWholeGrant application provider credentials request)
+
+    /// Runs one operation. `origin` is the request's `Origin` header.
+    let run (configuration: Configuration) (origin: string option) (operation: Operation) : Effect<Result<Outcome, Refusal>> =
+        runAudited configuration origin operation |> Effect.map _.Result
