@@ -20,6 +20,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Fides requirements expansion and security architecture review (WI-0022)"
+    EXE-20261130T213639261Z-b53bfbe9:
+      operations: [modified]
+      at: 2026-11-30T21:46:56.426Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Index the enforcement-point inventory (WI-0032)"
 ---
 
 # Fides requirements index

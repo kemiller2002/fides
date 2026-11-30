@@ -1896,7 +1896,27 @@
       "updatedAt": "2026-11-30T21:36:38Z",
       "telemetryExecutionIds": [
         "EXE-20261130T213639261Z-b53bfbe9"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "38ca01345f0bc2ff5e481ab7",
+        "recordedAt": "2026-11-30T21:46:48Z",
+        "executionId": "EXE-20261130T213639261Z-b53bfbe9",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0032-authorization-ownership",
+        "commit": "9126e4ca1d6b2cc587f8e6baa39d76bab7e407af",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0032-authorization-ownership",
+        "remoteCommit": "9126e4ca1d6b2cc587f8e6baa39d76bab7e407af",
+        "summary": "Inventory, ownership review, permission and principal tests, requirement records done",
+        "nextAction": "complete WI-0032 and open the draft PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      }
     }
   ]
 }
