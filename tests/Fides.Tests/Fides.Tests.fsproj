@@ -62,6 +62,7 @@
     <Compile Include="RetentionGuidanceTests.fs" />
     <Compile Include="ServiceIdentityTests.fs" />
     <Compile Include="RunbookTests.fs" />
+    <Compile Include="RequirementVerificationTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="EchelonFoundry.Arca.GitHub" Version="0.7.1" />

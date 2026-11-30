@@ -1,0 +1,234 @@
+{
+  "schema": "praxis.requirement-catalog/1",
+  "catalogId": "fides-ui",
+  "idPattern": "^FID-[A-Z]+-\\d{3}$",
+  "status": "proposed",
+  "description": "The Fides user-interface requirements that a browser verifier can observe, decomposed from FID-UX-001..015 in docs/requirements/FIDES-REQUIREMENTS.md and the screen inventory in docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md (FID-TEST-014, WI-0034). Fides has no UI yet (WI-0031), so every obligation is unmet today. Requirements outside this file are verified by other means: see docs/requirements/VERIFICATION-PLAN.md section 4.",
+  "screens": [
+    {
+      "id": "landing",
+      "route": null
+    },
+    {
+      "id": "sign-in",
+      "route": null
+    },
+    {
+      "id": "redirecting",
+      "route": null
+    },
+    {
+      "id": "callback",
+      "route": null
+    },
+    {
+      "id": "sign-in-failed",
+      "route": null
+    },
+    {
+      "id": "not-permitted",
+      "route": null
+    },
+    {
+      "id": "expiry-warning",
+      "route": null
+    }
+  ],
+  "facts": [],
+  "requirements": [
+    {
+      "id": "FID-UX-004",
+      "type": "ui-control",
+      "screen": "landing",
+      "name": "Landing page purpose, shared-data statement and privacy and support links",
+      "component": "region",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "verification": [
+        "mapped",
+        "exists",
+        "visible",
+        "accessible"
+      ],
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-004"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S1"
+        }
+      ],
+      "notes": "Region wrapping the statement of what Fides is, what signing in shares, and the privacy and support links. The logo (also FID-UX-004) is not separately identified yet."
+    },
+    {
+      "id": "FID-UX-005",
+      "type": "action",
+      "screen": "sign-in",
+      "name": "Sign in with GitHub",
+      "component": "button",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "verification": [
+        "mapped",
+        "exists",
+        "visible",
+        "accessible",
+        "activate"
+      ],
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-005"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S2"
+        }
+      ],
+      "notes": "The control that starts sign-in by top-level navigation. The dedicated callback screen and its refuse-before-render rule need a behavioural probe not modelled here."
+    },
+    {
+      "id": "FID-UX-006",
+      "type": "accessibility",
+      "screen": "redirecting",
+      "name": "Redirecting loading indicator",
+      "component": "display",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "verification": [
+        "mapped",
+        "exists",
+        "visible",
+        "accessible"
+      ],
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-006"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S3"
+        }
+      ],
+      "notes": "The branded Forma indicator shown between the click and GitHub, with an accessible name. The callback and sign-out waits (S4, S11) repeat it."
+    },
+    {
+      "id": "FID-UX-007",
+      "type": "action",
+      "screen": "sign-in-failed",
+      "name": "Start sign-in again",
+      "component": "button",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "verification": [
+        "mapped",
+        "exists",
+        "visible",
+        "accessible",
+        "activate"
+      ],
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-007"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S5"
+        }
+      ],
+      "notes": "The recovery action on the sign-in-could-not-be-completed screen. Plain-language wording and the reference id are not observable by the generic checks."
+    },
+    {
+      "id": "FID-UX-009",
+      "type": "accessibility",
+      "screen": "callback",
+      "name": "Callback status live region",
+      "component": "display",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "verification": [
+        "mapped",
+        "exists"
+      ],
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-009"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S4"
+        }
+      ],
+      "notes": "The live region that announces state changes. It may be visually hidden, so no visibility check is obliged. Focus moving to the heading needs a probe not modelled here."
+    },
+    {
+      "id": "FID-UX-010",
+      "type": "ui-control",
+      "screen": "not-permitted",
+      "name": "Authorization-denial message",
+      "component": "region",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "verification": [
+        "mapped",
+        "exists",
+        "visible",
+        "accessible"
+      ],
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-010"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S7"
+        }
+      ],
+      "notes": "The message that says the person is signed in but not permitted, distinct from authentication failure and provider outage.",
+      "dependsOn": [
+        "FID-UX-007"
+      ]
+    },
+    {
+      "id": "FID-UX-015",
+      "type": "action",
+      "screen": "expiry-warning",
+      "name": "Sign in again before the session ends",
+      "component": "button",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "verification": [
+        "mapped",
+        "exists",
+        "visible",
+        "accessible",
+        "activate"
+      ],
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-015"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S13"
+        }
+      ],
+      "notes": "The non-modal warning's re-authenticate control. Returning to the current route needs a lifecycle probe not modelled here."
+    }
+  ],
+  "retired": []
+}

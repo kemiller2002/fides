@@ -34,6 +34,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Record the owner's acceptance of DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023)"
+    EXE-20261130T212719493Z-e379989e:
+      operations: [modified]
+      at: 2026-11-30T21:31:22.900Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Dokimos requirement verification and Praxis requirement catalogue (WI-0034)"
 ---
 
 # Fides readiness and gap report (WI-0022, 2026-11-09)
@@ -134,10 +144,12 @@ snapshot; the generated matrix is current.
   and no Fides consumer uses PostgreSQL. FID-DATA-005 is therefore
   deferred.
 - **Dokimos.** The mission asked to use Dokimos to validate requirement
-  coverage. Fides pins Dokimos 0.2.0, which cannot read requirement IDs.
-  Coverage is enforced by xUnit gates whose results Dokimos ratchets.
-  Dokimos 0.11.1's requirement verification needs an upgrade
-  (FID-TEST-014).
+  coverage. The pin was Dokimos 0.2.0, which cannot read requirement IDs;
+  it is now 0.11.1 (WI-0048), the latest release. Coverage is enforced by
+  xUnit gates whose results Dokimos ratchets, and the UI requirements are
+  compiled into a verification manifest that `dokimos verification
+  requirements` checks in CI (WI-0034). It reports 0% verified until the
+  Fides UI exists (FID-TEST-014, WI-0031).
 - **Forma.** Forma 0.14.0's default palette is still Echelon's, so Fides
   must always supply a brand manifest (FID-UX-003).
 - **Aegis.** Aegis has no browser sink, so client faults cannot reach Aegis
