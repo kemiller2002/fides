@@ -40,6 +40,7 @@
     <Compile Include="ClientCorrectnessTests.fs" />
     <Compile Include="ClientPersistedMarkTests.fs" />
     <Compile Include="SessionLifecycleTests.fs" />
+    <Compile Include="SignOutEverywhereTests.fs" />
     <Compile Include="IdentityModelTests.fs" />
     <Compile Include="ClientEndToEndTests.fs" />
     <Compile Include="TenantClientTests.fs" />

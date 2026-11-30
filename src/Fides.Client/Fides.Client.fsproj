@@ -23,6 +23,7 @@
     <Compile Include="SignIn.fs" />
     <Compile Include="Tokens.fs" />
     <Compile Include="Organizations.fs" />
+    <Compile Include="SignOut.fs" />
     <Compile Include="SingleFlight.fs" />
     <Compile Include="FidesClient.fs" />
   </ItemGroup>

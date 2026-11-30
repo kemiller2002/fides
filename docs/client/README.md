@@ -255,11 +255,24 @@ adopts a newer session a sibling stored (FID-SES-006). `MemoryOnly` and
 refreshes. A Web Locks port through Limen would replace the lease, and a
 real-browser run of two tabs is open work (WI-0054).
 
-**Sign out everywhere (FID-SES-010) is not available.** `SignOut` ends the
-session in every tab of this application and revokes its token. Revoking the
-person's whole grant, which signs them out of every application sharing the
-GitHub App, needs the exchange's client secret and so a new exchange endpoint
-in a later protocol version (WI-0053).
+**Sign out everywhere (FID-SES-010, protocol 2.3).** `SignOut` ends the
+session in every tab of this application and revokes its one token.
+`SignOutEverywhere()` instead asks the exchange (`POST /v1/revoke-grant`) to
+revoke the person's whole grant for the GitHub App at GitHub, so every token
+they hold for it stops working, **in every application that shares the App**
+(today all of Echelon). Show that before offering it, for example: "This signs
+you out of every Echelon application on every device."
+
+It first obtains a live access token (refreshing if needed), clears the session
+from every store and tells the other tabs (`signed_out`) exactly as `SignOut`
+does, then calls the exchange. The result is `RevokedAtProvider` when GitHub
+confirmed. `RevocationFailed code` means the revocation was **not confirmed**
+(an outage, a refusal, no usable token): this device is signed out, but the
+grant may still be live elsewhere, so tell the person and offer to retry from a
+fresh sign-in. `NothingToRevoke` means there was no session. Other applications
+learn at their next refresh or API call; there is no push. It needs the
+deployed exchange to be 2.3.0 (an older one answers `not_found`, reported as
+`RevocationFailed "not_found"`).
 
 ## Organizations and switching (FID-ORG-001..003, FID-ORG-007, FID-DATA-003)
 

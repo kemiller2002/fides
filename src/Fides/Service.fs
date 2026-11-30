@@ -84,13 +84,15 @@ module Service =
     let private refuse configuration request refusal =
         respond configuration request (status refusal) (encodeRefusal refusal)
 
-    /// The operation a path names: `token`, `refresh`, `revoke` or `unknown`.
+    /// The operation a path names: `token`, `refresh`, `revoke`, `organization`,
+    /// `revoke_grant` or `unknown`.
     let operationName (path: string) =
         match path with
         | p when p = TokenPath -> "token"
         | p when p = RefreshPath -> "refresh"
         | p when p = RevokePath -> "revoke"
         | p when p = SwitchPath -> "organization"
+        | p when p = RevokeGrantPath -> "revoke_grant"
         | _ -> "unknown"
 
     let private audit configuration (request: HostRequest) outcome =
@@ -114,10 +116,11 @@ module Service =
             | p when p = RefreshPath -> decodeRefreshRequest request.Body |> Option.map Exchange.RefreshTokens
             | p when p = RevokePath -> decodeRevokeRequest request.Body |> Option.map Exchange.RevokeToken
             | p when p = SwitchPath -> decodeSwitchRequest request.Body |> Option.map Exchange.SwitchOrganization
+            | p when p = RevokeGrantPath -> decodeRevokeRequest request.Body |> Option.map Exchange.RevokeGrant
             | _ -> None
 
     let private knownPath (path: string) =
-        path = TokenPath || path = RefreshPath || path = RevokePath || path = SwitchPath
+        path = TokenPath || path = RefreshPath || path = RevokePath || path = SwitchPath || path = RevokeGrantPath
 
     let private preflight configuration (request: HostRequest) =
         match header "Origin" request with
@@ -159,6 +162,7 @@ module Service =
                         | Ok(Exchange.Refreshed(grant, tenancy)) -> respond configuration request 200 (encodeGrantAtWith now grant None tenancy), "refreshed"
                         | Ok(Exchange.Switched view) -> respond configuration request 200 (encodeSwitched view), "switched"
                         | Ok Exchange.Revoked -> respond configuration request 204 "", "revoked"
+                        | Ok Exchange.GrantRevoked -> respond configuration request 204 "", "grant_revoked"
                         | Error refusal -> refuse configuration request refusal, code refusal
 
                     response, audit configuration request outcome)

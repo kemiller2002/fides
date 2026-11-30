@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Include="GitHubSimulator.fs" />
     <Compile Include="Scenarios.fs" />
+    <Compile Include="ClientScenarios.fs" />
     <Compile Include="SimulatedHost.fs" />
     <Compile Include="ExchangeFixture.fs" />
     <Compile Include="TenantWorld.fs" />

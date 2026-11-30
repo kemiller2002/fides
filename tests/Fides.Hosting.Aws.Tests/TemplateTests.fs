@@ -108,7 +108,7 @@ let ``the HTTP API routes exactly the protocol's paths and leaves CORS to the fu
         |> Set.ofList
 
     let expected =
-        Set.ofList [ for p in [ Protocol.TokenPath; Protocol.RefreshPath; Protocol.RevokePath; Protocol.SwitchPath ] do
+        Set.ofList [ for p in [ Protocol.TokenPath; Protocol.RefreshPath; Protocol.RevokePath; Protocol.SwitchPath; Protocol.RevokeGrantPath ] do
                          for m in [ "POST"; "OPTIONS" ] -> $"{m} {p}" ]
 
     Assert.Equal<Set<string>>(expected, routes)

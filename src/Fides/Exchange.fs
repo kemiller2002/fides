@@ -13,6 +13,8 @@ module Exchange =
         | RefreshTokens of RefreshRequest
         | RevokeToken of RevokeRequest
         | SwitchOrganization of SwitchRequest
+        /// Protocol 2.3: revoke the person's whole grant (FID-SES-010).
+        | RevokeGrant of RevokeRequest
 
     /// `TenantView option` is `None` for an application with no tenants.
     type Outcome =
@@ -20,6 +22,7 @@ module Exchange =
         | Refreshed of TokenGrant * TenantView option
         | Switched of TenantView
         | Revoked
+        | GrantRevoked
 
     /// Which call a provider refusal came from; the same provider answer means
     /// different things at different steps.
@@ -30,6 +33,7 @@ module Exchange =
         | RepositoryStep
         | MembershipStep
         | RevocationStep
+        | GrantStep
 
     let private refusalFor (step: Step) (refusal: ProviderRefusal) =
         match step, refusal with
@@ -37,7 +41,7 @@ module Exchange =
         | _, ClientCredentialsRejected -> ConfigurationUnavailable
         | CodeStep, ProviderRefusal.CodeRejected -> Refusal.CodeRejected
         | RefreshStep, ProviderRefusal.RefreshRejected -> Refusal.RefreshRejected
-        | (IdentityStep | RepositoryStep | MembershipStep), TokenRejected -> IdentityRevoked
+        | (IdentityStep | RepositoryStep | MembershipStep | GrantStep), TokenRejected -> IdentityRevoked
         | _ -> ProviderContractViolation
 
     /// The registered application, if the request names one.
@@ -213,6 +217,22 @@ module Exchange =
         else
             Done(Error GrantNotBound)
 
+    /// Revokes the person's whole grant at the provider (FID-SES-010,
+    /// DF-FIDES-2026-0012). It ends every token the person holds for the
+    /// provider client, in every application sharing it, so it is allowed only
+    /// with a bound access token and refresh token pair this application
+    /// issued: anything else is refused as `grant_not_bound` before the
+    /// provider is called. Stateless: nothing is recorded here.
+    let private revokeWholeGrant (application: Application) provider credentials (request: RevokeRequest) =
+        match request.RefreshToken with
+        | Some refreshToken when GrantBinding.owns credentials application.Id request.AccessToken refreshToken ->
+            if provider.Capabilities.Contains GrantRevocation then
+                Provider.revokeGrant provider credentials (Secret.create request.AccessToken)
+                |> map (Result.map (fun () -> GrantRevoked) >> Result.mapError (refusalFor GrantStep))
+            else
+                Done(Error ConfigurationUnavailable)
+        | _ -> Done(Error GrantNotBound)
+
     /// Switches the organization the person acts in. The person's memberships
     /// are derived afresh from the provider with the access token, which must
     /// belong to this application's grant; an organization the person is not a
@@ -268,3 +288,8 @@ module Exchange =
             | Error refusal -> Done(Error refusal)
             | Ok(application, provider, client) ->
                 withCredentials client (fun credentials -> switch configuration application provider credentials request)
+        | RevokeGrant request ->
+            match validated configuration origin request.Application with
+            | Error refusal -> Done(Error refusal)
+            | Ok(application, provider, client) ->
+                withCredentials client (fun credentials -> revokeWholeGrant application provider credentials request)

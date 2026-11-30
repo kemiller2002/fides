@@ -76,3 +76,15 @@ module GrantBinding =
         | Some(Bound(_, accessTag, _)), _ -> matches (tag credentials application "access" accessToken) accessTag
         | (None | Some(Unbound _)), Accept -> true
         | _ -> false
+
+    /// Whether the access token and the bound refresh token presented with it
+    /// were both issued through `application`. Stricter than `revocable`: the
+    /// whole-grant revocation (FID-SES-010) reaches every application sharing
+    /// the provider client, so it never accepts an unbound (1.x) token or a
+    /// missing refresh token, whatever the operator's `UnboundGrants` policy.
+    let owns (credentials: ClientCredentials) (application: Fides.ApplicationId) (accessToken: string) (refreshToken: string) =
+        match read refreshToken with
+        | Bound(refreshTag, accessTag, raw) ->
+            matches (tag credentials application "access" accessToken) accessTag
+            && matches (tag credentials application "refresh" raw) refreshTag
+        | Unbound _ | Malformed -> false

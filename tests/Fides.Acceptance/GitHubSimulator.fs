@@ -17,7 +17,13 @@
 ///   `organization.login`); a pending invitation is `state: "pending"` and is
 ///   not listed under `state=active`.
 /// - `DELETE https://api.github.com/applications/{client_id}/token` (Basic
-///   client_id:client_secret, body `{"access_token": ...}`) revokes the grant.
+///   client_id:client_secret, body `{"access_token": ...}`) revokes the token
+///   and the refresh chain it came from.
+/// - `DELETE https://api.github.com/applications/{client_id}/grant` (same
+///   credentials and body) revokes the person's whole authorization of the
+///   App: every access token and refresh token the person holds for it, from
+///   every sign-in, whichever application holds them. Another person's tokens
+///   are untouched. A token that is revoked, expired or unknown answers 404.
 ///
 /// The simulator is a state transition: `handle world request` returns the new
 /// world and the outcome. Every token it issues is visibly synthetic.
@@ -300,6 +306,20 @@ let private revokeGrant (grant: int) (world: World) =
         AccessTokens = world.AccessTokens |> Map.map (fun _ r -> if r.Grant = grant then { r with Revoked = true } else r)
         RefreshTokens = world.RefreshTokens |> Map.map (fun _ r -> if r.Grant = grant then { r with Retired = true } else r) }
 
+/// The person's whole authorization of the App ends: every token of theirs.
+let private revokeAuthorization (user: int64) (world: World) =
+    { world with
+        AccessTokens = world.AccessTokens |> Map.map (fun _ r -> if r.User = user then { r with Revoked = true } else r)
+        RefreshTokens = world.RefreshTokens |> Map.map (fun _ r -> if r.User = user then { r with Retired = true } else r) }
+
+/// The `access_token` of a revocation request's JSON body.
+let private bodyToken (request: SimRequest) =
+    try
+        use document = JsonDocument.Parse request.Body
+        document.RootElement.GetProperty("access_token").GetString() |> Option.ofObj
+    with _ ->
+        None
+
 let private basicCredentials (world: World) =
     "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes(world.ClientId + ":" + world.ClientSecret))
 
@@ -353,15 +373,15 @@ let private route (world: World) (request: SimRequest) =
         if header "Authorization" request <> Some(basicCredentials world) then
             world, Responded(401, json [ "message", S "Requires authentication" ])
         else
-            let token =
-                try
-                    use document = JsonDocument.Parse request.Body
-                    document.RootElement.GetProperty("access_token").GetString() |> Option.ofObj
-                with _ ->
-                    None
-
-            match token |> Option.bind world.AccessTokens.TryFind with
+            match bodyToken request |> Option.bind world.AccessTokens.TryFind with
             | Some record when not record.Revoked -> revokeGrant record.Grant world, Responded(204, "")
+            | _ -> world, Responded(404, json [ "message", S "Not Found" ])
+    | "DELETE", "api.github.com", path when path = $"/applications/{world.ClientId}/grant" ->
+        if header "Authorization" request <> Some(basicCredentials world) then
+            world, Responded(401, json [ "message", S "Requires authentication" ])
+        else
+            match bodyToken request |> Option.bind world.AccessTokens.TryFind with
+            | Some record when not record.Revoked && world.Now < record.ExpiresAt -> revokeAuthorization record.User world, Responded(204, "")
             | _ -> world, Responded(404, json [ "message", S "Not Found" ])
     | _ -> world, Responded(404, json [ "message", S "Not Found" ])
 

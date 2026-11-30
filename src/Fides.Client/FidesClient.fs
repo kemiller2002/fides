@@ -22,6 +22,11 @@ type FidesClient =
       ReportUnauthorized: unit -> Async<unit>
       /// Clears every store, tells other tabs, and revokes at the provider.
       SignOut: unit -> Async<SignOutResult>
+      /// Revokes the person's whole grant for the GitHub App (FID-SES-010,
+      /// protocol 2.3), then clears stores and tells tabs as `SignOut` does.
+      /// It signs the person out of every application sharing the App, so say
+      /// so first. `RevocationFailed` means the revocation was not confirmed.
+      SignOutEverywhere: unit -> Async<SignOutResult>
       /// Handles a message another tab broadcast.
       Receive: string -> Async<unit>
       /// The person's organizations and the one they act in, as the exchange
@@ -405,19 +410,25 @@ module FidesClient =
                 match had with
                 | None -> return NothingToRevoke
                 | Some previous ->
-                    let request =
-                        Protocol.encodeRevokeRequest
-                            { Application = configuration.Application
-                              AccessToken = Secret.reveal previous.Grant.AccessToken
-                              // The bound refresh token proves the access token
-                              // is this application's (FID-AUZ-009).
-                              RefreshToken = Some(Secret.reveal previous.Grant.RefreshToken) }
-                    let! outcome = ports.PostToExchange Protocol.RevokePath request
+                    let! outcome = ports.PostToExchange Protocol.RevokePath (SignOutFlow.request configuration previous.Grant previous.Grant.AccessToken)
+                    return SignOutFlow.answered outcome
+            }
 
-                    match outcome with
-                    | Responded { Status = 204 } -> return RevokedAtProvider
-                    | Responded response -> return RevocationFailed(Protocol.decodeRefusal response.Body |> Option.map Protocol.code |> Option.defaultValue "unknown")
-                    | Failed _ -> return RevocationFailed(Protocol.code Protocol.ProviderUnavailable)
+        // Whole-grant revocation (FID-SES-010): needs a live access token, so
+        // one is obtained first; local state is cleared whatever happens.
+        let signOutEverywhere () =
+            async {
+                let! live = if session.IsSome then token () else async { return Error TokenUnavailable.NoToken }
+                let had = session
+                do! forget SignedOut
+                broadcast "signed_out"
+
+                match had, live with
+                | None, _ -> return NothingToRevoke
+                | Some _, Error reason -> return RevocationFailed(TokenUnavailable.code reason)
+                | Some previous, Ok access ->
+                    let! outcome = ports.PostToExchange Protocol.RevokeGrantPath (SignOutFlow.request configuration previous.Grant access)
+                    return SignOutFlow.answered outcome
             }
 
         let switchOrganization (organization: OrganizationKey) =
@@ -477,6 +488,7 @@ module FidesClient =
           TokenProvider = token
           ReportUnauthorized = reportUnauthorized
           SignOut = signOut
+          SignOutEverywhere = signOutEverywhere
           Receive = receive
           Tenancy = fun () -> session |> Option.bind _.Tenancy
           SwitchOrganization = switchOrganization

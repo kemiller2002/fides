@@ -412,6 +412,30 @@
           "Fn::Sub": "integrations/${Integration}"
         }
       }
+    },
+    "RevokeGrantPostRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "POST /v1/revoke-grant",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "RevokeGrantOptionsRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "OPTIONS /v1/revoke-grant",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
     }
   },
   "Outputs": {

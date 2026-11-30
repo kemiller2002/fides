@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-11-30T09:02:56.000Z",
+  "updatedAt": "2026-11-30T09:23:48Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -1507,6 +1507,52 @@
       },
       "completedAt": "2026-11-30T09:02:56.000Z",
       "conclusion": "24 parallel runs, 0 failures"
+    },
+    {
+      "id": "WI-0053",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides/Exchange.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/SignOutEverywhereTests.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Acceptance/Scenarios.fs"
+        }
+      ],
+      "updatedAt": "2026-11-30T09:23:48Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T091559555Z-1445f46d"
+      ],
+      "latestCheckpoint": {
+        "id": "390c57ff073670f4a9de4c49",
+        "recordedAt": "2026-11-30T09:23:32Z",
+        "executionId": "EXE-20261130T091559555Z-1445f46d",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0053-sign-out-everywhere",
+        "commit": "ff7f5ae734e9cea420f46d2ff64fbea00f941b0d",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0053-sign-out-everywhere",
+        "remoteCommit": "ff7f5ae734e9cea420f46d2ff64fbea00f941b0d",
+        "summary": "Implemented and pushed; 392 + 98 tests pass locally, wasm OK; docs and matrix updated",
+        "nextAction": "complete WI-0053 with evidence, push, open draft PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T09:23:48Z",
+      "conclusion": "Protocol 2.3.0 POST /v1/revoke-grant and FidesClient.SignOutEverywhere; FID-SES-010 implemented-unverified (live test WI-0057)"
     }
   ]
 }

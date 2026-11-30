@@ -7,6 +7,7 @@ open Xunit
 open Fides
 open Fides.Client
 open Fides.Acceptance.Scenarios
+open Fides.Acceptance.ClientScenarios
 open Fides.Tests.FakeBrowser
 
 let callbackIds: seq<objnull array> = callbackScenarios |> Seq.map (fun s -> [| box s.Id |])

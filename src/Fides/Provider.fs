@@ -22,6 +22,9 @@ type ProviderCapability =
     /// (FID-ORG-002). Membership is the provider's fact, read with the
     /// person's own token and never asserted by a client.
     | OrganizationMemberships
+    /// The provider can revoke the person's whole grant for the client, which
+    /// ends every token the person holds for it (FID-SES-010).
+    | GrantRevocation
 
 /// The one key applications use for a person: provider-qualified, as
 /// `<provider>:<subject>` (FID-IDN-003). Two providers never collide, a login
@@ -190,6 +193,12 @@ type IdentityProvider =
       ReadIdentity: HttpOutcome -> Result<Identity, ProviderRefusal>
       Revocation: ClientCredentials -> AccessToken -> ProviderRequest
       ReadRevocation: HttpOutcome -> Result<unit, ProviderRefusal>
+      /// Revokes the whole grant of the access token's person for the client.
+      /// Only a provider with the `GrantRevocation` capability is asked to.
+      GrantRevocationRequest: ClientCredentials -> AccessToken -> ProviderRequest
+      /// Reads the answer. Only a confirmed revocation is `Ok`: a grant the
+      /// provider cannot find is not reported as revoked.
+      ReadGrantRevocation: HttpOutcome -> Result<unit, ProviderRefusal>
       RepositoryAccessRequest: AccessToken -> RepositoryName -> ProviderRequest
       ReadRepositoryAccess: HttpOutcome -> Result<RepositoryAccessResult, ProviderRefusal>
       /// The organizations the token's person actively belongs to. Pending
@@ -223,6 +232,10 @@ module Provider =
     /// Revoke a token at the provider.
     let revoke (provider: IdentityProvider) credentials accessToken =
         provider.Revocation credentials accessToken |> send |> map provider.ReadRevocation
+
+    /// Revoke the whole grant the token belongs to at the provider.
+    let revokeGrant (provider: IdentityProvider) credentials accessToken =
+        provider.GrantRevocationRequest credentials accessToken |> send |> map provider.ReadGrantRevocation
 
     /// Whether the token can read a repository.
     let repositoryAccess (provider: IdentityProvider) accessToken repository =

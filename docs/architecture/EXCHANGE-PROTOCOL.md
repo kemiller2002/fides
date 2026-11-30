@@ -2,7 +2,7 @@
 id: FIDES-EXCHANGE-PROTOCOL
 title: Fides exchange and client protocol
 status: accepted
-version: 2.2.0
+version: 2.3.0
 created: 2026-10-08
 updated: 2026-11-30
 owners:
@@ -91,6 +91,7 @@ typed required fields are `malformed_request`.
 | `POST /v1/refresh` | `application`, `refreshToken`, `tenantContext` (2.2, optional) | `200` with tokens |
 | `POST /v1/revoke` | `application`, `accessToken`, `refreshToken` (2.0) | `204`, no body |
 | `POST /v1/organization` (2.2) | `application`, `accessToken`, `refreshToken`, `organization` | `200` with `tenancy` |
+| `POST /v1/revoke-grant` (2.3) | `application`, `accessToken`, `refreshToken` (both required) | `204`, no body |
 | `OPTIONS` any of the above | none | `204` with CORS headers for a registered origin |
 
 A token response is:
@@ -274,6 +275,52 @@ the application through `OnOrganizationChanged` on every change of the active
 organization (a switch, a refresh that ended a membership, a sibling tab's
 switch, sign-out) so the application drops organization-scoped data and views.
 
+### 2.3 Sign out everywhere (2.3.0, WI-0053)
+
+2.3.0 is additive: a new path and no change to any existing request or
+response. A 2.2.0 client simply never calls it, and a 2.2.0 exchange answers it
+`not_found`, which a 2.3.0 client reports as an unconfirmed revocation.
+
+`POST /v1/revoke-grant` ends the person's whole grant for the GitHub App
+(FID-SES-010, DF-FIDES-2026-0004, 0012). The exchange has no list of sessions,
+so the grant at the provider is the only global handle; revoking it needs the
+OAuth client secret, which is why this is an exchange operation and not a
+client one. The body is the same as `/v1/revoke`: `application`, `accessToken`
+and the session's bound `refreshToken`. The exchange calls `DELETE
+/applications/{client_id}/grant` with the person's access token in the body and
+the client credentials as Basic authorization, and answers `204`.
+
+- **Stateless and bound.** Nothing is recorded. The exchange acts only for a
+  grant this application issued: the `refreshToken` must be a bound token
+  (`fgb1.…`) whose access tag covers exactly this `accessToken` and whose
+  refresh tag verifies for this application (FID-AUZ-009). A token pair from
+  another application (even on the same shared client), a missing,
+  malformed, tampered or swapped `refreshToken`, and a 1.x unbound token are
+  `grant_not_bound` and the provider is not called. Unlike `/v1/revoke`, this
+  holds whatever `unboundGrants` is set to, because the effect reaches
+  other applications.
+- **Disclosure.** Revoking the grant revokes every token the person holds for
+  the App, in every application that shares it (DF-FIDES-2026-0016: today, all
+  of Echelon). Those applications find out at their next refresh or API call
+  (`refresh_rejected`, a 401) and end the session as `revoked`; there is no
+  push to a tab of another application. An application MUST say this before it
+  offers the action. Another person's grant is untouched.
+- **Outcomes.** `204` only when GitHub confirmed (`204`). An outage is
+  `provider_unavailable`; rejected client credentials and a provider without
+  the `GrantRevocation` capability are `configuration_unavailable`. GitHub
+  answering `404` or `422` (for example the access token has expired) is not
+  taken as revoked, because it says nothing about the person's other tokens: it
+  is `identity_revoked`, and the client can only report the revocation as not
+  confirmed.
+- **Client** (`FidesClient.SignOutEverywhere`). It first obtains a live access
+  token (refreshing if needed), then clears the session from every store and
+  broadcasts `signed_out` as `SignOut` does, then calls the exchange. Local
+  state is cleared whatever the answer. The result is `RevokedAtProvider` on
+  `204`; `RevocationFailed code` for any refusal or outage (the revocation was
+  not confirmed, and the person may still be signed in elsewhere);
+  `NothingToRevoke` only when there was no session. When no token can be had
+  (an outage during the refresh), the result is `RevocationFailed`.
+
 ## 3. Refusals
 
 A refusal is `{"error": "<code>"}` with the status below and nothing else:
@@ -287,12 +334,12 @@ contract.
 | `origin_not_allowed` | 403 | `Origin` is missing or not registered for the application | no |
 | `redirect_uri_not_allowed` | 400 | `redirectUri` is not exactly one of the application's registered URIs | no |
 | `invalid_code_verifier` | 400 | `codeVerifier` is not 43-128 characters of `A-Z a-z 0-9 - . _ ~` | no |
-| `configuration_unavailable` | 500 | The client secret could not be read, or the provider rejected the exchange's client credentials | no, or yes when the provider rejected the credentials |
+| `configuration_unavailable` | 500 | The client secret could not be read, or the provider rejected the exchange's client credentials, or (2.3) the provider cannot revoke a grant | no, or yes when the provider rejected the credentials |
 | `code_rejected` | 400 | The provider refused the code: wrong, expired, already used (replayed) or not matching the verifier | yes |
 | `refresh_rejected` | 401 | The provider refused the refresh token: revoked, expired or already used; or (2.0) the refresh token is not bound to the requesting application, in which case the provider is not called | yes, or no when unbound |
-| `identity_revoked` | 401 | The provider refused the new token when resolving the identity | yes |
+| `identity_revoked` | 401 | The provider refused the new token when resolving the identity; or (2.3) a whole-grant revocation the provider could not confirm because it no longer accepts the access token | yes |
 | `repository_access_denied` | 403 | The application's required repository is not readable with the new token, at sign-in or (2.0) on refresh; the token was revoked and not returned | yes |
-| `grant_not_bound` | 403 | A revocation whose `refreshToken` does not bind the access token to the requesting application, or is missing while unbound grants are refused (2.0) | no |
+| `grant_not_bound` | 403 | A revocation whose `refreshToken` does not bind the access token to the requesting application, or is missing while unbound grants are refused (2.0); for `/v1/revoke-grant` (2.3) a `refreshToken` that is missing, unbound, malformed or not this application's, under any `unboundGrants` setting | no |
 | `organization_access_denied` | 403 | (2.2) The person belongs to no organization the application serves at sign-in or refresh, or asked to act in one they are not a member of or the application does not serve; any token obtained was revoked and not returned | yes |
 | `tenant_context_invalid` | 403 | (2.2) The `tenantContext` of a refresh does not verify for this person, application and organization; the new token was revoked and not returned | yes |
 | `provider_unavailable` | 503 | The provider failed, timed out or rate-limited; nothing was issued to the client | yes |

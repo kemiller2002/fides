@@ -7,6 +7,7 @@ open System.Text.RegularExpressions
 open Xunit
 open Fides.Tests
 open Fides.Acceptance.Scenarios
+open Fides.Acceptance.ClientScenarios
 
 let private allIds =
     (exchangeScenarios |> List.map _.Id)
