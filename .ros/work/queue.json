@@ -959,10 +959,10 @@
         "fides,client,security"
       ],
       "priority": "high",
-      "status": "captured",
+      "status": "ready",
       "attachments": [],
       "createdAt": "2026-11-09T15:49:38.380Z",
-      "updatedAt": "2026-11-09T15:49:38.380Z",
+      "updatedAt": "2026-11-30T20:06:05Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
