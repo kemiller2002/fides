@@ -1645,7 +1645,27 @@
       "updatedAt": "2026-11-30T19:34:29Z",
       "telemetryExecutionIds": [
         "EXE-20261130T193430196Z-a8b22d43"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "20bb67e3156fbe46171d7306",
+        "recordedAt": "2026-11-30T19:36:22Z",
+        "executionId": "EXE-20261130T193430196Z-a8b22d43",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0062-tenant-proof-key",
+        "commit": "a75e83f5abbe894a217de08e052a507c1c9013b4",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0062-tenant-proof-key",
+        "remoteCommit": "a75e83f5abbe894a217de08e052a507c1c9013b4",
+        "summary": "Tenancy proofs keyed from binding key; tests and docs done; protocol 2.5.0",
+        "nextAction": "Complete, push, open draft PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      }
     }
   ]
 }
