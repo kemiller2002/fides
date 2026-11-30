@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "ros-bootstrap",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-11-29T08:58:21Z",
+  "updatedAt": "2026-11-29T09:12:19.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -1228,6 +1228,52 @@
       },
       "completedAt": "2026-11-29T08:58:21Z",
       "conclusion": "FID-REL-006, FID-REL-007, FID-REL-010, FID-SES-005, FID-SES-009, FID-IDN-004, FID-IDN-009 implemented and verified at required levels (unit, simulated-provider); no live-provider claim. Awaiting dispatcher review and merge."
+    },
+    {
+      "id": "WI-0050",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides.Client/FidesClient.fs"
+        },
+        {
+          "type": "implementation",
+          "path": "src/Fides.Client/Tokens.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/ClientPersistedMarkTests.fs"
+        }
+      ],
+      "updatedAt": "2026-11-29T09:12:19.000Z",
+      "telemetryExecutionIds": [
+        "EXE-20261129T090959372Z-91259f74"
+      ],
+      "latestCheckpoint": {
+        "id": "42affe6f4d8c74d5fcc02d32",
+        "recordedAt": "2026-11-29T09:12:18.000Z",
+        "executionId": "EXE-20261129T090959372Z-91259f74",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0050-persist-401-mark",
+        "commit": "bb9049672b8b4f32913135709f03557a8ea0bc3d",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0050-persist-401-mark",
+        "remoteCommit": "bb9049672b8b4f32913135709f03557a8ea0bc3d",
+        "summary": "401 expiry mark persisted via Tokens.markToPersist under the refresh claim; 5 new tests; dotnet test 363 passing; verify-wasm OK",
+        "nextAction": "Record evidence, complete and open the PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-29T09:12:19.000Z",
+      "conclusion": "The 401 mark persists; renewed grants are never overwritten"
     }
   ]
 }

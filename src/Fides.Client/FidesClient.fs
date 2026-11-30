@@ -111,8 +111,26 @@ module FidesClient =
                 return [ inTab; onDevice ] |> List.choose id |> List.tryPick Codec.decodeSession
             }
 
+        // Writes a 401's expiry mark through to the store (WI-0050). Called only
+        // by the caller holding the refresh claim, so no refresh in this tab
+        // saves concurrently; the store is written only while it still holds
+        // the marked grant unmarked (`Tokens.markToPersist`).
+        let persistMark () =
+            async {
+                let marked = lock refreshGate (fun () -> session)
+                let! stored = readStored ()
+
+                match Tokens.markToPersist marked stored with
+                | Some next ->
+                    match storeFor next.Retention with
+                    | Some store -> do! store.Write key (Codec.encodeSession next)
+                    | None -> ()
+                | None -> ()
+            }
+
         let refresh (current: Session) =
             async {
+                do! persistMark ()
                 let request = Protocol.encodeRefreshRequest { Application = configuration.Application; RefreshToken = Secret.reveal current.Grant.RefreshToken }
                 let requestedAt = ports.Now()
                 let! outcome = ports.PostToExchange Protocol.RefreshPath request
@@ -142,6 +160,9 @@ module FidesClient =
                         broadcast "revoked"
                         return Error TokenUnavailable.Revoked
                 | Tokens.Unreachable reason ->
+                    // A 401 that joined this refresh while it ran marked the
+                    // session too; keep that mark across a reload.
+                    do! persistMark ()
                     state <- ProviderUnavailable
                     return Error(TokenUnavailable.ProviderFailed reason)
             }
