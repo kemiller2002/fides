@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+Authorization ownership and data authority (WI-0032; FID-AUZ-001, FID-AUZ-002, FID-AUZ-010, FID-DATA-002, FID-DATA-007). No library change; stacked on the WI-0034 branch.
+
+- `docs/architecture/ENFORCEMENT-POINT-INVENTORY.md`: the enforcement point and class of each protected operation of Chrona, Summa and Signal, read from their source at stated commits. All three are advisory for every capability finer than a repository; nothing is server-enforced. FID-AUZ-002 stays `missing`; the applications' own lists are WI-0068.
+- `AUTHORIZATION-OWNERSHIP.md` reviewed (section 6): its data-boundary rows cited DF-FIDES-2026-0013, superseded by DF-FIDES-2026-0016; citations corrected in it, SECURITY-ARCHITECTURE.md, FID-AUZ-002 and FID-DATA-002 (FID-AUZ-004 and FID-DATA-002 sources updated).
+- GitHub App least privilege: a test now holds the hosting guide's permission rows equal to the deployment script's App manifest (Contents write, Metadata read, nothing at account level). The live check of a registered App is WI-0069.
+- FID-AUZ-001 and FID-DATA-007 are now `implemented-verified` (unit): no public Fides API is an authorization decision (the one decision-named function, `Tenancy.permits`, is a tenant-scope filter and is allowed by name), and the principal reaches the Arca commit as `Arca-Actor: github:<subject>`. FID-DATA-002 gains the simulated-provider level; it stays `implemented-unverified` until WI-0063.
+- 10 new tests in `AuthorizationOwnershipTests`.
+
+
 Dokimos requirement verification and a Praxis requirement catalogue (WI-0034; FID-TEST-014, FID-OPS-011). No library change.
 
 - Verified the Dokimos pin: `conditor.json` and the quality gate were already 0.11.1 (WI-0048), the latest release; the remaining 0.2.0 text in the verification and readiness documents is corrected.

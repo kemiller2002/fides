@@ -136,6 +136,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Dokimos requirement verification and Praxis requirement catalogue (WI-0034)"
+    EXE-20261130T213639261Z-b53bfbe9:
+      operations: [modified]
+      at: 2026-11-30T21:45:51.006Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Authorization ownership and data authority review (WI-0032)"
 ---
 
 # Fides single sign-on requirements
@@ -1266,16 +1276,16 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P0
 - Owner: Fides.Governance
-- Status: implemented-unverified
+- Status: implemented-verified
 - Change: added
-- Source: WI-0022 phase 2B; ARCA-AUTH-005; DF-FIDES-2026-0010 (proposed)
+- Source: WI-0022 phase 2B; ARCA-AUTH-005; DF-FIDES-2026-0010 (accepted 2026-11-09)
 - Rationale: Unowned authorization is unenforced authorization.
 - Depends on: FID-TB-004
-- Acceptance: AUTHORIZATION-OWNERSHIP.md names an owner for every decision kind; DF-FIDES-2026-0010 accepted.
-- Positive test: Document review against the ownership table.
-- Negative test: No Fides package exposes an authorization decision API (reference check).
-- Evidence: docs/architecture/AUTHORIZATION-OWNERSHIP.md
-- Levels achieved: document
+- Acceptance: AUTHORIZATION-OWNERSHIP.md names an owner and an enforcement point for every decision kind and cites only declared requirements; DF-FIDES-2026-0010 accepted. Reviewed in WI-0032 (section 6 of the document).
+- Positive test: AuthorizationOwnershipTests: every row of the ownership table names an owner, an enforcement point and only declared requirements, and the decisions it cites are accepted.
+- Negative test: AuthorizationOwnershipTests: no public type or function of the Fides packages is an authorization decision API (Permit/Deny, authorize, isAllowed, a principal-action-resource request); a table row with no owner is reported.
+- Evidence: docs/architecture/AUTHORIZATION-OWNERSHIP.md; docs/architecture/ENFORCEMENT-POINT-INVENTORY.md; tests/Fides.Tests/AuthorizationOwnershipTests.fs
+- Levels achieved: document, unit
 - Levels required: document, unit
 
 **FID-AUZ-002** Every protected operation MUST be enforced at a point the requesting user cannot bypass; hidden UI controls, disabled buttons and Limen route guards MUST NOT be the authorization for any operation.
@@ -1284,13 +1294,13 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Owner: Application
 - Status: missing
 - Change: added
-- Source: WI-0022 phase 2B; Limen docs/31-routing.md (guards are not an authorization boundary)
+- Source: WI-0022 phase 2B; Limen docs/31-routing.md (guards are not an authorization boundary); DF-FIDES-2026-0016 (kept DF-FIDES-2026-0013's rule)
 - Rationale: The browser is under the user's control (SEC-THR-109).
 - Depends on: FID-AUZ-001
-- Acceptance: Each consuming application lists its protected operations and their enforcement points; the list is reviewed before production.
+- Acceptance: Each consuming application lists its protected operations and their enforcement points; the list is reviewed before production. Fides's own cross-check of Chrona, Summa and Signal (ENFORCEMENT-POINT-INVENTORY.md, WI-0032) finds every capability finer than a repository advisory in all three, so the requirement is not met; WI-0068 owns the applications' lists and enforcement.
 - Positive test: A permitted operation succeeds at the enforcement point.
 - Negative test: The same operation sent directly (GitHub API with the user token, or the server endpoint) with the UI control hidden is refused.
-- Evidence: none
+- Evidence: none (the inventory documents the gap; it is not evidence of enforcement: docs/architecture/ENFORCEMENT-POINT-INVENTORY.md)
 - Levels achieved: none
 - Levels required: simulated-provider, live-provider
 
@@ -1316,10 +1326,10 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Owner: Application
 - Status: missing
 - Change: added
-- Source: DF-FIDES-2026-0013; SEC-THR-109
+- Source: DF-FIDES-2026-0016 (kept DF-FIDES-2026-0013's rule); SEC-THR-109
 - Rationale: The user holds the token and can call GitHub directly.
 - Depends on: FID-AUZ-001
-- Acceptance: DF-FIDES-2026-0013 accepted 2026-11-09; each application's permission model classifies every permission as repository-enforced, server-enforced or advisory.
+- Acceptance: DF-FIDES-2026-0016 accepted 2026-11-11 (superseding DF-FIDES-2026-0013, accepted 2026-11-09); each application's permission model classifies every permission as repository-enforced, server-enforced or advisory. The inventory classifies the three applications' capabilities; the applications' own classification is WI-0036 and WI-0068.
 - Positive test: A repository-enforced permission is refused by GitHub for a user without access.
 - Negative test: A user with repository write but without the application role edits data directly through the GitHub API; the classification must have predicted it.
 - Evidence: none
@@ -1413,12 +1423,12 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Status: implemented-unverified
 - Change: added
 - Source: WI-0022 phase 2B (least privilege); DF-FIDES-2026-0003
-- Rationale: The App's permissions bound every token. The deployment script's App manifest requests exactly this set (unit-tested); a registered App has not been checked live.
+- Rationale: The App's permissions bound every token. The deployment script's App manifest requests exactly this set and the hosting guide lists exactly this set; both are unit-tested against each other. A registered App has not been checked live (WI-0069).
 - Depends on: FID-PRV-002
 - Acceptance: The guide lists exactly these permissions; a registered App's manifest matches.
-- Positive test: The guide documents the permission set.
-- Negative test: A guide listing an extra permission fails the check.
-- Evidence: docs/hosting/AWS.md; scripts/deploy-aws.sh (manifest_json); tests/Fides.Hosting.Aws.Tests/TemplateTests.fs
+- Positive test: TemplateTests: the script's manifest asks only for contents write and metadata read. AuthorizationOwnershipTests: the hosting guide's permission rows equal the manifest's.
+- Negative test: AuthorizationOwnershipTests: a guide that lists an extra repository or account permission, or omits one, is reported.
+- Evidence: docs/hosting/AWS.md; scripts/deploy-aws.sh (manifest_json); tests/Fides.Hosting.Aws.Tests/TemplateTests.fs; tests/Fides.Tests/AuthorizationOwnershipTests.fs
 - Levels achieved: document, unit
 - Levels required: unit, live-provider
 
@@ -1462,14 +1472,14 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Owner: Arca
 - Status: implemented-unverified
 - Change: added
-- Source: DF-FIDES-2026-0013; ARCA-LOC-004
+- Source: DF-FIDES-2026-0016 (kept DF-FIDES-2026-0013's rule); ARCA-LOC-004
 - Rationale: Clarifies which layer is authoritative.
 - Depends on: FID-AUZ-004
-- Acceptance: SECURITY-ARCHITECTURE.md's authority table; live test under FID-TEST-006.
+- Acceptance: SECURITY-ARCHITECTURE.md's authority table and the per-application classification in ENFORCEMENT-POINT-INVENTORY.md; live test under FID-TEST-006 (WI-0063).
 - Positive test: A user with read access reads through Arca.
 - Negative test: A user without access is refused by GitHub, not by Fides.
-- Evidence: docs/architecture/SECURITY-ARCHITECTURE.md
-- Levels achieved: document
+- Evidence: docs/architecture/SECURITY-ARCHITECTURE.md; docs/architecture/ENFORCEMENT-POINT-INVENTORY.md; tests/Fides.Tests/Adversarial/ArcaAccessTests.fs; tests/Fides.Tests/AuthorizationOwnershipTests.fs
+- Levels achieved: document, simulated-provider
 - Levels required: document, live-provider
 
 **FID-DATA-003** The tenant of any data operation MUST be derived from trusted context (the configured repository location and the installation the token reaches), never from a user-supplied parameter such as a URL segment, query or body field.
@@ -1556,16 +1566,16 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P2
 - Owner: Arca
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2C (auditability of sensitive data operations)
 - Rationale: GitHub records the token's user; the Fides principal links it to application audit.
 - Depends on: FID-IDN-003
-- Acceptance: Agreed with Arca's owner; Fides supplies the principal.
-- Positive test: A write's commit names the principal.
-- Negative test: n/a: auditability, not an access control.
-- Evidence: none
-- Levels achieved: none
+- Acceptance: Arca 0.7.1 already writes the actor as the `Arca-Actor` commit trailer (ARCA-COMMIT-002, ARCA-COMMIT-003) and accepts `github:<subject>` as an actor id; Fides supplies the principal (FID-IDN-003). Chrona, Summa and Signal pass it (ENFORCEMENT-POINT-INVENTORY.md section 2).
+- Positive test: AuthorizationOwnershipTests: a write by a signed-in principal reaches GitHub as a commit whose message carries `Arca-Actor: github:<subject>`.
+- Negative test: AuthorizationOwnershipTests: a principal text that is not a valid actor id (an e-mail address, a display name) is refused by Arca, so no login or name reaches a commit as the actor. Auditability, not an access control.
+- Evidence: src/Fides/Provider.fs (Principal); tests/Fides.Tests/AuthorizationOwnershipTests.fs; docs/architecture/ENFORCEMENT-POINT-INVENTORY.md
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-DATA-008** The exchange MUST perform every repository check with the user's token, never with its client credentials, and MUST NOT read or write application data.

@@ -20,6 +20,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Fides requirements expansion and security architecture review (WI-0022)"
+    EXE-20261130T213639261Z-b53bfbe9:
+      operations: [modified]
+      at: 2026-11-30T21:46:56.426Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Index the enforcement-point inventory (WI-0032)"
 ---
 
 # Fides requirements index
@@ -35,6 +45,7 @@ provenance:
 | [`READINESS-AND-GAP-REPORT.md`](READINESS-AND-GAP-REPORT.md) | Readiness, gaps, violations, decisions awaiting the owner |
 | [`../architecture/SECURITY-ARCHITECTURE.md`](../architecture/SECURITY-ARCHITECTURE.md) | Components, boundaries, authority for each permission check |
 | [`../architecture/AUTHORIZATION-OWNERSHIP.md`](../architecture/AUTHORIZATION-OWNERSHIP.md) | Authorization ownership proposal |
+| [`../architecture/ENFORCEMENT-POINT-INVENTORY.md`](../architecture/ENFORCEMENT-POINT-INVENTORY.md) | Where Chrona, Summa and Signal enforce each protected operation, and the class of each |
 | [`../architecture/SERVICE-IDENTITY.md`](../architecture/SERVICE-IDENTITY.md) | Service identity contract |
 | [`../security/THREAT-MODEL.md`](../security/THREAT-MODEL.md) | Tutela-style threat model |
 

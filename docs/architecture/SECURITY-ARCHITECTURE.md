@@ -11,6 +11,7 @@ related_documents:
   - docs/architecture/TRUST-BOUNDARIES.md
   - docs/architecture/EXCHANGE-PROTOCOL.md
   - docs/architecture/AUTHORIZATION-OWNERSHIP.md
+  - docs/architecture/ENFORCEMENT-POINT-INVENTORY.md
   - docs/security/THREAT-MODEL.md
   - docs/requirements/FIDES-REQUIREMENTS.md
 tags: [security, architecture, trust-boundaries]
@@ -46,6 +47,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
+    EXE-20261130T213639261Z-b53bfbe9:
+      operations: [modified]
+      at: 2026-11-30T21:45:50.595Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Authorization ownership and data authority review (WI-0032)"
 ---
 
 # Fides security architecture
@@ -106,7 +117,7 @@ B1-B5 are defined in TRUST-BOUNDARIES.md. This architecture adds:
    presentation (FID-AUZ-002).
 3. **Data authority is GitHub's.** With browser-held user tokens, the
    repository permission is the only enforced data boundary
-   (FID-DATA-002, DF-FIDES-2026-0013).
+   (FID-DATA-002, DF-FIDES-2026-0016, which kept DF-FIDES-2026-0013's rule).
 4. **Tenant from trusted context only** (FID-DATA-003).
 5. **No confused deputy.** The exchange uses its client credentials only
    for token, refresh and revocation calls, and the user's token for every

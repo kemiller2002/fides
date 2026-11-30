@@ -155,6 +155,13 @@ Fides is the common Echelon authentication and single sign-on (SSO) identity bou
   Fides has no UI: probes and markup are WI-0067, with WI-0031. The threat
   model records its re-review cadence; the owner's review is WI-0061.
 
+- WI-0032 (authorization ownership and data authority) is done as far as the
+  repository shows: the enforcement-point inventory finds every capability of
+  Chrona, Summa and Signal finer than a repository advisory (WI-0068); the
+  GitHub App's permission set agrees between the manifest, the guide and the
+  tests but no registered App has been read (WI-0069); FID-DATA-002 waits for
+  the live suite (WI-0063).
+
 ## Active work
 
 The minimal slices (WI-0003 to WI-0010) are done, as are the release
