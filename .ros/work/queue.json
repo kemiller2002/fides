@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 57,
+  "nextSeq": 58,
   "items": [
     {
       "id": "WI-0001",
@@ -1319,6 +1319,31 @@
       "attachments": [],
       "createdAt": "2026-11-30T09:02:39.435Z",
       "updatedAt": "2026-11-30T09:02:56.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0057",
+      "title": "Live-provider test of sign out everywhere against a test GitHub App: after POST /v1/revoke-grant another application's refresh and another person's grant behave as simulated; confirm GitHub's answer for an expired token (FID-SES-010)",
+      "description": null,
+      "tags": [
+        "fides",
+        "sessions",
+        "verification"
+      ],
+      "priority": "low",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T09:20:43Z",
+      "updatedAt": "2026-11-30T09:20:43Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

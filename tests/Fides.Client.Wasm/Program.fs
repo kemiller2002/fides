@@ -11,6 +11,7 @@ open Fides.Client
 open Fides.Acceptance
 open Fides.Acceptance.GitHubSimulator
 open Fides.Acceptance.Scenarios
+open Fides.Acceptance.ClientScenarios
 
 /// Runs an async that completes without waiting: the browser runtime has one
 /// thread, so blocking would deadlock. Every port here answers immediately.

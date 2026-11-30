@@ -88,6 +88,11 @@ module Protocol =
     let RevokePath = "/v1/revoke"
     /// `POST /v1/organization` (protocol 2.2): switch the active organization.
     let SwitchPath = "/v1/organization"
+    /// `POST /v1/revoke-grant` (protocol 2.3): revoke the person's whole grant
+    /// for the provider client, signing them out of every application that
+    /// shares it (FID-SES-010). Takes a `RevokeRequest`; the refresh token is
+    /// required, not optional.
+    let RevokeGrantPath = "/v1/revoke-grant"
 
     /// `POST /v1/token`.
     type TokenRequest =

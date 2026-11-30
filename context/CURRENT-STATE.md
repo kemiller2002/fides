@@ -95,8 +95,8 @@ Fides is the common Echelon authentication and single sign-on (SSO) identity bou
   local-storage lease and adopts a sibling tab's newer session. FID-SES-001
   and FID-SES-002 are verified (unit); FID-SES-003 is implemented-unverified
   (unit only; the lease is best effort without compare-and-swap, real-browser
-  test in WI-0054); FID-SES-010 stays missing (WI-0053: needs an exchange
-  endpoint). Catalogue now: 59 verified, 12 implemented-unverified, 41
+  test in WI-0054); FID-SES-010 was missing here and is done in WI-0053
+  (next entry). Catalogue then: 59 verified, 12 implemented-unverified, 41
   missing, 12 blocked, 7 deferred.
 - Tenant model (WI-0037, 2026-11-30): a tenant is a GitHub organization (by
   numeric id, `github-org:<id>`) and the repositories the operator configured
@@ -115,6 +115,23 @@ Fides is the common Echelon authentication and single sign-on (SSO) identity bou
   deferred (WI-0038). Redeploy the AWS template (new routes) before an
   application configures tenants. Catalogue now: 63 verified, 14
   implemented-unverified, 35 missing, 12 blocked, 7 deferred.
+- Sign out everywhere (WI-0053, 2026-11-30): protocol 2.3.0, additive.
+  `POST /v1/revoke-grant` revokes the person's whole GitHub App grant
+  (`DELETE /applications/{client_id}/grant`), statelessly, for a grant the
+  requesting application issued: a missing, unbound (even under
+  `unboundGrants: accept`), malformed, tampered or other-application token
+  pair is `grant_not_bound` before GitHub is called. Only GitHub's 204
+  confirms; 404 and 422 are `identity_revoked`, an outage
+  `provider_unavailable`. `FidesClient.SignOutEverywhere` refreshes first if
+  needed, clears every store and tells tabs as `SignOut` does, then asks the
+  exchange; `RevocationFailed` means not confirmed. It signs the person out of
+  every application sharing the App (all of Echelon today), which the
+  application must disclose; other applications learn at their next refresh.
+  The simulator models whole-authorization revocation. FID-SES-010 is
+  implemented-unverified (unit, simulated-provider, emulated-host); the live
+  test is WI-0057. Redeploy the AWS template (new routes) before an
+  application calls it. Catalogue now: 63 verified, 15 implemented-unverified,
+  34 missing, 12 blocked, 7 deferred.
 - Pins are current with echelon-current 1.43.0 (Praxis 3.26.0, Ordo
   1.20.0, Dokimos 0.11.1, Arca 0.7.1; WI-0049). WI-0034's first step is
   therefore done; its Dokimos requirement verification is still open.

@@ -89,7 +89,7 @@ satisfied by the GitHub simulator.
 | Client library | 4 | 0 | 0 | 0 | 0 | 4 |
 | Verification obligations | 5 | 1 | 2 | 6 | 0 | 14 |
 | A. Identity and authentication | 8 | 0 | 0 | 0 | 2 | 10 |
-| A. Sessions | 5 | 2 | 2 | 1 | 0 | 10 |
+| A. Sessions | 5 | 3 | 1 | 1 | 0 | 10 |
 | A. Non-human identities | 0 | 0 | 4 | 0 | 0 | 4 |
 | B. Authorization | 1 | 3 | 7 | 0 | 0 | 11 |
 | C. Data-layer security | 4 | 2 | 2 | 0 | 1 | 9 |
@@ -97,7 +97,7 @@ satisfied by the GitHub simulator.
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
 | F. Operational security | 3 | 3 | 6 | 2 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 63 | 14 | 35 | 12 | 7 | 131 |
+| **Total** | 63 | 15 | 34 | 12 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -207,7 +207,7 @@ satisfied by the GitHub simulator.
 | FID-SES-007 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs; tests/Fides.Tests/ClientTests.fs | unit | unit |
 | FID-SES-008 | P0 | Fides.Client | missing | added | none | none | unit, browser-wasm |
 | FID-SES-009 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs (restore); tests/Fides.Tests/ClientCorrectnessTests.fs | unit | unit |
-| FID-SES-010 | P2 | Fides.Core | missing | added | none | none | simulated-provider, live-provider |
+| FID-SES-010 | P2 | Fides.Core | implemented-unverified | added | src/Fides/Exchange.fs (revokeWholeGrant); src/Fides/GrantBinding.fs (owns); src/Fides/GitHub.fs (grantRevocation, readGrantRevocation); s... | unit, simulated-provider, emulated-host | unit, simulated-provider, emulated-host, live-provider |
 | FID-SVC-001 | P1 | Fides.Core | missing | added | none | none | unit |
 | FID-SVC-002 | P1 | Fides.Core | missing | added | none | none | unit, live-provider |
 | FID-SVC-003 | P1 | Fides.Core | missing | added | none | none | unit |

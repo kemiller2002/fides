@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+Sign out everywhere (WI-0053; FID-SES-010 implemented, verified in simulation
+and through the AWS adapter, not against live GitHub: WI-0057).
+
+- **Protocol 2.3.0 (additive, compatible with 2.2.0)**: `POST /v1/revoke-grant`
+  (`application`, `accessToken`, `refreshToken`; `204`) revokes the person's
+  whole GitHub App grant with `DELETE /applications/{client_id}/grant`. It is
+  stateless and bound to the issuing application by `GrantBinding`: a pair that
+  is missing, unbound (even under `unboundGrants: accept`), malformed, tampered
+  or from another application is `grant_not_bound` before GitHub is called.
+  Only a GitHub `204` confirms; a `404` or `422` is `identity_revoked`, an
+  outage `provider_unavailable`. No new refusal code. The revocation ends the
+  person's tokens in every application sharing the App (disclose it).
+- **AWS template**: gains `POST` and `OPTIONS` routes for `/v1/revoke-grant`;
+  redeploy it before an application calls the new client operation.
+- **EchelonFoundry.Fides**: `GrantRevocation` capability and
+  `IdentityProvider.GrantRevocationRequest`/`ReadGrantRevocation` (**API
+  change**: a provider record gains two fields); `Exchange.RevokeGrant` and
+  `GrantRevoked`; `GrantBinding.owns`; `Protocol.RevokeGrantPath`.
+- **EchelonFoundry.Fides.Client**: `FidesClient.SignOutEverywhere` (**API
+  change**: the record gains a member). It refreshes first if the access token
+  is stale, clears every store and broadcasts `signed_out` as `SignOut` does,
+  then calls the exchange. `RevocationFailed` means not confirmed.
+- Not done: a live-provider test (WI-0057); a push to other applications.
+
 Tenant model (WI-0037; FID-ORG-001, FID-ORG-002, FID-ORG-007, FID-DATA-003;
 FID-ORG-003 and FID-DATA-004 implemented, not fully verified). Verified in
 simulation and in WebAssembly, not against live GitHub.
@@ -35,7 +59,7 @@ simulation and in WebAssembly, not against live GitHub.
 ### Earlier in this release
 
 Session lifecycle (WI-0029; FID-SES-001, FID-SES-002, FID-SES-003; FID-SES-010
-stays open). Verified by unit tests only, not in a real browser or against live
+was open, done in WI-0053 above). Verified by unit tests only, not in a real browser or against live
 GitHub. No protocol change.
 
 - **EchelonFoundry.Fides.Client**: new `SessionPolicy` (`create`, `unlimited`)
@@ -48,7 +72,7 @@ GitHub. No protocol change.
   and adopts a sibling tab's newer stored session, so two tabs make one
   exchange call. Browser storage has no compare-and-swap; the limits are in
   `docs/client/README.md`. A tab that cannot take the lock does not refresh.
-- Not done: "sign out everywhere" (FID-SES-010) needs an exchange endpoint, WI-0053;
+- Not done: "sign out everywhere" (FID-SES-010; done later in WI-0053, above);
   the browser-level test of the lock is WI-0054.
 
 Identity model (WI-0028; FID-IDN-003, FID-IDN-008, FID-IDN-010; FID-IDN-006 and

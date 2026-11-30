@@ -284,6 +284,18 @@ aws cloudformation describe-stacks --region "$REGION" --stack-name "fides-exchan
 
 Applications then use `https://$DOMAIN` as their Fides exchange URL.
 
+## Upgrading to protocol 2.3 (sign out everywhere)
+
+Protocol 2.3.0 adds `POST` and `OPTIONS` routes for `/v1/revoke-grant` to the
+template (`RevokeGrantPostRoute`, `RevokeGrantOptionsRoute`). Redeploy the
+stack before an application calls `FidesClient.SignOutEverywhere`; until then
+API Gateway answers those requests itself and the client reports the
+revocation as not confirmed (local state is cleared regardless). The function
+needs nothing new: the route uses the same secret and the same GitHub App, and
+GitHub's grant endpoint needs no extra App permission. The action signs the
+person out of **every** application that shares the GitHub App, so under
+DF-FIDES-2026-0016 every Echelon application; applications must disclose that.
+
 ## What the stack contains
 
 - A Lambda function on `provided.al2023`, arm64, 256 MB, 15 s timeout, with
@@ -291,8 +303,8 @@ Applications then use `https://$DOMAIN` as their Fides exchange URL.
   ARN). An invalid configuration stops the function at start-up.
 - An IAM role that can write the function's own log group and read exactly
   the one secret.
-- An HTTP API with only the eight protocol routes (`POST` and `OPTIONS` on
-  `/v1/token`, `/v1/refresh`, `/v1/revoke`, `/v1/organization`), throttling, access logs without
+- An HTTP API with only the ten protocol routes (`POST` and `OPTIONS` on
+  `/v1/token`, `/v1/refresh`, `/v1/revoke`, `/v1/organization`, `/v1/revoke-grant`), throttling, access logs without
   client IP addresses, the default `execute-api` endpoint disabled, and a
   regional custom domain with TLS 1.2. CORS is answered by the function's
   exact allow-list, not by API Gateway.

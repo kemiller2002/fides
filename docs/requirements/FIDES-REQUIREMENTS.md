@@ -1142,17 +1142,17 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P2
 - Owner: Fides.Core
-- Status: missing
+- Status: implemented-unverified
 - Change: added
 - Source: DF-FIDES-2026-0004 consequence; DF-FIDES-2026-0012
-- Rationale: The stateless exchange has no central session list; the grant is the only global handle. Not implemented by WI-0029 (2026-11-30): revoking the whole grant needs the OAuth client secret, so it is an exchange endpoint (a protocol change, WI-0053). A client-only action would only repeat SignOut, which already ends every tab of the application (FID-SES-007), so none was added.
+- Rationale: The stateless exchange has no central session list; the grant is the only global handle. Revoking it needs the OAuth client secret, so it is the exchange operation `POST /v1/revoke-grant` (protocol 2.3.0, WI-0053, 2026-11-30), bound to the issuing application by GrantBinding (a pair that is missing, unbound, tampered or from another application is `grant_not_bound`, whatever `unboundGrants` says, because the effect reaches every application sharing the App). Only GitHub's 204 confirms; 404 and 422 are not taken as revoked. The client (`SignOutEverywhere`) clears local state and tells tabs first and reports an unconfirmed revocation as `RevocationFailed`. The disclosure is the application's to show; the client documentation gives the wording. Not verified against live GitHub: WI-0057.
 - Depends on: FID-SES-004, FID-DATA-006
 - Acceptance: DF-FIDES-2026-0012 accepted 2026-11-09; endpoint added in a versioned protocol change after FID-DATA-006.
 - Positive test: After sign-out everywhere, every tab's next refresh is refused.
-- Negative test: Another person's grant is untouched.
-- Evidence: none
-- Levels achieved: none
-- Levels required: simulated-provider, live-provider
+- Negative test: Another person's grant is untouched; a grant from another application, an unbound or tampered token is refused as `grant_not_bound` before GitHub is called; a provider outage leaves local state cleared and reports the revocation unconfirmed.
+- Evidence: src/Fides/Exchange.fs (revokeWholeGrant); src/Fides/GrantBinding.fs (owns); src/Fides/GitHub.fs (grantRevocation, readGrantRevocation); src/Fides.Client/FidesClient.fs (signOutEverywhere); infrastructure/aws/fides-exchange.template.json; tests/Fides.Tests/SignOutEverywhereTests.fs; tests/Fides.Acceptance/Scenarios.fs (sign-out-everywhere, cross-application-grant-revoke); tests/Fides.Hosting.Aws.Tests/ConformanceTests.fs
+- Levels achieved: unit, simulated-provider, emulated-host
+- Levels required: unit, simulated-provider, emulated-host, live-provider
 
 ## 11. Non-human identities (FID-SVC)
 

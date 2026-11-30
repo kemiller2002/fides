@@ -76,6 +76,14 @@ module GitHub =
           Headers = ("Authorization", "Basic " + basic) :: apiHeaders endpoints
           Body = Json(JsonWrite.render (JsonWrite.Object [ "access_token", JsonWrite.String(Secret.reveal token) ])) }
 
+    /// `DELETE /applications/{client_id}/grant`: revokes the person's whole
+    /// authorization of the App, every token included, whichever application
+    /// holds it (FID-SES-010). The person is identified by the access token in
+    /// the body; the client credentials authorize the call.
+    let grantRevocation (endpoints: Endpoints) (credentials: ClientCredentials) (token: AccessToken) =
+        { revocation endpoints credentials token with
+            Url = endpoints.ApiUrl + "/applications/" + Uri.EscapeDataString credentials.ClientId + "/grant" }
+
     let repositoryAccessRequest (endpoints: Endpoints) token (repository: RepositoryName) =
         { Method = "GET"
           Url = endpoints.ApiUrl + "/repos/" + RepositoryName.value repository
@@ -206,6 +214,20 @@ module GitHub =
         | Responded response when failure response.Status -> Error Unavailable
         | Responded response -> Error(ContractViolation $"revocation answered {response.Status}")
 
+    /// Only 204 confirms the grant is revoked. Unlike a single token, a 404 or
+    /// 422 cannot be taken as revoked: it can mean the token presented is
+    /// already dead, which says nothing about the person's other tokens. It
+    /// is `TokenRejected`, so the caller reports the revocation unconfirmed.
+    let readGrantRevocation (outcome: HttpOutcome) : Result<unit, ProviderRefusal> =
+        match outcome with
+        | Failed _ -> Error Unavailable
+        | Responded { Status = 204 } -> Ok()
+        | Responded { Status = 404 }
+        | Responded { Status = 422 } -> Error TokenRejected
+        | Responded { Status = 401 } -> Error ClientCredentialsRejected
+        | Responded response when failure response.Status -> Error Unavailable
+        | Responded response -> Error(ContractViolation $"grant revocation answered {response.Status}")
+
     /// 200 is readable. GitHub hides repositories a token cannot see behind
     /// 404, and answers 403 when the App lacks the permission.
     let readRepositoryAccess (outcome: HttpOutcome) : Result<RepositoryAccessResult, ProviderRefusal> =
@@ -221,7 +243,7 @@ module GitHub =
     /// GitHub through a GitHub App, at the given endpoints.
     let provider (endpoints: Endpoints) : IdentityProvider =
         { Id = id
-          Capabilities = Set.ofList [ AuthorizationCodeWithPkce; ExpiringTokens; RefreshTokens; Revocation; RepositoryAccess; OrganizationMemberships ]
+          Capabilities = Set.ofList [ AuthorizationCodeWithPkce; ExpiringTokens; RefreshTokens; Revocation; GrantRevocation; RepositoryAccess; OrganizationMemberships ]
           Proves =
             [ "The person controlled the GitHub account at authorization time."
               "The person authorized this GitHub App."
@@ -237,6 +259,8 @@ module GitHub =
           ReadIdentity = readIdentity
           Revocation = revocation endpoints
           ReadRevocation = readRevocation
+          GrantRevocationRequest = grantRevocation endpoints
+          ReadGrantRevocation = readGrantRevocation
           RepositoryAccessRequest = repositoryAccessRequest endpoints
           ReadRepositoryAccess = readRepositoryAccess
           MembershipsRequest = membershipsRequest endpoints

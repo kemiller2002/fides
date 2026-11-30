@@ -65,3 +65,11 @@ let ``the AWS adapter conforms on the acceptance scenario`` (id: string) =
 let ``the AWS adapter answers the conformance case exactly as the core does`` (id: string) =
     let _, call = Conformance.extraCases |> List.find (fun (caseId, _) -> caseId = id)
     Assert.Empty(Conformance.caseFailures core aws call)
+
+[<Theory>]
+[<InlineData("sign-out-everywhere")>]
+[<InlineData("cross-application-grant-revoke")>]
+[<Trait("Verifies", "FID-SES-010")>]
+let ``the AWS adapter serves the whole-grant revocation route and refuses a grant not bound to the application`` (id: string) =
+    let scenario = exchangeScenarios |> List.find (fun s -> s.Id = id)
+    Assert.Empty(Conformance.scenarioFailures core aws scenario)
