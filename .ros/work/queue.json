@@ -890,10 +890,10 @@
         "fides,tenancy,organizations"
       ],
       "priority": "medium",
-      "status": "captured",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-11-09T15:49:37.151Z",
-      "updatedAt": "2026-11-09T15:49:37.151Z",
+      "updatedAt": "2026-11-30T08:53:30.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
@@ -1274,6 +1274,31 @@
       "createdAt": "2026-11-30T07:15:49Z",
       "updatedAt": "2026-11-30T07:15:49Z",
       "createdBy": "anthropic/claude-code",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0055",
+      "title": "Tenant model verification follow-ups: live cross-tenant test against a test GitHub App (FID-DATA-004, with FID-TEST-006) and an organization switcher tested in the Fides UI (FID-ORG-003, with WI-0031)",
+      "description": "WI-0037 implemented the tenant model and verified it in simulation and in WebAssembly. Still open: FID-DATA-004 needs a live-provider test that tenant A's token is refused on tenant B's repository (needs the operator's test GitHub App, WI-0026); FID-ORG-003's acceptance also asks for the switch tested in the UI, which needs the Fides UI (WI-0031).",
+      "tags": [
+        "fides",
+        "tenancy",
+        "verification"
+      ],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T08:50:22.000Z",
+      "updatedAt": "2026-11-30T08:50:22.000Z",
+      "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
         "id": "anthropic/claude-code",
