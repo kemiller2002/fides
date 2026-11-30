@@ -2,9 +2,9 @@
 id: FIDES-CLIENT-GUIDE
 title: Using the Fides client in an F# WebAssembly application
 status: accepted
-version: 1.3.0
+version: 1.4.0
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-11-30
 owners:
   - fides
 related_documents:
@@ -200,6 +200,36 @@ you" (UI requirements, S5 and S10).
 
 `SignOut` is the clear-token action: it clears every store first, tells the
 other tabs, then revokes the token at GitHub through the exchange.
+
+### Risk statement for persistent retention (FID-SES-008, DF-FIDES-2026-0015)
+
+**`Persistent` keeps a six-month refresh token in local storage, where any
+script running in your application's origin can read it.** One injected script
+(a cross-site-scripting flaw, a malicious dependency) is then enough to copy it
+and keep reading and writing the person's repositories for up to six months,
+long after the page is closed and whatever the eight-hour access token does.
+No browser storage mode protects a token from script in the same origin;
+`MemoryOnly` and `SessionScoped` only shorten how long a copied token lives.
+
+- **No persistence by default.** The client never chooses `Persistent` for you:
+  there is no default argument, `Persistent` cannot be constructed without a
+  `PersistenceConsent`, and the examples here sign in with `MemoryOnly`. Do not turn persistence on by default, do not
+  offer it on shared or unmanaged devices, and prefer `SessionScoped` or
+  `MemoryOnly` unless people sign in often enough to make that costly.
+- **Ship a strict Content Security Policy** (FID-UX-014): `script-src 'self'`
+  with hashes or nonces only (no inline or third-party script),
+  `object-src 'none'`, `base-uri 'none'`, and Trusted Types where the browser
+  supports them. This is a condition of using Fides, not an option; it is the
+  main defence for every retention mode.
+- **Say what persistence means** in the disclosure text you pass to
+  `PersistenceConsent.givenAfter`, including that sign-out ends it.
+- **What is coming.** The released 0.2.0 API does not change. The next major
+  protocol version is designed to keep the refresh token out of script-readable
+  storage altogether, in a sealed `HttpOnly` cookie set by the exchange, which
+  needs the exchange to be same-site with your application (for example
+  `auth.<your domain>`). It is a design only until it ships; see the exchange
+  protocol, section 7, and DF-FIDES-2026-0019. Do not plan around it before it
+  is released.
 
 ## Session limits and tabs (FID-SES-001, FID-SES-002, FID-SES-003)
 

@@ -2,7 +2,7 @@
 id: FIDES-EXCHANGE-PROTOCOL
 title: Fides exchange and client protocol
 status: accepted
-version: 2.5.0
+version: 2.5.1
 created: 2026-10-08
 updated: 2026-11-30
 owners:
@@ -478,3 +478,161 @@ on, including the expiry instant itself, it is refreshed first; at the
 refresh token's expiry instant the session is `expired` and no refresh is
 attempted. A sign-in that fails, including during an outage, leaves an
 existing session and its state unchanged (FID-IDN-009).
+
+## 7. Planned: sealed refresh cookie, wire `/v2` (design only)
+
+**Status: design, not implemented, not released.** Nothing in this section
+describes behaviour the exchange or client has today. It records the design
+DF-FIDES-2026-0015 asked for (option 2) so a later work item can build it
+without reopening the question; DF-FIDES-2026-0019 holds the choices and the
+questions the owner must still answer. Requirement: FID-SES-008. The released
+2.5.0 contract above does not change.
+
+### 7.1 What it fixes, and what it does not
+
+Today a refresh token (six months) is returned in the response body, so the
+client holds it in memory, session storage or local storage, and any script in
+the application's origin can read it (SEC-THR-106). The design moves it into a
+cookie the exchange sets and the browser sends back, which page script cannot
+read. After it:
+
+- Injected script can no longer **copy** the refresh token and use it later
+  from elsewhere. It can still call the exchange from the victim's own page while
+  that page is open (the browser attaches the cookie), and it can still read the
+  eight-hour access token. The exposure drops from "six months, anywhere" to
+  "while the victim's page is open, from the victim's browser".
+- It does **not** protect against a person's device being compromised (a
+  process reading the browser's cookie file), and does not change what GitHub
+  does with refresh tokens. The sealed value is a bearer credential for the
+  exchange, not for GitHub: it is useless to anyone who cannot also send a
+  request from a registered origin, but it is not worthless.
+
+### 7.2 Wire changes (a new major wire version)
+
+The path prefix counts incompatible wire revisions of the endpoints; it has
+been `/v1` throughout 1.x and 2.x because every change was additive. This is the
+first incompatible change, so the endpoints are `/v2/...` and the document
+becomes **3.0.0**. `/v1` is served unchanged alongside it for at least one
+release (a deployment chooses with configuration), then removed.
+
+| Path | Differs from `/v1` |
+|---|---|
+| `POST /v2/token` | Request adds `retention`: `session` or `persistent` (see 7.5). The response omits `refreshToken`, keeps `refreshTokenExpiresAt` and `refreshTokenExpiresIn` (not secret; the client needs the end of the session), and carries `Set-Cookie` |
+| `POST /v2/refresh` | No `refreshToken` in the request (`tenantContext` stays). The refresh token comes from the cookie. The response omits `refreshToken` and carries a new `Set-Cookie` (every refresh rotates the token, so every refresh rotates the cookie) |
+| `POST /v2/revoke`, `/v2/revoke-grant`, `/v2/organization` | `refreshToken` is read from the cookie, not the body; `accessToken` stays in the body. Same grant-binding checks (FID-AUZ-009). `/v2/revoke` and `/v2/revoke-grant` always answer with a `Set-Cookie` that deletes the cookie, whatever the provider's answer |
+
+New refusal codes: `cookie_missing` (no cookie, so the person must sign in again;
+the client reports `expired`) and `cookie_invalid` (unseals under no current key,
+wrong application, tampered, or past its expiry; the same client outcome, and
+logged distinctly). Both are `401` and `Cache-Control: no-store`, like every
+response.
+
+### 7.3 The cookie
+
+```text
+Set-Cookie: __Secure-fides-<application>=<sealed>; Path=/v2; Secure; HttpOnly; SameSite=Strict[; Max-Age=<seconds>]
+```
+
+- **One per application**, named by the registered application id, so
+  applications sharing the exchange (DF-FIDES-2026-0016) never read or overwrite
+  one another's. `Path=/v2` keeps it off every other path of the host. `Domain` is
+  never set, so it is host-only. The `__Host-` prefix would be better but requires
+  `Path=/`; `__Secure-` with a path is the strongest prefix available that keeps
+  the narrow path. `HttpOnly`, `Secure` and `SameSite=Strict` are mandatory; the
+  exchange refuses to start a v2 deployment over anything but HTTPS.
+- **Sealed, not just signed.** The value is `fsc1.<key id>.<nonce>.<ciphertext and
+  tag>` (base64url), AES-256-GCM from the platform library (no new dependency)
+  under a key derived by HKDF-SHA256 from an operator secret, `sealingKey`, with
+  its own derivation label. The plaintext is `{application, refreshToken
+  (the application-bound `fgb2` token), expiresAt}`. The associated data is the
+  format version, the application id and the cookie name, so a cookie cannot be
+  replayed against another application or under another name, and a changed byte
+  fails authentication. A fresh random 96-bit nonce is drawn for every seal.
+- **Why encrypt:** the cookie passes through proxies, logs and the person's disk;
+  the sealed value must not reveal a provider token to any of them.
+- **Keys.** `sealingKey` is a separate operator secret from the binding key and the
+  client secret (different purpose, different compromise impact), with the same
+  `current` and `previous` overlap and rotation procedure as DF-FIDES-2026-0017.
+  The key id selects the key to unseal. Removing `previous` signs out every person
+  whose cookie was sealed under it (`cookie_invalid`, then sign in again).
+- **Stateless.** No cookie is recorded server-side; DF-FIDES-2026-0004 and the
+  statelessness limits in DF-FIDES-2026-0012 are unchanged (a stolen cookie
+  cannot be revoked by Fides until the provider rotates the token under it).
+- **Size.** About a kilobyte; far below the 4 KiB cookie limit.
+
+### 7.4 Same-site requirement, CORS and CSRF
+
+- **Same site.** Browsers withhold cookies from cross-site requests, so the exchange
+  host and every registered application origin MUST share a registrable domain
+  (the application at `app.echelonfoundry.com`, the exchange at
+  `auth.echelonfoundry.com`). Hosts on a public suffix (`*.cloudfront.net`,
+  `*.execute-api.amazonaws.com`, `*.github.io`) are cross-site to one another and
+  cannot use v2. The exchange validates this at start-up against the registered
+  origins and refuses to serve `/v2` when it does not hold, instead of failing
+  silently in browsers.
+- **CORS with credentials.** Responses to a registered origin add
+  `Access-Control-Allow-Credentials: true`; the allowed origin is always that
+  exact origin (it already is: never `*`), and `Vary: Origin` stays. The client
+  sends `credentials: "include"` (the WASM client's fetch port changes).
+- **CSRF.** `SameSite=Strict` already stops cross-site sends. As defence in depth
+  the exchange refuses any `/v2` request whose `Origin` is not a registered origin
+  or whose `Sec-Fetch-Site`, when present, is `cross-site`, and requires
+  `Content-Type: application/json` (not a form type). Nothing reads the cookie on
+  a `GET`; there are no `GET` endpoints.
+
+### 7.5 Retention modes under v2
+
+The refresh token is out of script's reach in every mode, so the modes now govern
+the **access token** (eight hours) and the cookie's lifetime:
+
+| Mode | Access token | Cookie |
+|---|---|---|
+| `MemoryOnly` | memory | session cookie (no `Max-Age`; ends with the browser session) |
+| `SessionScoped` | tab session storage | session cookie |
+| `Persistent consent` | local storage | `Max-Age` equal to the refresh token's remaining lifetime |
+
+Because the cookie, not memory, now carries the session, a reload no longer ends
+a `MemoryOnly` session: on start the client calls `/v2/refresh` and resumes (an
+`expired` answer means signed out). This is a behaviour change from 0.2.0, which
+is why it belongs to a major version, and it is the first question for the owner in
+DF-FIDES-2026-0019. The `retention` request field only chooses persistent or
+session cookie; the exchange cannot tell what the client does with the access
+token.
+
+### 7.6 Tabs, refresh and sign-out
+
+- The browser's cookie jar is shared by every tab, so a refresh in one tab
+  rotates the cookie for all of them. Two tabs refreshing at once would both
+  present the same single-use token; the second is refused. The client therefore
+  keeps its cross-tab refresh lock (section 6; FID-SES-006), and after taking it
+  re-reads the stored access token (a sibling may already have refreshed) before
+  calling the exchange.
+- `SignOut` clears local state, tells the other tabs, and calls `/v2/revoke`,
+  which deletes the cookie. If the exchange is unreachable the cookie cannot be
+  deleted from the client (it is `HttpOnly`); the client reports the revocation as
+  not confirmed, exactly as today, and the cookie lapses with its own expiry.
+  An application that needs a guaranteed local end can only rely on the exchange
+  answering.
+
+### 7.7 Compatibility and migration
+
+A 3.0.0 client against a 2.x exchange gets `not_found` from `/v2` and reports the
+exchange as unavailable; a 2.x client keeps using `/v1`. An existing `Persistent`
+session (refresh token in local storage) is not migrated: on first run of a v2
+client the stored session is discarded and the person signs in again, because
+moving a refresh token into the cookie from script would require script to hold it
+once more. Applications must also move the exchange to a host on their own site
+(for example `auth.<domain>`); the AWS template and deployment script take the
+custom domain already (FID-HOST-003).
+
+### 7.8 Verification needed before FID-SES-008 can be verified
+
+| Level | What it must show |
+|---|---|
+| unit | Seal and unseal round trip; tampering, a wrong application, a wrong cookie name, an expired value and a removed key are `cookie_invalid`; nonces never repeat; the plaintext never appears in the value |
+| simulated-provider | `/v2/token`, `/v2/refresh`, revoke and rotation against the GitHub simulator: no response body contains a refresh token; every refresh sets a new cookie; a cookie from application B is refused for application A |
+| emulated-host | The `Set-Cookie` attributes survive the Lambda/HTTP adapter exactly; CORS credentials headers are present only for registered origins; start-up refuses a non-same-site origin |
+| browser-wasm | In a real browser (Playwright) the cookie is absent from `document.cookie`, is sent on a same-site fetch and is not sent cross-site |
+| live-provider | GitHub's refresh-token rotation works through the cookie, and a stolen older cookie is refused by GitHub after rotation |
+
+Until each level has a test, FID-SES-008 stays at most `implemented-unverified`.

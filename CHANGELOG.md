@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+Token retention guidance and the sealed-cookie design (WI-0040; FID-SES-008 evidence; DF-FIDES-2026-0015, DF-FIDES-2026-0019).
+Documentation and tests only; no released behaviour changed and nothing was deployed.
+
+- **Client guide 1.4.0**: states that `Persistent` keeps a six-month refresh token readable by
+  page script, that applications must not enable persistence by default, and that a strict
+  Content Security Policy is a condition of use.
+- **Protocol 2.5.1 (documentation only)**: section 7 designs the sealed `HttpOnly` refresh cookie
+  as wire `/v2` (protocol 3.0.0): per-application `__Secure-` cookie, AES-256-GCM under a new
+  operator `sealingKey`, same-site exchange host, CSRF and verification plan. Design only.
+- **DF-FIDES-2026-0019 (proposed)**: records the choices and four owner questions that gate the
+  build. FID-SES-008 moves from `missing` to `implemented-unverified`; the cookie itself is
+  WI-0064. SEC-THR-124 and SEC-THR-125 record the design's own threats.
+- **Tests**: `RetentionGuidanceTests` (guide, no default persistence, design present).
+
 Adversarial verification suite (WI-0027; FID-TEST-006..009 evidence).
 Nothing here was deployed.
 
