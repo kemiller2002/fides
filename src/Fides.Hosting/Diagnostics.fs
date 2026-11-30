@@ -25,9 +25,15 @@ module Diagnostics =
     let configure (version: string option) (sinks: Sinks.Sink list) =
         { Aegis.configure "Fides.Exchange" version sinks with Persistence = Blocking }
 
-    /// The scope of one request: the operation, which is public.
-    let scope (config: AegisConfig) (operation: string) =
-        Aegis.scope config $"Fides.Exchange.{operation}" (Map.ofList [ "operation", Public operation ])
+    /// The scope of one request: the operation and the correlation identifier,
+    /// both public. Every fault classified in this scope carries the
+    /// identifier, so an operator can join a fault to its audit line, its
+    /// access-log entry and a person's support reference (FID-OPS-004).
+    let scope (config: AegisConfig) (correlation: string) (operation: string) =
+        Aegis.scope
+            config
+            $"Fides.Exchange.{operation}"
+            (Map.ofList [ "operation", Public operation; "correlationId", Public correlation ])
 
     /// The failure an exception stands for: a task or async boundary wraps it
     /// in an AggregateException holding exactly one inner exception.

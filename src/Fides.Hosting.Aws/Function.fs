@@ -16,7 +16,13 @@ module Function =
 
     let handle (aegis: Aegis.AegisConfig) (configuration: Configuration) (ports: Ports) (request: APIGatewayHttpApiV2ProxyRequest) (context: ILambdaContext) =
         task {
-            let! response, line = Host.handle aegis configuration ports (Translation.toHostRequest request)
+            // The API Gateway request id joins the audit line to the access log;
+            // the Lambda request id is the fallback for a direct invocation.
+            let platform =
+                Translation.platformRequestId request
+                |> Option.orElse (if isNull (box context) then None else Option.ofObj context.AwsRequestId)
+
+            let! response, line = Host.handleCorrelated aegis configuration ports platform (Translation.toHostRequest request)
 
             context.Logger.LogInformation line
 

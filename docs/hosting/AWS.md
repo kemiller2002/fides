@@ -75,6 +75,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "edit-app and DNS-aware check (WI-0045)"
+    EXE-20261130T100323917Z-67ffa1e3:
+      operations: [modified]
+      at: 2026-11-30T10:22:01Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Operational security: correlation ids, alarms, runbooks, supply chain (WI-0030)"
 ---
 
 # Deploying the Fides exchange to AWS
@@ -243,6 +253,7 @@ environment:
 | `CodeBucket`, `CodeKey` | `my-artifacts`, `fides/0.1.0/fides-exchange-linux-arm64.zip` | no |
 | `ThrottleRatePerSecond`, `ThrottleBurst` | `20`, `40` (defaults) | no |
 | `LogRetentionDays` | `30` (default) | no |
+| `AlarmEmail` | `operator@example.com`, or empty (default) | no (an address) |
 
 ## Build and deploy (for the operator; not run here)
 
@@ -308,8 +319,54 @@ DF-FIDES-2026-0016 every Echelon application; applications must disclose that.
   client IP addresses, the default `execute-api` endpoint disabled, and a
   regional custom domain with TLS 1.2. CORS is answered by the function's
   exact allow-list, not by API Gateway.
-- Log groups with bounded retention. Logs carry only the operation, the
-  registered application, the outcome code and the duration.
+- Log groups with bounded retention. The function's audit line carries only
+  the operation, the registered application, the outcome code, the
+  provider-qualified principal once the person was identified (for example
+  `github:583231`, FID-OPS-007), the correlation id and the duration. No token,
+  code, verifier or secret reaches any log (tests scan every operation).
+- API Gateway access logs with exactly five fields: `requestId`, `routeKey`,
+  `status`, `latency` and `integrationStatus` (FID-OPS-002). No header, body,
+  query string, authorizer claim or address; a template test fails any
+  addition.
+- Correlation: every response returns `X-Fides-Request-Id`, the id that is
+  `requestId` in the access log and `correlationId` in the audit line and in
+  every Aegis fault. A person's support reference finds all three
+  (FID-OPS-004).
+- An SNS topic (output `AlarmTopicArn`; set `AlarmEmail` to subscribe an
+  address) and CloudWatch alarms on the function's log group (FID-OPS-003):
+  `ConfigurationUnavailable` and `ProviderContractViolation` and
+  `UnexpectedFailure` on one occurrence, `ProviderUnavailable` on five in five
+  minutes. A quiet period is healthy (`notBreaching`).
+
+## Operating the exchange
+
+- **Smoke test.** `scripts/smoke-test.sh --url https://<host> --origin
+  https://<registered origin>` checks the preflight from each registered origin,
+  the refusal of an unregistered one, a typed refusal of a malformed request
+  and the correlation header, then asks for confirmation of one live sign-in.
+  It passes only with that confirmation (FID-OPS-013); the scripts' result is
+  `INCOMPLETE` without it. Run it after every deployment and before relying on
+  one. The owner decided on 2026-11-10 to run production only, so there is no
+  earlier environment to catch a mistake.
+- **Runbooks.** `docs/runbooks/` holds the incident procedures (client-secret
+  compromise, a leaked token class, a compromised release, a provider-side
+  incident) and the secret-rotation procedure and its rehearsal record. None has
+  been rehearsed yet.
+- **Rotation without downtime.** Add a second client secret at GitHub, store it
+  in Secrets Manager, wait ten minutes for the five-minute cache, then delete
+  the first. See `docs/runbooks/client-secret-rotation.md`; existing sessions
+  must sign in again after a rotation (WI-0051).
+- **Verifying a release asset.** `scripts/verify-release-asset.sh ASSET
+  checksums.txt` refuses an asset whose checksum or Sigstore attestation does
+  not verify (FID-OPS-010).
+- **Per-source and per-application rate limits are not in the template.** The
+  stage throttle is global (FID-OPS-005). An API Gateway HTTP API cannot have
+  an AWS WAF web ACL attached, so a per-source limit needs an edge (for
+  example CloudFront with a rate-based rule) in front of the API, which is an
+  architecture and cost decision for the owner (WI-0058, FID-OPS-006). Until
+  then, `Origin` is never treated as authentication: it only selects CORS
+  headers, and what authenticates a request is its single-use code and PKCE
+  verifier, or the bound refresh token.
 
 ## Verification without deploying
 

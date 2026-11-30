@@ -45,6 +45,8 @@
     <Compile Include="ClientEndToEndTests.fs" />
     <Compile Include="TenantClientTests.fs" />
     <Compile Include="ArcaBridgeTests.fs" />
+    <Compile Include="SupplyChainTests.fs" />
+    <Compile Include="RunbookTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

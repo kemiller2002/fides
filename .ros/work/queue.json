@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 58,
+  "nextSeq": 62,
   "items": [
     {
       "id": "WI-0001",
@@ -729,10 +729,10 @@
         "fides,operations,security"
       ],
       "priority": "medium",
-      "status": "captured",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:19.287Z",
-      "updatedAt": "2026-11-09T14:39:19.287Z",
+      "updatedAt": "2026-11-30T10:22:22Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
@@ -1344,6 +1344,90 @@
       "attachments": [],
       "createdAt": "2026-11-30T09:20:43Z",
       "updatedAt": "2026-11-30T09:20:43Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0058",
+      "title": "Per-source and per-application rate limiting for the Fides exchange (FID-OPS-006): an API Gateway HTTP API cannot have an AWS WAF web ACL attached, so a per-source limit needs an edge in front of the API (for example CloudFront with a rate-based rule), which is an architecture, cost and latency decision for the owner; also confirm the WAF limitation against AWS documentation. Stage throttling (FID-OPS-005) and the Origin-is-not-authentication statement (docs/hosting/AWS.md, THREAT-MODEL SEC-THR-114) are in place.",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T10:18:40.651Z",
+      "updatedAt": "2026-11-30T10:18:40.651Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0059",
+      "title": "Live operations verification of the Fides exchange (FID-OPS-012, FID-OPS-013, FID-OPS-014): run the deployment smoke test scripts/smoke-test.sh with one live sign-in against the production exchange, rehearse client-secret rotation per docs/runbooks/client-secret-rotation.md and one incident runbook, commit the rehearsal records under docs/runbooks/rehearsals/, and confirm the alarms and the correlation id end to end in CloudWatch. Needs the operator's AWS account and GitHub App; nothing here runs against either.",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T10:18:41.098Z",
+      "updatedAt": "2026-11-30T10:18:41.098Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0060",
+      "title": "Release supply-chain evidence for Fides (FID-OPS-009, FID-OPS-010): run the release workflow once with the pinned SBOM generator and vulnerability gate and attach the run as evidence, then show Conditor refusing a tampered Fides release asset (positive: a genuine asset installs; negative: a modified asset is refused). Needs a GitHub Actions release run and a Conditor install; scripts/verify-release-asset.sh is tested locally.",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T10:18:41.513Z",
+      "updatedAt": "2026-11-30T10:18:41.513Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0061",
+      "title": "Owner review of the Fides threat model (FID-OPS-011): review docs/security/THREAT-MODEL.md, accept or amend its statuses (SEC-THR-113..116 changed with WI-0030), and re-review before the first production deployment. Every threat already names requirements that exist (RunbookTests).",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T10:18:41.946Z",
+      "updatedAt": "2026-11-30T10:18:41.946Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

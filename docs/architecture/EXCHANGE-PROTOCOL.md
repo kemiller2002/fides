@@ -372,6 +372,20 @@ exchange answers with `Access-Control-Allow-Origin: <that origin>`,
 `Access-Control-Max-Age: 600`. It never answers `*` and never allows
 credentials. An unregistered origin gets no CORS headers.
 
+### 4.1 The correlation header (FID-OPS-004)
+
+Every response, including a refusal and `internal_error`, carries
+`X-Fides-Request-Id: <id>`: the hosting platform's request id (on AWS, API
+Gateway's `$context.requestId`, which the access log records as `requestId`),
+or a random 32-hex-character id when the platform gave none. A response that
+carries CORS headers also carries `Access-Control-Expose-Headers:
+X-Fides-Request-Id`, so a browser application can show it as a support
+reference. The same id is `correlationId` in the host's audit line and in
+every Aegis fault for the request. The exchange never reads an id from the
+request: a caller-supplied `X-Fides-Request-Id`, `X-Request-Id` or similar
+header is ignored, so a caller cannot choose the reference or inject a log
+line. The header is additive and does not change the protocol version.
+
 ## 5. Client callback outcomes
 
 | Outcome | When | Exchange called? |

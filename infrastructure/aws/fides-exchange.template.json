@@ -84,6 +84,26 @@
         3653
       ],
       "Description": "How long function and access logs are kept."
+    },
+    "AlarmEmail": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^[^@\\s]+@[^@\\s]+$",
+      "Description": "An address that receives the operator alarms (configuration unavailable, provider contract violation, unexpected failure). Empty creates the alarms and their topic without a subscriber; subscribe the topic yourself, for example to a pager."
+    }
+  },
+  "Conditions": {
+    "HasAlarmEmail": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AlarmEmail"
+            },
+            ""
+          ]
+        }
+      ]
     }
   },
   "Resources": {
@@ -436,6 +456,212 @@
           "Fn::Sub": "integrations/${Integration}"
         }
       }
+    },
+    "AlarmTopic": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": {
+        "TopicName": {
+          "Fn::Sub": "fides-exchange-${EnvironmentName}-alarms"
+        },
+        "DisplayName": "Fides exchange alarms",
+        "Tags": [
+          {
+            "Key": "system",
+            "Value": "fides"
+          },
+          {
+            "Key": "environment",
+            "Value": {
+              "Ref": "EnvironmentName"
+            }
+          }
+        ]
+      }
+    },
+    "AlarmEmailSubscription": {
+      "Type": "AWS::SNS::Subscription",
+      "Condition": "HasAlarmEmail",
+      "Properties": {
+        "TopicArn": {
+          "Ref": "AlarmTopic"
+        },
+        "Protocol": "email",
+        "Endpoint": {
+          "Ref": "AlarmEmail"
+        }
+      }
+    },
+    "ConfigurationUnavailableFilter": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "FunctionLogGroup"
+        },
+        "FilterPattern": "\"FIDES.CONFIGURATION.UNAVAILABLE\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Fn::Sub": "Fides/${EnvironmentName}"
+            },
+            "MetricName": "ConfigurationUnavailable",
+            "MetricValue": "1",
+            "DefaultValue": 0
+          }
+        ]
+      }
+    },
+    "ConfigurationUnavailableAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "fides-exchange-${EnvironmentName}-ConfigurationUnavailable"
+        },
+        "AlarmDescription": "The exchange could not read or use its client secret: sign-in is down for everyone. See docs/runbooks/client-secret-compromise.md and docs/runbooks/provider-incident.md (FID-OPS-003).",
+        "Namespace": {
+          "Fn::Sub": "Fides/${EnvironmentName}"
+        },
+        "MetricName": "ConfigurationUnavailable",
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    },
+    "ProviderContractViolationFilter": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "FunctionLogGroup"
+        },
+        "FilterPattern": "\"FIDES.PROVIDER.CONTRACT_VIOLATION\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Fn::Sub": "Fides/${EnvironmentName}"
+            },
+            "MetricName": "ProviderContractViolation",
+            "MetricValue": "1",
+            "DefaultValue": 0
+          }
+        ]
+      }
+    },
+    "ProviderContractViolationAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "fides-exchange-${EnvironmentName}-ProviderContractViolation"
+        },
+        "AlarmDescription": "GitHub answered in a way Fides does not accept. See docs/runbooks/provider-incident.md (FID-OPS-003).",
+        "Namespace": {
+          "Fn::Sub": "Fides/${EnvironmentName}"
+        },
+        "MetricName": "ProviderContractViolation",
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    },
+    "UnexpectedFailureFilter": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "FunctionLogGroup"
+        },
+        "FilterPattern": "\"FIDES.HOST.UNEXPECTED\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Fn::Sub": "Fides/${EnvironmentName}"
+            },
+            "MetricName": "UnexpectedFailure",
+            "MetricValue": "1",
+            "DefaultValue": 0
+          }
+        ]
+      }
+    },
+    "UnexpectedFailureAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "fides-exchange-${EnvironmentName}-UnexpectedFailure"
+        },
+        "AlarmDescription": "An exception escaped the exchange and a person was answered with internal_error. Search the function log group for the correlation id (FID-OPS-004).",
+        "Namespace": {
+          "Fn::Sub": "Fides/${EnvironmentName}"
+        },
+        "MetricName": "UnexpectedFailure",
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    },
+    "ProviderUnavailableFilter": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "FunctionLogGroup"
+        },
+        "FilterPattern": "\"FIDES.PROVIDER.UNAVAILABLE\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Fn::Sub": "Fides/${EnvironmentName}"
+            },
+            "MetricName": "ProviderUnavailable",
+            "MetricValue": "1",
+            "DefaultValue": 0
+          }
+        ]
+      }
+    },
+    "ProviderUnavailableAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "fides-exchange-${EnvironmentName}-ProviderUnavailable"
+        },
+        "AlarmDescription": "GitHub was unreachable or failing for five or more sign-ins within five minutes. Check GitHub's status page, then docs/runbooks/provider-incident.md.",
+        "Namespace": {
+          "Fn::Sub": "Fides/${EnvironmentName}"
+        },
+        "MetricName": "ProviderUnavailable",
+        "Statistic": "Sum",
+        "Period": 300,
+        "EvaluationPeriods": 1,
+        "Threshold": 5,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
     }
   },
   "Outputs": {
@@ -466,6 +692,12 @@
     "FunctionName": {
       "Value": {
         "Ref": "Function"
+      }
+    },
+    "AlarmTopicArn": {
+      "Description": "Subscribe a pager or channel to this topic to receive the operator alarms.",
+      "Value": {
+        "Ref": "AlarmTopic"
       }
     }
   }

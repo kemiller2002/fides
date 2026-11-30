@@ -42,9 +42,14 @@ let aws: Implementation =
         let aegis, _ = Collecting.aegis ()
         let response = (Function.handle aegis ExchangeFixture.configuration ports event context).GetAwaiter().GetResult()
 
+        // The correlation header is the host's addition to every response
+        // (FID-OPS-004): it must be there, and the core does not have it.
+        let hostAdded = set [ Host.CorrelationHeader; "Access-Control-Expose-Headers" ]
+        Assert.True(response.Headers.ContainsKey Host.CorrelationHeader, "every response returns the correlation identifier")
+
         handler.World,
         { Status = response.StatusCode
-          Headers = [ for KeyValue(k, v) in response.Headers -> k, v ]
+          Headers = [ for KeyValue(k, v) in response.Headers do if not (hostAdded.Contains k) then k, v ]
           Body = string response.Body
           Log = logger.Buffer.ToString() }
 

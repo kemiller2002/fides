@@ -31,12 +31,17 @@ module Service =
         override this.ToString() = this.Display
 
     /// What the host may log about a request. It holds no request or response
-    /// content: the operation, the application only if it is registered, and
-    /// the outcome code (FID-EXC-005).
+    /// content: the operation, the application only if it is registered, the
+    /// outcome code (FID-EXC-005) and, once the exchange had identified the
+    /// person, the provider-qualified principal such as `github:583231`
+    /// (FID-OPS-007). A principal is an identifier, never a credential. The
+    /// correlation identifier is the host's, added where the platform's
+    /// request id is known (FID-OPS-004).
     type AuditRecord =
         { Operation: string
           Application: string option
-          Outcome: string }
+          Outcome: string
+          Principal: string option }
 
     let header (name: string) (request: HostRequest) =
         request.Headers
@@ -95,8 +100,9 @@ module Service =
         | p when p = RevokeGrantPath -> "revoke_grant"
         | _ -> "unknown"
 
-    let private audit configuration (request: HostRequest) outcome =
-        { Operation = operationName request.Path
+    let private audit configuration (request: HostRequest) (principal: Principal option) outcome =
+        { Principal = principal |> Option.map Principal.value
+          Operation = operationName request.Path
           Application =
             Protocol.application request.Body
             |> Option.filter (fun name -> (Exchange.registered configuration name).IsSome)
@@ -138,7 +144,7 @@ module Service =
 
     /// Answers one request.
     let handle (configuration: Configuration) (request: HostRequest) : Effect<HostResponse * AuditRecord> =
-        let finish response outcome = Done(response, audit configuration request outcome)
+        let finish response outcome = Done(response, audit configuration request None outcome)
 
         let refused refusal =
             finish (refuse configuration request refusal) (code refusal)
@@ -152,11 +158,11 @@ module Service =
             match decode request with
             | None -> refused MalformedRequest
             | Some operation ->
-                Exchange.run configuration (header "Origin" request) operation
-                |> Effect.bind (fun result -> Effect.now |> Effect.map (fun now -> result, now))
-                |> Effect.map (fun (result, now) ->
+                Exchange.runAudited configuration (header "Origin" request) operation
+                |> Effect.bind (fun audited -> Effect.now |> Effect.map (fun now -> audited, now))
+                |> Effect.map (fun (audited, now) ->
                     let response, outcome =
-                        match result with
+                        match audited.Result with
                         | Ok(Exchange.SignedIn(grant, identity, tenancy)) ->
                             respond configuration request 200 (encodeGrantAtWith now grant (Some { identity with AuthenticatedAt = Some now }) tenancy), "signed_in"
                         | Ok(Exchange.Refreshed(grant, tenancy)) -> respond configuration request 200 (encodeGrantAtWith now grant None tenancy), "refreshed"
@@ -165,5 +171,5 @@ module Service =
                         | Ok Exchange.GrantRevoked -> respond configuration request 204 "", "grant_revoked"
                         | Error refusal -> refuse configuration request refusal, code refusal
 
-                    response, audit configuration request outcome)
+                    response, audit configuration request audited.Principal outcome)
         | _, true -> refused MethodNotAllowed

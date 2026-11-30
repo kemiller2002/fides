@@ -132,6 +132,20 @@ Fides is the common Echelon authentication and single sign-on (SSO) identity bou
   test is WI-0057. Redeploy the AWS template (new routes) before an
   application calls it. Catalogue now: 63 verified, 15 implemented-unverified,
   34 missing, 12 blocked, 7 deferred.
+- Operational security (WI-0030, 2026-11-30): every response returns
+  `X-Fides-Request-Id`, the same id as `correlationId` in the audit line and
+  every Aegis fault (FID-OPS-004); the audit names the provider-qualified
+  principal once identified and never a secret, with a scan of every
+  operation's logs (FID-OPS-007); the template has an SNS topic and four
+  alarms (FID-OPS-003) and an access-log format pinned to five fields
+  (FID-OPS-002). Workflow actions are pinned by SHA, a vulnerability gate and a
+  CycloneDX SBOM are in the release workflow, and `scripts/verify-release-asset.sh`
+  refuses a tampered asset (FID-OPS-009, FID-OPS-010). `scripts/smoke-test.sh`
+  and the runbooks in `docs/runbooks/` exist but nothing has run against a
+  live deployment: WI-0059 (smoke test, rehearsals), WI-0060 (first release
+  run, Conditor refusal), WI-0061 (threat-model review), and per-source rate
+  limiting is WI-0058 (needs an edge in front of the HTTP API). Catalogue now:
+  67 verified, 18 implemented-unverified, 28 missing, 11 blocked, 7 deferred.
 - Pins are current with echelon-current 1.43.0 (Praxis 3.26.0, Ordo
   1.20.0, Dokimos 0.11.1, Arca 0.7.1; WI-0049). WI-0034's first step is
   therefore done; its Dokimos requirement verification is still open.
