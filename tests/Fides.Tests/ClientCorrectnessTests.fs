@@ -41,7 +41,7 @@ let private session (accessExpiry: DateTimeOffset) (refreshExpiry: DateTimeOffse
           RefreshToken = Secret.create "ghr_fake_s"
           RefreshTokenExpiresAt = refreshExpiry }
       Identity = { Provider = ProviderId "github"; Subject = "583231"; Login = "octocat"; Name = None; AuthenticatedAt = None }
-      Retention = SessionScoped }
+      Retention = SessionScoped; Tenancy = None }
 
 let private decision =
     function

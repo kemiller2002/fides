@@ -28,6 +28,9 @@
     <Compile Include="ConfigurationTests.fs" />
     <Compile Include="ExchangeSecurityTests.fs" />
     <Compile Include="ApplicationBindingTests.fs" />
+    <Compile Include="TenantFixture.fs" />
+    <Compile Include="TenantModelTests.fs" />
+    <Compile Include="TenantExchangeTests.fs" />
     <Compile Include="CoreBoundaryTests.fs" />
     <Compile Include="ConformanceSuiteTests.fs" />
     <Compile Include="ReleaseTests.fs" />
@@ -39,6 +42,7 @@
     <Compile Include="SessionLifecycleTests.fs" />
     <Compile Include="IdentityModelTests.fs" />
     <Compile Include="ClientEndToEndTests.fs" />
+    <Compile Include="TenantClientTests.fs" />
     <Compile Include="ArcaBridgeTests.fs" />
   </ItemGroup>
   <ItemGroup>

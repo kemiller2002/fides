@@ -18,6 +18,10 @@ type ProviderCapability =
     | Revocation
     /// The provider can tell whether a token can read a repository.
     | RepositoryAccess
+    /// The provider can list the organizations the token's person belongs to
+    /// (FID-ORG-002). Membership is the provider's fact, read with the
+    /// person's own token and never asserted by a client.
+    | OrganizationMemberships
 
 /// The one key applications use for a person: provider-qualified, as
 /// `<provider>:<subject>` (FID-IDN-003). Two providers never collide, a login
@@ -45,6 +49,42 @@ module Principal =
         match text.IndexOf ':' with
         | i when i > 0 -> create (ProviderId(text.Substring(0, i))) (text.Substring(i + 1))
         | _ -> None
+
+/// The one key applications use for an organization (FID-ORG-001): the
+/// provider's immutable numeric organization id, provider-qualified, as
+/// `<provider>-org:<id>` (`github-org:9919`). Never the organization's name,
+/// which can change and be registered again by someone else.
+type OrganizationKey = private OrganizationKey of string
+
+module OrganizationKey =
+    let private numeric (id: string) =
+        id.Length > 0 && id.Length <= 18 && id[0] <> '0' && id |> Seq.forall Char.IsAsciiDigit
+
+    /// The key for a provider's numeric organization id; `None` when the id is
+    /// not a positive integer without leading zeros, or the provider could not
+    /// split back out of the text.
+    let create (ProviderId provider) (id: string) =
+        let clean = provider.Length > 0 && provider |> Seq.forall (fun c -> Char.IsAsciiLetterOrDigit c || c = '_')
+
+        if clean && numeric id then Some(OrganizationKey(provider + "-org:" + id)) else None
+
+    /// `github-org:9919`. Stable, safe to store, log and compare.
+    let value (OrganizationKey text) = text
+
+    /// Whether the key is a `provider` organization's.
+    let isOf (ProviderId provider) (OrganizationKey text) = text.StartsWith(provider + "-org:", StringComparison.Ordinal)
+
+    let parse (text: string) =
+        match text.IndexOf "-org:" with
+        | i when i > 0 -> create (ProviderId(text.Substring(0, i))) (text.Substring(i + 5))
+        | _ -> None
+
+/// One organization the person belongs to, as the provider reports it for the
+/// person's token. `Login` is for display only and is never a key
+/// (FID-ORG-001); identity and membership stay separate (FID-ORG-002).
+type Membership =
+    { Organization: OrganizationKey
+      Login: string }
 
 /// Who the person is, as the provider reports it for a token (FID-PRV-003).
 /// `Subject` is the provider's stable account id; `Login` is for display.
@@ -151,7 +191,11 @@ type IdentityProvider =
       Revocation: ClientCredentials -> AccessToken -> ProviderRequest
       ReadRevocation: HttpOutcome -> Result<unit, ProviderRefusal>
       RepositoryAccessRequest: AccessToken -> RepositoryName -> ProviderRequest
-      ReadRepositoryAccess: HttpOutcome -> Result<RepositoryAccessResult, ProviderRefusal> }
+      ReadRepositoryAccess: HttpOutcome -> Result<RepositoryAccessResult, ProviderRefusal>
+      /// The organizations the token's person actively belongs to. Pending
+      /// invitations are not memberships.
+      MembershipsRequest: AccessToken -> ProviderRequest
+      ReadMemberships: HttpOutcome -> Result<Membership list, ProviderRefusal> }
 
 /// Provider operations as effects, the same for every provider.
 module Provider =
@@ -183,6 +227,11 @@ module Provider =
     /// Whether the token can read a repository.
     let repositoryAccess (provider: IdentityProvider) accessToken repository =
         provider.RepositoryAccessRequest accessToken repository |> send |> map provider.ReadRepositoryAccess
+
+    /// The organizations the token's person belongs to, asked of the provider
+    /// with the person's own token alone (FID-ORG-002, FID-DATA-008).
+    let memberships (provider: IdentityProvider) accessToken =
+        provider.MembershipsRequest accessToken |> send |> map provider.ReadMemberships
 
 /// The providers an exchange or client can use, by id. Adding a provider adds
 /// an entry here and changes nothing in the applications (FID-PRV-004).

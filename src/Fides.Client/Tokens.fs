@@ -80,9 +80,12 @@ module Tokens =
         match outcome with
         | Failed _ -> Unreachable(Protocol.code Protocol.ProviderUnavailable)
         | Responded { Status = 200; Body = body } ->
-            match Protocol.decodeGrantReceivedAt requestedAt body with
-            | Some(grant, _) -> Renewed { session with Grant = grant }
-            | None -> Unreachable(Protocol.code Protocol.ProviderContractViolation)
+            // The tenancy is replaced by what the exchange just derived: a
+            // refresh never carries an organization over by itself (FID-ORG-003).
+            match Protocol.decodeGrantReceivedAt requestedAt body, Protocol.decodeTenancy body with
+            | Some(grant, _), Protocol.NoTenancy -> Renewed { session with Grant = grant; Tenancy = None }
+            | Some(grant, _), Protocol.Tenancy view -> Renewed { session with Grant = grant; Tenancy = Some view }
+            | _ -> Unreachable(Protocol.code Protocol.ProviderContractViolation)
         | Responded response ->
             match Protocol.decodeRefusal response.Body with
             | Some Protocol.RefreshRejected -> Rejected
@@ -90,6 +93,10 @@ module Tokens =
             // repository, or is refused outright: the exchange revoked it, and
             // the session ends (FID-AUZ-008).
             | Some Protocol.RepositoryAccessDenied
+            // The person no longer belongs to any organization the application
+            // serves, or the tenant context did not verify: the grant ends.
+            | Some Protocol.OrganizationAccessDenied
+            | Some Protocol.TenantContextInvalid
             | Some Protocol.IdentityRevoked -> Rejected
             | Some refusal -> Unreachable(Protocol.code refusal)
             | None -> Unreachable(Protocol.code Protocol.ProviderUnavailable)

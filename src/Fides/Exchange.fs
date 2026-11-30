@@ -12,10 +12,13 @@ module Exchange =
         | ExchangeCode of TokenRequest
         | RefreshTokens of RefreshRequest
         | RevokeToken of RevokeRequest
+        | SwitchOrganization of SwitchRequest
 
+    /// `TenantView option` is `None` for an application with no tenants.
     type Outcome =
-        | SignedIn of TokenGrant * Identity
-        | Refreshed of TokenGrant
+        | SignedIn of TokenGrant * Identity * TenantView option
+        | Refreshed of TokenGrant * TenantView option
+        | Switched of TenantView
         | Revoked
 
     /// Which call a provider refusal came from; the same provider answer means
@@ -25,6 +28,7 @@ module Exchange =
         | RefreshStep
         | IdentityStep
         | RepositoryStep
+        | MembershipStep
         | RevocationStep
 
     let private refusalFor (step: Step) (refusal: ProviderRefusal) =
@@ -33,7 +37,7 @@ module Exchange =
         | _, ClientCredentialsRejected -> ConfigurationUnavailable
         | CodeStep, ProviderRefusal.CodeRejected -> Refusal.CodeRejected
         | RefreshStep, ProviderRefusal.RefreshRejected -> Refusal.RefreshRejected
-        | (IdentityStep | RepositoryStep), TokenRejected -> IdentityRevoked
+        | (IdentityStep | RepositoryStep | MembershipStep), TokenRejected -> IdentityRevoked
         | _ -> ProviderContractViolation
 
     /// The registered application, if the request names one.
@@ -83,7 +87,7 @@ module Exchange =
     /// Accepts a token only while it can read the application's required
     /// repository, checked with the user's token alone (FID-TB-004,
     /// FID-DATA-008). A token that is refused is revoked, not returned.
-    let private requireRepository (application: Application) provider credentials (grant: TokenGrant) (accepted: Result<Outcome, Refusal>) =
+    let private requireRepository (application: Application) provider credentials (grant: TokenGrant) (accepted: Result<'a, Refusal>) =
         effect {
             match application.RequiredRepository with
             | None -> return accepted
@@ -94,6 +98,75 @@ module Exchange =
                 | Error refusal -> return! discard provider credentials grant.AccessToken (refusalFor RepositoryStep refusal)
         }
 
+    /// What a caller wants of the person's tenancy.
+    type private Want =
+        /// Sign-in: the only eligible organization is active, else none.
+        | Default
+        /// Refresh: the tenant the client presented, if any.
+        | Keep of PresentedTenant option
+        /// A switch to the organization the person asked for.
+        | Switch of OrganizationKey
+
+    /// The person's tenancy, derived now from the provider with their own token
+    /// alone (FID-ORG-002, FID-DATA-008): their active memberships, narrowed to
+    /// the organizations the operator configured, and the active tenant. A
+    /// presented organization is verified and then checked against those
+    /// memberships; failing either denies (FID-ORG-007, FID-DATA-003). No
+    /// repository of any organization is contacted. An application without
+    /// tenants has no tenancy.
+    let private tenancy (application: Application) provider credentials (token: AccessToken) (principal: Principal option) (want: Want) =
+        match application.Tenants, principal with
+        | [], _ -> Done(Ok None)
+        | _, None -> Done(Error ProviderContractViolation)
+        | _, Some principal ->
+            effect {
+                match! Provider.memberships provider token with
+                | Error refusal -> return Error(refusalFor MembershipStep refusal)
+                | Ok reported ->
+                    let eligible = Tenancy.eligible application reported
+
+                    let activeFor organization =
+                        Tenancy.activate application principal eligible organization
+                        |> Option.map (Tenancy.sign credentials application.Id)
+
+                    let viewOf eligible active = Ok(Some(Tenancy.view eligible active))
+
+                    match eligible, want with
+                    | [], _ -> return Error OrganizationAccessDenied
+                    | _, Switch organization ->
+                        match activeFor organization with
+                        | Some active -> return viewOf eligible (Some active)
+                        | None -> return Error OrganizationAccessDenied
+                    | [ only ], (Default | Keep None) -> return viewOf eligible (activeFor only.Organization)
+                    | _, (Default | Keep None) -> return viewOf eligible None
+                    | _, Keep(Some presented) ->
+                        match Tenancy.verify credentials application.Id principal presented with
+                        | None -> return Error TenantContextInvalid
+                        // A membership that ended since leaves no active tenant:
+                        // nothing carries over from the organization left.
+                        | Some organization -> return viewOf eligible (activeFor organization)
+            }
+
+    /// The person's principal, resolved again only when the application has
+    /// tenants to bind a context to.
+    let private principalFor (application: Application) provider (token: AccessToken) =
+        match application.Tenants with
+        | [] -> Done(Ok None)
+        | _ -> Provider.identify provider token |> map (Result.map Identity.principal)
+
+    /// Accepts a token only while it can read the required repository and the
+    /// person still belongs to an organization the application serves. A
+    /// token that is refused is revoked, not returned.
+    let private admitted (application: Application) provider credentials (grant: TokenGrant) principal (want: Want) (build: TenantView option -> 'a) =
+        effect {
+            match! requireRepository application provider credentials grant (Ok()) with
+            | Error refusal -> return Error refusal
+            | Ok() ->
+                match! tenancy application provider credentials grant.AccessToken principal want with
+                | Ok view -> return Ok(build view)
+                | Error refusal -> return! discard provider credentials grant.AccessToken refusal
+        }
+
     let private signIn (application: Application) provider credentials (request: TokenRequest) verifier =
         effect {
             match! Provider.exchangeCode provider credentials (Secret.create request.Code) verifier request.RedirectUri with
@@ -102,9 +175,11 @@ module Exchange =
                 match! Provider.identify provider grant.AccessToken with
                 | Error refusal -> return! discard provider credentials grant.AccessToken (refusalFor IdentityStep refusal)
                 | Ok identity ->
+                    let bound = GrantBinding.bind credentials application.Id grant
+
                     return!
-                        requireRepository application provider credentials grant
-                            (Ok(SignedIn(GrantBinding.bind credentials application.Id grant, identity)))
+                        admitted application provider credentials grant (Identity.principal identity) Default (fun view ->
+                            SignedIn(bound, identity, view))
         }
 
     /// Refreshes a grant only through the application that issued it
@@ -119,9 +194,14 @@ module Exchange =
                 match! Provider.refresh provider credentials refreshToken with
                 | Error refusal -> return Error(refusalFor RefreshStep refusal)
                 | Ok grant ->
-                    return!
-                        requireRepository application provider credentials grant
-                            (Ok(Refreshed(GrantBinding.bind credentials application.Id grant)))
+                    let bound = GrantBinding.bind credentials application.Id grant
+
+                    match! principalFor application provider grant.AccessToken with
+                    | Error refusal -> return! discard provider credentials grant.AccessToken (refusalFor IdentityStep refusal)
+                    | Ok principal ->
+                        return!
+                            admitted application provider credentials grant principal (Keep request.Tenant) (fun view ->
+                                Refreshed(bound, view))
             }
 
     /// Revokes an access token only for the application it was issued
@@ -132,6 +212,31 @@ module Exchange =
             |> map (Result.map (fun () -> Revoked) >> Result.mapError (refusalFor RevocationStep))
         else
             Done(Error GrantNotBound)
+
+    /// Switches the organization the person acts in. The person's memberships
+    /// are derived afresh from the provider with the access token, which must
+    /// belong to this application's grant; an organization the person is not a
+    /// member of, or the application does not serve, is denied without any
+    /// repository being contacted (FID-ORG-003, FID-ORG-007).
+    let private switch (configuration: Configuration) (application: Application) provider credentials (request: SwitchRequest) =
+        match OrganizationKey.parse request.Organization with
+        | _ when application.Tenants.IsEmpty -> Done(Error OrganizationAccessDenied)
+        | _ when not (GrantBinding.revocable configuration.UnboundGrants credentials application.Id request.AccessToken request.RefreshToken) ->
+            Done(Error GrantNotBound)
+        | None -> Done(Error MalformedRequest)
+        | Some organization when not (OrganizationKey.isOf application.Provider organization) -> Done(Error MalformedRequest)
+        | Some organization ->
+            let token = Secret.create request.AccessToken
+
+            effect {
+                match! Provider.identify provider token with
+                | Error refusal -> return Error(refusalFor IdentityStep refusal)
+                | Ok identity ->
+                    match! tenancy application provider credentials token (Identity.principal identity) (Switch organization) with
+                    | Ok(Some view) -> return Ok(Switched view)
+                    | Ok None -> return Error OrganizationAccessDenied
+                    | Error refusal -> return Error refusal
+            }
 
     /// Runs one operation. `origin` is the request's `Origin` header.
     let run (configuration: Configuration) (origin: string option) (operation: Operation) : Effect<Result<Outcome, Refusal>> =
@@ -158,3 +263,8 @@ module Exchange =
             | Error refusal -> Done(Error refusal)
             | Ok(application, provider, client) ->
                 withCredentials client (fun credentials -> revokeBound configuration application provider credentials request)
+        | SwitchOrganization request ->
+            match validated configuration origin request.Application with
+            | Error refusal -> Done(Error refusal)
+            | Ok(application, provider, client) ->
+                withCredentials client (fun credentials -> switch configuration application provider credentials request)

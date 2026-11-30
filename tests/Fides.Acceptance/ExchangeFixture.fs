@@ -25,7 +25,15 @@ let configurationDocument =
                               "provider", Some(String "github")
                               "origins", Some(Array(r.Origins |> List.map String))
                               "redirectUris", Some(Array(r.RedirectUris |> List.map String))
-                              "requiredRepository", r.RequiredRepository |> Option.map String ] ] ]
+                              "requiredRepository", r.RequiredRepository |> Option.map String
+                              "tenants",
+                              (if r.Tenants.IsEmpty then None
+                               else
+                                   Some(
+                                       Array
+                                           [ for organization, repositories in r.Tenants ->
+                                                 Object [ "organization", Number organization.Id; "repositories", Array(repositories |> List.map String) ] ]
+                                   )) ] ] ]
     )
 
 let configuration =

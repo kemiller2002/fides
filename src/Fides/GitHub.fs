@@ -82,6 +82,15 @@ module GitHub =
           Headers = bearer token :: apiHeaders endpoints
           Body = NoBody }
 
+    /// The person's active organization memberships, from their own token.
+    /// One page of 100: a person in more organizations than that is shown the
+    /// first 100 only, which can only deny, never grant (FID-ORG-007).
+    let membershipsRequest (endpoints: Endpoints) token =
+        { Method = "GET"
+          Url = endpoints.ApiUrl + "/user/memberships/orgs?state=active&per_page=100"
+          Headers = bearer token :: apiHeaders endpoints
+          Body = NoBody }
+
     /// 5xx, 429 and transport failures are outages; GitHub signals rate
     /// limits with 403 or 429.
     let private failure (status: int) = status >= 500 || status = 429
@@ -154,6 +163,37 @@ module GitHub =
             JsonRead.object read response.Body
             |> Option.defaultValue (Error(ContractViolation "user response lacks id or login"))
 
+    /// Reads `GET /user/memberships/orgs`. Only `state: "active"` entries
+    /// count; a pending invitation is not a membership. The key is the
+    /// organization's numeric id, never its login (FID-ORG-001). An entry
+    /// that cannot be read makes the whole answer a contract violation, so a
+    /// membership is never silently dropped or guessed.
+    let readMemberships (outcome: HttpOutcome) : Result<Membership list, ProviderRefusal> =
+        match outcome with
+        | Failed _ -> Error Unavailable
+        | Responded { Status = 401 } -> Error TokenRejected
+        | Responded response when failure response.Status || response.Status = 403 -> Error Unavailable
+        | Responded response when response.Status <> 200 -> Error(ContractViolation $"memberships endpoint answered {response.Status}")
+        | Responded response ->
+            let entry (item: System.Text.Json.JsonElement) =
+                match JsonRead.string "state" item, JsonRead.child "organization" item with
+                | Some "active", Some organization ->
+                    match JsonRead.int64 "id" organization |> Option.filter (fun n -> n > 0L), JsonRead.string "login" organization with
+                    | Some number, Some login when login.Length > 0 ->
+                        OrganizationKey.create id (string number) |> Option.map (fun key -> Some { Organization = key; Login = login })
+                    | _ -> None
+                | Some _, Some _ -> Some None
+                | _ -> None
+
+            let read items =
+                let entries = items |> List.map entry
+
+                if entries |> List.forall Option.isSome then Some(entries |> List.choose Option.get) else None
+
+            match JsonRead.items read response.Body with
+            | Some memberships -> Ok memberships
+            | None -> Error(ContractViolation "memberships response is malformed")
+
     /// 204 revokes. 404 and 422 mean the token is already unusable, which is
     /// what revocation wants, so they count as revoked.
     let readRevocation (outcome: HttpOutcome) : Result<unit, ProviderRefusal> =
@@ -181,12 +221,13 @@ module GitHub =
     /// GitHub through a GitHub App, at the given endpoints.
     let provider (endpoints: Endpoints) : IdentityProvider =
         { Id = id
-          Capabilities = Set.ofList [ AuthorizationCodeWithPkce; ExpiringTokens; RefreshTokens; Revocation; RepositoryAccess ]
+          Capabilities = Set.ofList [ AuthorizationCodeWithPkce; ExpiringTokens; RefreshTokens; Revocation; RepositoryAccess; OrganizationMemberships ]
           Proves =
             [ "The person controlled the GitHub account at authorization time."
               "The person authorized this GitHub App."
               "The token reaches what the App's permissions, its installations and the person's own access allow."
               "The account's stable numeric id and current login, as GET /user reports them."
+              "The organizations the account actively belongs to, by numeric id, as GET /user/memberships/orgs reports them for the token."
               "Whether a token or refresh grant is still valid, when asked." ]
           AuthorizationUrl = authorizationUrl endpoints
           CodeExchange = codeExchange endpoints
@@ -197,4 +238,6 @@ module GitHub =
           Revocation = revocation endpoints
           ReadRevocation = readRevocation
           RepositoryAccessRequest = repositoryAccessRequest endpoints
-          ReadRepositoryAccess = readRepositoryAccess }
+          ReadRepositoryAccess = readRepositoryAccess
+          MembershipsRequest = membershipsRequest endpoints
+          ReadMemberships = readMemberships }

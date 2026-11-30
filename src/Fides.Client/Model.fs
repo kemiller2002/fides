@@ -43,11 +43,15 @@ type PendingSignIn =
       CreatedAt: DateTimeOffset
       Retention: Retention }
 
-/// A signed-in session.
+/// A signed-in session. `Tenancy` is the person's organizations and active
+/// tenant as the exchange last stated them (protocol 2.2); `None` for an
+/// application with no tenants. It is a view for the application to read, not
+/// an authority: the exchange re-derives it at every refresh and switch.
 type Session =
     { Grant: TokenGrant
       Identity: Identity
-      Retention: Retention }
+      Retention: Retention
+      Tenancy: TenantView option }
 
 /// The session as applications see it (FID-CLI-003).
 type SessionState =

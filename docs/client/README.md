@@ -261,6 +261,42 @@ person's whole grant, which signs them out of every application sharing the
 GitHub App, needs the exchange's client secret and so a new exchange endpoint
 in a later protocol version (WI-0053).
 
+## Organizations and switching (FID-ORG-001..003, FID-ORG-007, FID-DATA-003)
+
+An application that serves several organizations lists them as `tenants` in its
+exchange configuration (an organization's numeric id and its repositories as
+`owner/name`; never a name, never a folder). Fides derives who belongs to which
+from GitHub with the person's own token at every sign-in, refresh and switch;
+it stores nothing, and nothing the browser sends can add a membership.
+
+```fsharp
+client.Tenancy ()                       // Some { Memberships = ...; Active = ... } or None
+client.OnOrganizationChanged (fun key -> dropCachesAndViews key)
+let! result = client.SwitchOrganization organizationKey
+```
+
+- `Tenancy` is a view, not an authority. `Active` holds the tenant the exchange
+  issued, with the operator's repositories for it. Use `Tenancy.permits view
+  repository` before reaching a repository; with no active tenant nothing is
+  permitted. The application hands Arca only those repositories.
+- With one eligible organization it is active after sign-in; with several none
+  is, until the person chooses.
+- A URL segment, query value or form field naming an organization is a request:
+  `Tenancy.requested view text` accepts it as a candidate only if it names one
+  of the person's memberships, and `SwitchOrganization` still asks the exchange.
+  `NotPermitted` means no request was made at all.
+- `SwitchOrganization` clears the active organization first, whatever the
+  answer, and calls `OnOrganizationChanged` with `None`, so a refused switch
+  leaves no data of the previous organization. Drop organization-scoped data,
+  caches and views in that handler. It is also called after a successful switch,
+  when a refresh ended the active membership, when a sibling tab switched (for
+  sessions kept in a store), and at sign-out.
+- A refresh that finds the person in no organization the application serves
+  ends the session as `revoked`; one that finds only the active organization
+  gone keeps the session with no active organization.
+- Memory-only tabs hold separate sessions, so a switch in one tab does not reach
+  another.
+
 ## Session states (FID-CLI-003)
 
 `fides.State()` is one of `SignedOut`, `SigningIn`, `SignedIn identity`,

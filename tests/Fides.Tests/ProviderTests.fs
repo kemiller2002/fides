@@ -31,7 +31,7 @@ let private ok result =
 [<Trait("Verifies", "FID-PRV-001")>]
 let ``the GitHub provider declares its capabilities and what it proves`` () =
     Assert.Equal<Set<ProviderCapability>>(
-        Set.ofList [ AuthorizationCodeWithPkce; ExpiringTokens; RefreshTokens; Revocation; RepositoryAccess ],
+        Set.ofList [ AuthorizationCodeWithPkce; ExpiringTokens; RefreshTokens; Revocation; RepositoryAccess; OrganizationMemberships ],
         github.Capabilities
     )
 

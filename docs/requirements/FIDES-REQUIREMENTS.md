@@ -1436,32 +1436,32 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P0
 - Owner: Application
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2C; SAF-URL-4
-- Rationale: A user-chosen tenant parameter is a cross-tenant request waiting to happen (SEC-THR-108).
+- Rationale: A user-chosen tenant parameter is a cross-tenant request waiting to happen (SEC-THR-108). Implemented by WI-0037 (2026-11-30): `TenantContext` has a private constructor; only `Tenancy.activate` makes one, from derived memberships and the operator's tenant configuration. The repositories come from configuration; the exchange signs the context (HMAC over application, principal and organization) and verifies what a client presents before using it.
 - Depends on: FID-ORG-001
 - Acceptance: Per DF-FIDES-2026-0011 (accepted) the tenant is the App installation plus its configured Arca repositories; the tenant context type cannot be built from request text without validation against memberships.
 - Positive test: The tenant comes from configuration and membership.
 - Negative test: A URL naming another tenant yields "not permitted", with no request to that tenant's repository.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/Tenancy.fs; src/Fides/Exchange.fs; tests/Fides.Tests/TenantModelTests.fs; tests/Fides.Tests/TenantExchangeTests.fs; tests/Fides.Tests/TenantClientTests.fs
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
 **FID-DATA-004** Each tenant's data MUST live in repositories no other tenant's principals can reach (one repository per permission boundary per ARCA-LOC-004 and ARCA-LOC-005); folders inside one repository MUST NOT be used as a tenant boundary.
 
 - Priority: P0
 - Owner: Arca
-- Status: missing
+- Status: implemented-unverified
 - Change: added
 - Source: ARCA-LOC-004, ARCA-LOC-005, ARCA-D-007
-- Rationale: GitHub enforces permissions per repository, not per folder.
+- Rationale: GitHub enforces permissions per repository, not per folder. Implemented by WI-0037 (2026-11-30) as configuration the exchange enforces: a tenant is an organization id with its own `owner/name` repositories; a folder, a repository shared by two organizations, or an organization listed twice is refused at start-up, and the client permits only the active tenant's repositories (`Tenancy.permits`). That GitHub refuses tenant A's token on tenant B's repository is a provider fact only a live test proves: open in WI-0055 and FID-TEST-006.
 - Depends on: FID-DATA-003
 - Acceptance: The tenant model of DF-FIDES-2026-0011 (accepted) is implemented; live cross-tenant test FID-TEST-006 passes.
 - Positive test: Tenant A reads its repository.
 - Negative test: Tenant A's token reading tenant B's repository is refused live.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/Configuration.fs (tenants, tenantOverlaps); src/Fides/Tenancy.fs (permits); tests/Fides.Tests/TenantModelTests.fs; tests/Fides.Tests/TenantExchangeTests.fs
+- Levels achieved: unit, simulated-provider
 - Levels required: live-provider
 
 **FID-DATA-005** If an Echelon application adopts a relational store, application code MUST NOT be granted direct table access; access MUST go through Strata-managed grants and row-level policies whose tenant comes from trusted session context. Strata 0.1.1 is a schema-management CLI with no runtime operation interface, so this requirement has no implementation target today.
@@ -1553,48 +1553,48 @@ These requirements follow DF-FIDES-2026-0011 (accepted 2026-11-09). See
 
 - Priority: P1
 - Owner: Application
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2D; ARCA-LOC-005
-- Rationale: Organization names change and can be re-registered.
+- Rationale: Organization names change and can be re-registered. Implemented by WI-0037 (2026-11-30): `OrganizationKey` is `<provider>-org:<numeric id>` (`github-org:9919`), built only from the provider's numeric organization id; a name, a zero-led or non-numeric id has no key. The operator configures tenants by id; the exchange reads the id from GitHub's membership answer, and the login is display only.
 - Depends on: FID-IDN-001
 - Acceptance: Per DF-FIDES-2026-0011 (accepted): the installation's account id, or the Arca organization namespace id, is the organization key.
 - Positive test: A renamed organization keeps its id.
 - Negative test: A new organization reusing an old name gets a new id.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/Provider.fs (OrganizationKey, Membership); src/Fides/Tenancy.fs; src/Fides/Configuration.fs (tenants); src/Fides/GitHub.fs (readMemberships); tests/Fides.Tests/TenantModelTests.fs; tests/Fides.Tests/TenantExchangeTests.fs
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-ORG-002** A principal MAY belong to several organizations; membership MUST be held by the owner DF-FIDES-2026-0011 names, separately from the identity-provider account.
 
 - Priority: P1
 - Owner: Application
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2D (memberships, separation of accounts and membership)
-- Rationale: Identity is not membership.
+- Rationale: Identity is not membership. Implemented by WI-0037 (2026-11-30): membership is GitHub organization membership read with the person's own token at every sign-in, refresh and switch (`GET /user/memberships/orgs`, active only), narrowed to the organizations the operator configured as tenants; Fides stores none and the client never asserts one. A pending invitation is not a membership. Installation reach stays GitHub's, and application roles in an administrators-only repository are WI-0036, not this item.
 - Depends on: FID-ORG-001
 - Acceptance: Per DF-FIDES-2026-0011 (accepted): membership is derived from installation reach plus the tenant's administrators-only repository; the membership type is defined.
 - Positive test: A principal lists two memberships.
 - Negative test: A provider account without membership has no organization access.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/Provider.fs (OrganizationKey, Membership); src/Fides/Tenancy.fs; src/Fides/Exchange.fs (tenancy); src/Fides/GitHub.fs; tests/Fides.Acceptance/GitHubSimulator.fs; tests/Fides.Tests/TenantModelTests.fs; tests/Fides.Tests/TenantExchangeTests.fs; tests/Fides.Tests/TenantClientTests.fs
+- Levels achieved: unit, simulated-provider
 - Levels required: unit
 
 **FID-ORG-003** Switching the active organization MUST re-derive the tenant context from memberships, clear organization-scoped cached data and views, and MUST NOT carry a decision from the previous organization.
 
 - Priority: P1
 - Owner: Application
-- Status: missing
+- Status: implemented-unverified
 - Change: added
 - Source: WI-0022 phase 2D (organization switching)
-- Rationale: Stale views after switching leak data across tenants.
+- Rationale: Stale views after switching leak data across tenants. Implemented by WI-0037 (2026-11-30): `POST /v1/organization` re-derives memberships from GitHub and returns the new tenant context; the client (`FidesClient.SwitchOrganization`) clears the old organization before asking, whatever the answer, and tells the application through `OnOrganizationChanged` so it drops organization-scoped data and views; a refresh never carries an organization over except an exchange-issued context that verifies and is still a membership. Unit and WebAssembly tested; the UI half of the acceptance (an organization switcher) has no UI to test yet and is open in WI-0055.
 - Depends on: FID-ORG-002, FID-DATA-003
 - Acceptance: Switch tested in the UI and in the tenant context type.
 - Positive test: Switch to a member organization shows its data only.
 - Negative test: Switch to a non-member organization is refused; previous organization's data is gone from the view and cache.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides.Client/FidesClient.fs (SwitchOrganization, OnOrganizationChanged); src/Fides.Client/Organizations.fs; src/Fides/Exchange.fs (switch); tests/Fides.Tests/TenantClientTests.fs; tests/Fides.Tests/TenantExchangeTests.fs; tests/Fides.Client.Wasm/Program.fs (tenantFlow)
+- Levels achieved: unit, simulated-provider, browser-wasm
 - Levels required: unit, browser-wasm
 
 **FID-ORG-004** Organization administration (members, roles, settings) MUST be scoped to one organization; an administrator of one organization MUST have no administrative effect on another.
@@ -1649,16 +1649,16 @@ These requirements follow DF-FIDES-2026-0011 (accepted 2026-11-09). See
 
 - Priority: P0
 - Owner: Application
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2C and 2D
-- Rationale: SEC-THR-108.
+- Rationale: SEC-THR-108. Implemented by WI-0037 (2026-11-30): an organization named in a switch, a refresh's tenant context or a client-side request is validated against memberships derived from the provider; failure denies (`organization_access_denied`, `tenant_context_invalid`, or `NotPermitted` in the client with no request) and no repository of any organization is contacted.
 - Depends on: FID-ORG-002, FID-DATA-003
 - Acceptance: Covered by FID-TEST-006.
 - Positive test: A member's organization parameter is accepted.
 - Negative test: A non-member's organization parameter is denied without contacting that organization's repositories.
-- Evidence: none
-- Levels achieved: none
+- Evidence: src/Fides/Exchange.fs (tenancy, switch); src/Fides/Tenancy.fs (requested, verify); tests/Fides.Tests/TenantModelTests.fs; tests/Fides.Tests/TenantExchangeTests.fs; tests/Fides.Tests/TenantClientTests.fs
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
 ## 15. Application integration and user experience (FID-UX)

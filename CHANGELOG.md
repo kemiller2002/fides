@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+Tenant model (WI-0037; FID-ORG-001, FID-ORG-002, FID-ORG-007, FID-DATA-003;
+FID-ORG-003 and FID-DATA-004 implemented, not fully verified). Verified in
+simulation and in WebAssembly, not against live GitHub.
+
+- **Protocol 2.2.0 (additive, compatible with 2.1.0)**: a token response and a
+  new `POST /v1/organization` carry `tenancy` (memberships and the active
+  tenant with its configured repositories and a proof only the exchange can
+  make); `POST /v1/refresh` accepts an optional `tenantContext`; two refusals,
+  `organization_access_denied` and `tenant_context_invalid` (both 403). An
+  application with no `tenants` configured sees no change. The AWS template
+  gains `POST` and `OPTIONS` routes for `/v1/organization`; redeploy it before
+  an application configures tenants.
+- **EchelonFoundry.Fides**: `OrganizationKey` (`github-org:9919`, the numeric
+  id only), `Membership`, the `OrganizationMemberships` capability and
+  `IdentityProvider.MembershipsRequest`/`ReadMemberships` (**API change**: a
+  provider record gains two fields); `Tenant`, `Application.Tenants` and the
+  `tenants` configuration (each an organization id and its `owner/name`
+  repositories; a folder, a repository shared by two organizations or an
+  organization listed twice is refused); `TenantContext` (private constructor)
+  and the `Tenancy` functions. Membership is GitHub's, read with the person's
+  own token at every sign-in, refresh and switch; nothing is stored or
+  inferred from an e-mail address. `JsonRead` readers no longer throw on a
+  non-object element.
+- **EchelonFoundry.Fides.Client**: `FidesClient.Tenancy`, `SwitchOrganization`
+  and `OnOrganizationChanged` (**API change**: the `FidesClient` and `Session`
+  records gain members). A switch clears the previous organization first,
+  whatever its outcome, and a stored tenancy that does not read is no session.
+- Not done: organization administration, invitations and delegation (WI-0038,
+  deferred); the live cross-tenant test and a UI switcher (WI-0055).
+
+### Earlier in this release
+
 Session lifecycle (WI-0029; FID-SES-001, FID-SES-002, FID-SES-003; FID-SES-010
 stays open). Verified by unit tests only, not in a real browser or against live
 GitHub. No protocol change.
@@ -18,8 +50,6 @@ GitHub. No protocol change.
   `docs/client/README.md`. A tab that cannot take the lock does not refresh.
 - Not done: "sign out everywhere" (FID-SES-010) needs an exchange endpoint, WI-0053;
   the browser-level test of the lock is WI-0054.
-
-### Earlier in this release
 
 Identity model (WI-0028; FID-IDN-003, FID-IDN-008, FID-IDN-010; FID-IDN-006 and
 FID-IDN-007 stay deferred). Verified by unit tests only, not against live GitHub.

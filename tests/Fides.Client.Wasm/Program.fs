@@ -1,6 +1,7 @@
 /// The client's whole life inside WebAssembly: sign-in with PKCE (SHA-256 in
 /// the wasm runtime), the callback, the exchange core and simulated GitHub,
-/// the token provider, a refresh and sign-out. Prints one verdict line.
+/// the token provider, a refresh and sign-out, then a person in two
+/// organizations switching between them. Prints one verdict line.
 module Fides.Client.Wasm.Program
 
 open System
@@ -101,10 +102,91 @@ let private flow () =
     check "sign-out revokes" (now' (client.SignOut()) = RevokedAtProvider)
     check "no token after sign-out" (now' (client.TokenProvider()) = Error TokenUnavailable.NoToken)
 
+/// Switching organization inside WebAssembly (FID-ORG-003): a person in two
+/// organizations signs in, acts in one, is refused the one they are not in,
+/// and moves to the other, with the exchange deriving membership each time.
+let private tenantFlow () =
+    let mutable github = TenantWorld.github |> join acme octocat |> join globex octocat
+    let tab = Dictionary<string, string>()
+    let device = Dictionary<string, string>()
+    let navigations = List<string>()
+    let announced = List<string>()
+
+    let store (d: Dictionary<string, string>) =
+        { Read = fun k -> async { return (match d.TryGetValue k with | true, v -> Some v | _ -> None) }
+          Write = fun k v -> async { d[k] <- v }
+          Remove = fun k -> async { d.Remove k |> ignore } }
+
+    let exchange (path: string) (body: string) =
+        async {
+            let request: Service.HostRequest =
+                { Method = "POST"
+                  Path = path
+                  Headers = [ "Content-Type", "application/json"; "Origin", "https://chrona.example" ]
+                  Body = body }
+
+            let next, (response: Service.HostResponse, _) = SimulatedHost.run true github (Service.handle TenantWorld.configuration request)
+            github <- next
+            return HttpOutcome.Responded { Status = response.Status; Body = response.Body }
+        }
+
+    let random = Random(11)
+
+    let ports =
+        { PostToExchange = exchange
+          TabStorage = store tab
+          DeviceStorage = store device
+          Navigate = fun url -> async { navigations.Add url }
+          ReplaceAddress = fun _ -> async { () }
+          Broadcast = ignore
+          Now = fun () -> epoch
+          RandomBytes = fun n -> Array.init n (fun _ -> byte (random.Next 256)) }
+
+    let configuration =
+        { Application = "chrona-test"
+          Provider = ProviderId "github"
+          ClientId = fixtureClientId
+          RedirectUri = "https://chrona.example/auth/callback" }
+
+    let client = FidesClient.create configuration (ProviderCatalog.ofList [ GitHub.provider GitHub.githubDotCom ]) ports
+    client.OnOrganizationChanged(fun key -> announced.Add(match key with | Some k -> OrganizationKey.value k | None -> "none"))
+    check "tenant sign-in starts" (now' (client.SignIn MemoryOnly) = Ok())
+    let url = Uri(navigations[0])
+
+    let query =
+        url.Query.TrimStart('?').Split('&')
+        |> Array.map (fun p -> let kv = p.Split('=') in kv[0], Uri.UnescapeDataString kv[1])
+        |> Map.ofArray
+
+    let next, code = authorize octocat query["redirect_uri"] query["code_challenge"] github
+    github <- next
+
+    match now' (client.CompleteCallback [ "code", code; "state", query["state"] ]) with
+    | CompletedSignIn _ -> ()
+    | other -> failwith $"tenant sign-in failed: {CallbackOutcome.code other}"
+
+    let view () = client.Tenancy() |> Option.get
+    check "two memberships, none active" ((view ()).Memberships.Length = 2 && (view ()).Active.IsNone)
+
+    match now' (client.SwitchOrganization(TenantWorld.key acme)) with
+    | Switched v -> check "acme is active with its repositories" (v.Active.Value.Tenant.Repositories.Length = 2)
+    | other -> failwith $"switch to acme failed: {other}"
+
+    check "a non-member organization is not permitted" (now' (client.SwitchOrganization(TenantWorld.key initech)) = NotPermitted)
+    check "the previous organization is gone" ((view ()).Active.IsNone)
+
+    match now' (client.SwitchOrganization(TenantWorld.key globex)) with
+    | Switched v -> check "globex is active with its repository" (v.Active.Value.Tenant.Repositories.Length = 1)
+    | other -> failwith $"switch to globex failed: {other}"
+
+    check "the application was told of every change" (List.ofSeq announced = [ "github-org:9919"; "none"; "github-org:7788" ])
+    check "no repository was contacted" (github.Requests |> List.forall (fun r -> not (r.Url.Contains "/repos/")))
+
 [<EntryPoint>]
 let main _ =
     try
         flow ()
+        tenantFlow ()
         printfn "FIDES-WASM-OK runtime=%s" (Runtime.InteropServices.RuntimeInformation.OSDescription)
         0
     with error ->

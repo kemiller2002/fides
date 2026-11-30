@@ -50,7 +50,7 @@ not verified stops being named by an open work item.
 |---|---|---|---|
 | WI-0040 | Token retention: risk statement and no persistence by default now; sealed HttpOnly refresh cookie design for the next protocol version | FID-SES-008 | P0, high |
 | WI-0036 | Applications adopt the default-deny decision vocabulary, classify permissions, store roles in administrators-only repositories, prevent self-elevation, bound revocation | FID-AUZ-003..007, FID-AUZ-011 | P0/P1, high |
-| WI-0037 | Tenant model: organization key, derived membership, switching, trusted tenant context, repository set per tenant | FID-ORG-001..003, FID-ORG-007, FID-DATA-003..004 | P0/P1 |
+| WI-0037 (**implemented 2026-11-30**; live test and UI switcher: WI-0055) | Tenant model: organization key, derived membership, switching, trusted tenant context, repository set per tenant | FID-ORG-001..003, FID-ORG-007, FID-DATA-003..004 | P0/P1 |
 | WI-0039 | Service identity contract | FID-SVC-001..004 | P1 |
 | WI-0038 | (Deferred) organization administration, delegation, invitations | FID-ORG-004..006 | deferred |
 

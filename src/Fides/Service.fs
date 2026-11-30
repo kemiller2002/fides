@@ -90,6 +90,7 @@ module Service =
         | p when p = TokenPath -> "token"
         | p when p = RefreshPath -> "refresh"
         | p when p = RevokePath -> "revoke"
+        | p when p = SwitchPath -> "organization"
         | _ -> "unknown"
 
     let private audit configuration (request: HostRequest) outcome =
@@ -112,10 +113,11 @@ module Service =
             | p when p = TokenPath -> decodeTokenRequest request.Body |> Option.map Exchange.ExchangeCode
             | p when p = RefreshPath -> decodeRefreshRequest request.Body |> Option.map Exchange.RefreshTokens
             | p when p = RevokePath -> decodeRevokeRequest request.Body |> Option.map Exchange.RevokeToken
+            | p when p = SwitchPath -> decodeSwitchRequest request.Body |> Option.map Exchange.SwitchOrganization
             | _ -> None
 
     let private knownPath (path: string) =
-        path = TokenPath || path = RefreshPath || path = RevokePath
+        path = TokenPath || path = RefreshPath || path = RevokePath || path = SwitchPath
 
     let private preflight configuration (request: HostRequest) =
         match header "Origin" request with
@@ -152,8 +154,10 @@ module Service =
                 |> Effect.map (fun (result, now) ->
                     let response, outcome =
                         match result with
-                        | Ok(Exchange.SignedIn(grant, identity)) -> respond configuration request 200 (encodeGrantAt now grant (Some { identity with AuthenticatedAt = Some now })), "signed_in"
-                        | Ok(Exchange.Refreshed grant) -> respond configuration request 200 (encodeGrantAt now grant None), "refreshed"
+                        | Ok(Exchange.SignedIn(grant, identity, tenancy)) ->
+                            respond configuration request 200 (encodeGrantAtWith now grant (Some { identity with AuthenticatedAt = Some now }) tenancy), "signed_in"
+                        | Ok(Exchange.Refreshed(grant, tenancy)) -> respond configuration request 200 (encodeGrantAtWith now grant None tenancy), "refreshed"
+                        | Ok(Exchange.Switched view) -> respond configuration request 200 (encodeSwitched view), "switched"
                         | Ok Exchange.Revoked -> respond configuration request 204 "", "revoked"
                         | Error refusal -> refuse configuration request refusal, code refusal
 

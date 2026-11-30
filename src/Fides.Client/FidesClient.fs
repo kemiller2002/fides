@@ -4,39 +4,6 @@ open System
 open System.Threading.Tasks
 open Fides
 
-/// One browser store (session storage or local storage), as the host
-/// provides it. Implementations must not throw.
-type Storage =
-    { Read: string -> Async<string option>
-      Write: string -> string -> Async<unit>
-      Remove: string -> Async<unit> }
-
-/// What the host (a Limen kernel, or JavaScript interop) provides. The client
-/// itself touches no browser API.
-type ClientPorts =
-    { /// POSTs a JSON body to the exchange path (`/v1/token` and so on) with
-      /// `Content-Type: application/json`. Must not throw: a failure is `Failed`.
-      PostToExchange: string -> string -> Async<HttpOutcome>
-      /// This tab's session storage.
-      TabStorage: Storage
-      /// Local storage, shared by the origin's tabs.
-      DeviceStorage: Storage
-      /// Sends the browser to a URL (the provider's authorize page).
-      Navigate: string -> Async<unit>
-      /// Replaces the address bar's URL without navigating (removes `code` and `state`).
-      ReplaceAddress: string -> Async<unit>
-      /// Tells the origin's other tabs something; never carries a token.
-      Broadcast: string -> unit
-      Now: unit -> DateTimeOffset
-      /// Cryptographically secure random bytes (`crypto.getRandomValues`).
-      RandomBytes: int -> byte array }
-
-/// How sign-out ended. Local state is cleared whatever the result.
-type SignOutResult =
-    | RevokedAtProvider
-    | RevocationFailed of reason: string
-    | NothingToRevoke
-
 /// A signed-in (or not) application's handle on Fides.
 type FidesClient =
     { /// Starts a sign-in: stores the pending sign-in for this tab and
@@ -56,7 +23,21 @@ type FidesClient =
       /// Clears every store, tells other tabs, and revokes at the provider.
       SignOut: unit -> Async<SignOutResult>
       /// Handles a message another tab broadcast.
-      Receive: string -> Async<unit> }
+      Receive: string -> Async<unit>
+      /// The person's organizations and the one they act in, as the exchange
+      /// last stated them; `None` for an application with no tenants. A view
+      /// to read, never an authority (FID-ORG-002).
+      Tenancy: unit -> TenantView option
+      /// Acts in another organization: the exchange derives the person's
+      /// memberships again and refuses an organization they do not belong to.
+      /// Whatever the answer, the organization being left is cleared first and
+      /// the change handlers are told (FID-ORG-003).
+      SwitchOrganization: OrganizationKey -> Async<SwitchResult>
+      /// Registers a handler told the active organization (`None` when there
+      /// is none) whenever it changes: a switch, a refresh that ended a
+      /// membership, or sign-out. Applications drop organization-scoped data
+      /// and views in it (FID-ORG-003).
+      OnOrganizationChanged: (OrganizationKey option -> unit) -> unit }
 
 module FidesClient =
     let private pendingKey (configuration: ClientConfiguration) = $"fides.{configuration.Application}.pending"
@@ -73,8 +54,20 @@ module FidesClient =
         // the same instant for stored retention, so sibling tabs share it.
         let mutable lastActivity: DateTimeOffset option = None
         let mutable state = SignedOut
-        let mutable refreshing: Task<Result<AccessToken, TokenUnavailable>> option = None
         let refreshGate = obj ()
+        let mutable changeHandlers: (OrganizationKey option -> unit) list = []
+
+        // Every change of the session goes through here, so a change of the
+        // active organization is announced exactly once, whichever path made
+        // it (FID-ORG-003). A handler that throws does not break the client.
+        let setSession (next: Session option) =
+            let before = Organizations.active session
+            session <- next
+            let after = Organizations.active session
+
+            if after <> before then
+                for handler in changeHandlers do
+                    try handler after with _ -> ()
 
         let key = sessionKey configuration
         let activityKey = $"fides.{configuration.Application}.activity"
@@ -112,7 +105,7 @@ module FidesClient =
 
         let save (next: Session) =
             async {
-                session <- Some next
+                setSession (Some next)
                 state <- SignedIn next.Identity
                 do! clearStores ()
 
@@ -126,7 +119,7 @@ module FidesClient =
 
         let forget (next: SessionState) =
             async {
-                session <- None
+                setSession None
                 lastActivity <- None
                 state <- next
                 do! clearStores ()
@@ -174,7 +167,12 @@ module FidesClient =
         let exchangeRefresh (current: Session) =
             async {
                 do! persistMark ()
-                let request = Protocol.encodeRefreshRequest { Application = configuration.Application; RefreshToken = Secret.reveal current.Grant.RefreshToken }
+                let request =
+                    Protocol.encodeRefreshRequest
+                        { Application = configuration.Application
+                          RefreshToken = Secret.reveal current.Grant.RefreshToken
+                          // The exchange verifies this; it is never taken as given.
+                          Tenant = current.Tenancy |> Option.bind Tenancy.presented }
                 let requestedAt = ports.Now()
                 let! outcome = ports.PostToExchange Protocol.RefreshPath request
 
@@ -191,7 +189,7 @@ module FidesClient =
                     | Some other when other.Grant.RefreshToken <> current.Grant.RefreshToken ->
                         match Tokens.decide (ports.Now()) (SignedIn other.Identity) (Some other) with
                         | Tokens.Use token ->
-                            session <- Some other
+                            setSession (Some other)
                             state <- SignedIn other.Identity
                             return Ok token
                         | _ ->
@@ -230,109 +228,31 @@ module FidesClient =
 
                 match sibling with
                 | Some(other, token) ->
-                    session <- Some other
+                    setSession (Some other)
                     state <- SignedIn other.Identity
                     return Ok token
                 | None -> return! exchangeRefresh current
             }
 
-        // Claims the refresh lock, or gives up after the timing's attempts.
-        // Browser storage has no compare-and-swap: see `RefreshLock`.
-        let acquireLock () =
-            async {
-                let timing = policy.RefreshLock
-                let owner = ports.RandomBytes 16 |> Array.map (fun b -> b.ToString "x2") |> String.concat ""
-
-                let readClaim () =
-                    async {
-                        let! text = ports.DeviceStorage.Read lockKey
-                        return text |> Option.bind Codec.decodeClaim
-                    }
-
-                let wait (span: TimeSpan) = if span > TimeSpan.Zero then Async.Sleep span else async { () }
-
-                let rec attempt (n: int) =
-                    async {
-                        let! stored = readClaim ()
-
-                        let! won =
-                            async {
-                                match RefreshLock.standing timing (ports.Now()) stored with
-                                | RefreshLock.Held -> return false
-                                | RefreshLock.Free ->
-                                    do! ports.DeviceStorage.Write lockKey (Codec.encodeClaim (RefreshLock.claim timing owner (ports.Now())))
-                                    do! wait timing.Settle
-                                    let! after = readClaim ()
-                                    return RefreshLock.holds owner (ports.Now()) after
-                            }
-
-                        if won then
-                            return Some owner
-                        elif n >= timing.Attempts then
-                            return None
-                        else
-                            do! wait timing.Poll
-                            return! attempt (n + 1)
-                    }
-
-                return! attempt 1
-            }
-
-        // Removes the claim only while it is still this tab's; the read and the
-        // removal are not atomic, which the lease bounds.
-        let releaseLock (owner: string) =
-            async {
-                let! text = ports.DeviceStorage.Read lockKey
-
-                match text |> Option.bind Codec.decodeClaim with
-                | Some claim when claim.Owner = owner -> do! ports.DeviceStorage.Remove lockKey
-                | _ -> ()
-            }
-
         let refresh (current: Session) =
             async {
-                match! acquireLock () with
+                match! CrossTab.acquire ports policy.RefreshLock lockKey with
                 | None ->
                     // Never present a refresh token without the lock; the
                     // session is kept and the caller may retry.
                     return Error(TokenUnavailable.ProviderFailed "refresh_lock_unavailable")
                 | Some owner ->
                     let! outcome = refreshLocked current |> Async.Catch
-                    do! releaseLock owner
+                    do! CrossTab.release ports lockKey owner
 
                     match outcome with
                     | Choice1Of2 result -> return result
                     | Choice2Of2 error -> return raise error
             }
 
-        // At most one refresh at a time, even across threads: the first caller
-        // claims it under the lock and runs it outside the lock; everyone else
-        // awaits the same result.
-        let refreshOnce (current: Session) =
-            async {
-                let claim =
-                    lock refreshGate (fun () ->
-                        match refreshing with
-                        | Some running -> Choice2Of2 running
-                        | None ->
-                            let completion = TaskCompletionSource<Result<AccessToken, TokenUnavailable>>()
-                            refreshing <- Some completion.Task
-                            Choice1Of2 completion)
-
-                match claim with
-                | Choice2Of2 running -> return! Async.AwaitTask running
-                | Choice1Of2 completion ->
-                    let! outcome = refresh current |> Async.Catch
-                    lock refreshGate (fun () -> refreshing <- None)
-
-                    match outcome with
-                    | Choice1Of2 result ->
-                        completion.SetResult result
-                        return result
-                    | Choice2Of2 error ->
-                        completion.SetException error
-                        return raise error
-            }
+        // At most one refresh at a time, even across threads.
+        let flight = SingleFlight.create<Result<AccessToken, TokenUnavailable>> ()
+        let refreshOnce (current: Session) = flight (refresh current)
 
         let token () =
             async {
@@ -466,7 +386,7 @@ module FidesClient =
                         let! verdict = verdictFor found None
 
                         if verdict = Active then
-                            session <- Some found
+                            setSession (Some found)
                             state <- SignedIn found.Identity
                         else
                             do! forget SessionState.Expired
@@ -500,12 +420,50 @@ module FidesClient =
                     | Failed _ -> return RevocationFailed(Protocol.code Protocol.ProviderUnavailable)
             }
 
+        let switchOrganization (organization: OrganizationKey) =
+            async {
+                match session with
+                | None -> return NotPermitted
+                | Some current ->
+                    // Nothing of the organization being left survives the
+                    // attempt, whatever its outcome (FID-ORG-003).
+                    do! save (Organizations.cleared current)
+
+                    if not (Organizations.isMember current organization) then
+                        // Not one of the person's memberships: refused here,
+                        // before any request goes anywhere (FID-ORG-007).
+                        return NotPermitted
+                    else
+                        match! token () with
+                        | Error reason -> return SwitchFailed(TokenUnavailable.code reason)
+                        | Ok access ->
+                            // A refresh may have rotated the grant meanwhile.
+                            let latest = session |> Option.defaultValue (Organizations.cleared current)
+                            let! outcome = ports.PostToExchange Protocol.SwitchPath (Protocol.encodeSwitchRequest (Organizations.request configuration latest access organization))
+
+                            match Organizations.answered outcome with
+                            | Switched view as result ->
+                                do! save { latest with Tenancy = Some view }
+                                broadcast "organization"
+                                return result
+                            | result -> return result
+            }
+
         let receive (text: string) =
             async {
                 if text = message configuration "signed_out" then
                     do! forget SignedOut
                 elif text = message configuration "revoked" then
                     do! forget SessionState.Revoked
+                elif text = message configuration "organization" then
+                    // Only the tenancy view is taken from the store, and only
+                    // for the same person; never a token (FID-ORG-003).
+                    let! stored = readStored ()
+
+                    match session, stored with
+                    | Some current, Some other when other.Identity.Provider = current.Identity.Provider && other.Identity.Subject = current.Identity.Subject ->
+                        setSession (Some { current with Tenancy = other.Tenancy })
+                    | _ -> ()
                 elif text = message configuration "signed_in" && session.IsNone then
                     // Only a hint: the session is read from the store, never from the message.
                     let! _ = restore ()
@@ -519,7 +477,10 @@ module FidesClient =
           TokenProvider = token
           ReportUnauthorized = reportUnauthorized
           SignOut = signOut
-          Receive = receive }
+          Receive = receive
+          Tenancy = fun () -> session |> Option.bind _.Tenancy
+          SwitchOrganization = switchOrganization
+          OnOrganizationChanged = fun handler -> changeHandlers <- changeHandlers @ [ handler ] }
 
     /// A client with no limits beyond the provider's own token lifetimes.
     let create (configuration: ClientConfiguration) (catalog: ProviderCatalog) (ports: ClientPorts) : FidesClient =

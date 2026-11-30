@@ -66,7 +66,7 @@ let ``every refusal code in the protocol is expected by an exchange scenario`` (
             | Status _ -> None)
         |> Set.ofList
 
-    Assert.Equal(15, codes.Count)
+    Assert.Equal(17, codes.Count)
     Assert.Empty(Set.difference codes expected)
     Assert.Empty(Set.difference expected codes)
 

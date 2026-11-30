@@ -291,8 +291,8 @@ Applications then use `https://$DOMAIN` as their Fides exchange URL.
   ARN). An invalid configuration stops the function at start-up.
 - An IAM role that can write the function's own log group and read exactly
   the one secret.
-- An HTTP API with only the six protocol routes (`POST` and `OPTIONS` on
-  `/v1/token`, `/v1/refresh`, `/v1/revoke`), throttling, access logs without
+- An HTTP API with only the eight protocol routes (`POST` and `OPTIONS` on
+  `/v1/token`, `/v1/refresh`, `/v1/revoke`, `/v1/organization`), throttling, access logs without
   client IP addresses, the default `execute-api` endpoint disabled, and a
   regional custom domain with TLS 1.2. CORS is answered by the function's
   exact allow-list, not by API Gateway.

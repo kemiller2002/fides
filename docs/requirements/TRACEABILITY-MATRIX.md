@@ -92,12 +92,12 @@ satisfied by the GitHub simulator.
 | A. Sessions | 5 | 2 | 2 | 1 | 0 | 10 |
 | A. Non-human identities | 0 | 0 | 4 | 0 | 0 | 4 |
 | B. Authorization | 1 | 3 | 7 | 0 | 0 | 11 |
-| C. Data-layer security | 3 | 1 | 4 | 0 | 1 | 9 |
-| D. Multi-organization | 0 | 0 | 4 | 0 | 3 | 7 |
+| C. Data-layer security | 4 | 2 | 2 | 0 | 1 | 9 |
+| D. Multi-organization | 3 | 1 | 0 | 0 | 3 | 7 |
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
 | F. Operational security | 3 | 3 | 6 | 2 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 59 | 12 | 41 | 12 | 7 | 131 |
+| **Total** | 63 | 14 | 35 | 12 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -225,20 +225,20 @@ satisfied by the GitHub simulator.
 | FID-AUZ-011 | P1 | Application | missing | added | none | none | live-provider |
 | FID-DATA-001 | P0 | Fides.Arca | implemented-verified | added | src/Fides.Arca/TokenBridge.fs; tests/Fides.Tests/ArcaBridgeTests.fs | unit | unit |
 | FID-DATA-002 | P0 | Arca | implemented-unverified | added | docs/architecture/SECURITY-ARCHITECTURE.md | document | document, live-provider |
-| FID-DATA-003 | P0 | Application | missing | added | none | none | unit, simulated-provider |
-| FID-DATA-004 | P0 | Arca | missing | added | none | none | live-provider |
+| FID-DATA-003 | P0 | Application | implemented-verified | added | src/Fides/Tenancy.fs; src/Fides/Exchange.fs; tests/Fides.Tests/TenantModelTests.fs; tests/Fides.Tests/TenantExchangeTests.fs; tests/Fides... | unit, simulated-provider | unit, simulated-provider |
+| FID-DATA-004 | P0 | Arca | implemented-unverified | added | src/Fides/Configuration.fs (tenants, tenantOverlaps); src/Fides/Tenancy.fs (permits); tests/Fides.Tests/TenantModelTests.fs; tests/Fides.... | unit, simulated-provider | live-provider |
 | FID-DATA-005 | P2 | Strata | deferred | added | none | none | integration |
 | FID-DATA-006 | P0 | Fides.Core | implemented-verified | added | src/Fides/Configuration.fs (clients, client, isolationDomain); src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs (WI-00... | unit, simulated-provider | unit, simulated-provider |
 | FID-DATA-007 | P2 | Arca | missing | added | none | none | unit |
 | FID-DATA-008 | P0 | Fides.Core | implemented-verified | added | src/Fides/Exchange.fs; src/Fides/GitHub.fs (repositoryAccessRequest); tests/Fides.Tests/ApplicationBindingTests.fs (WI-0025) | unit | unit |
 | FID-DATA-009 | P0 | Operator | missing | added | none | none | unit, live-provider |
-| FID-ORG-001 | P1 | Application | missing | added | none | none | unit |
-| FID-ORG-002 | P1 | Application | missing | added | none | none | unit |
-| FID-ORG-003 | P1 | Application | missing | added | none | none | unit, browser-wasm |
+| FID-ORG-001 | P1 | Application | implemented-verified | added | src/Fides/Provider.fs (OrganizationKey, Membership); src/Fides/Tenancy.fs; src/Fides/Configuration.fs (tenants); src/Fides/GitHub.fs (rea... | unit | unit |
+| FID-ORG-002 | P1 | Application | implemented-verified | added | src/Fides/Provider.fs (OrganizationKey, Membership); src/Fides/Tenancy.fs; src/Fides/Exchange.fs (tenancy); src/Fides/GitHub.fs; tests/Fi... | unit, simulated-provider | unit |
+| FID-ORG-003 | P1 | Application | implemented-unverified | added | src/Fides.Client/FidesClient.fs (SwitchOrganization, OnOrganizationChanged); src/Fides.Client/Organizations.fs; src/Fides/Exchange.fs (sw... | unit, simulated-provider, browser-wasm | unit, browser-wasm |
 | FID-ORG-004 | P2 | Application | deferred | added | none | none | unit, live-provider |
 | FID-ORG-005 | P3 | Application | deferred | added | none | none | unit |
 | FID-ORG-006 | P2 | Application | deferred | added | none | none | unit, live-provider |
-| FID-ORG-007 | P0 | Application | missing | added | none | none | unit, simulated-provider |
+| FID-ORG-007 | P0 | Application | implemented-verified | added | src/Fides/Exchange.fs (tenancy, switch); src/Fides/Tenancy.fs (requested, verify); tests/Fides.Tests/TenantModelTests.fs; tests/Fides.Tes... | unit, simulated-provider | unit, simulated-provider |
 | FID-UX-001 | P1 | Fides.Client | implemented-unverified | added | src/Fides.Client/FidesClient.fs (ClientPorts); scripts/verify-wasm.sh | browser-wasm | unit, browser-wasm |
 | FID-UX-002 | P1 | Fides.Client | missing | added | none | none | browser-wasm |
 | FID-UX-003 | P1 | Fides.UI | missing | added | none | none | browser-wasm |
