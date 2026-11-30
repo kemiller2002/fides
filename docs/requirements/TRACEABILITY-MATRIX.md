@@ -90,14 +90,14 @@ satisfied by the GitHub simulator.
 | Verification obligations | 7 | 3 | 0 | 4 | 0 | 14 |
 | A. Identity and authentication | 8 | 0 | 0 | 0 | 2 | 10 |
 | A. Sessions | 5 | 4 | 0 | 1 | 0 | 10 |
-| A. Non-human identities | 0 | 0 | 4 | 0 | 0 | 4 |
+| A. Non-human identities | 2 | 2 | 0 | 0 | 0 | 4 |
 | B. Authorization | 1 | 3 | 7 | 0 | 0 | 11 |
 | C. Data-layer security | 4 | 2 | 2 | 0 | 1 | 9 |
 | D. Multi-organization | 3 | 1 | 0 | 0 | 3 | 7 |
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
 | F. Operational security | 7 | 6 | 0 | 1 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 69 | 21 | 25 | 9 | 7 | 131 |
+| **Total** | 71 | 23 | 21 | 9 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -208,10 +208,10 @@ satisfied by the GitHub simulator.
 | FID-SES-008 | P0 | Fides.Client | implemented-unverified | added | docs/client/README.md; docs/architecture/EXCHANGE-PROTOCOL.md; research/decisions/DF-FIDES-2026-0019--sealed-refresh-cookie-design.md; te... | document | unit, simulated-provider, emulated-host, browser-wasm, live-provider |
 | FID-SES-009 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs (restore); tests/Fides.Tests/ClientCorrectnessTests.fs | unit | unit |
 | FID-SES-010 | P2 | Fides.Core | implemented-unverified | added | src/Fides/Exchange.fs (revokeWholeGrant); src/Fides/GrantBinding.fs (owns); src/Fides/GitHub.fs (grantRevocation, readGrantRevocation); s... | unit, simulated-provider, emulated-host | unit, simulated-provider, emulated-host, live-provider |
-| FID-SVC-001 | P1 | Fides.Core | missing | added | none | none | unit |
-| FID-SVC-002 | P1 | Fides.Core | missing | added | none | none | unit, live-provider |
-| FID-SVC-003 | P1 | Fides.Core | missing | added | none | none | unit |
-| FID-SVC-004 | P2 | Fides.Core | missing | added | none | none | unit |
+| FID-SVC-001 | P1 | Fides.Core | implemented-verified | added | src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md | unit | unit |
+| FID-SVC-002 | P1 | Fides.Core | implemented-unverified | added | src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md | unit, simulated-provider | unit, simulated-provider, live-provider |
+| FID-SVC-003 | P1 | Fides.Core | implemented-unverified | added | src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md | unit, simulated-provider | unit, simulated-provider, live-provider |
+| FID-SVC-004 | P2 | Fides.Core | implemented-verified | added | src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md | unit | unit |
 | FID-AUZ-001 | P0 | Fides.Governance | implemented-unverified | added | docs/architecture/AUTHORIZATION-OWNERSHIP.md | document | document, unit |
 | FID-AUZ-002 | P0 | Application | missing | added | none | none | simulated-provider, live-provider |
 | FID-AUZ-003 | P0 | Application | missing | added | none | none | unit |

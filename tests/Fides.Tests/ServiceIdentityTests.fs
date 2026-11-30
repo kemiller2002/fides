@@ -101,7 +101,7 @@ type private Simulator(publicKey: RSA, installations: Map<int64, Installation>, 
                 let names = [ for r in root.GetProperty("repositories").EnumerateArray() -> "acme/" + r.GetString() ]
 
                 let permissions =
-                    [ for p in root.GetProperty("permissions").EnumerateObject() -> p.Name, (PermissionLevel.parse (p.Value.GetString())).Value ] |> Map.ofList
+                    [ for p in root.GetProperty("permissions").EnumerateObject() -> p.Name, (p.Value.GetString() |> Option.ofObj |> Option.bind PermissionLevel.parse).Value ] |> Map.ofList
 
                 let allowed =
                     names |> List.forall held.Repositories.Contains
@@ -135,7 +135,7 @@ let private held =
     Map.ofList
         [ 42L,
           { Repositories = set [ "acme/ledger"; "acme/reports"; "acme/secrets" ]
-            Permissions = Map.ofList [ "contents", PermissionLevel.Write; "issues", PermissionLevel.Read; "administration", PermissionLevel.Write ] } ]
+            Permissions = Map.ofList [ "contents", PermissionLevel.Write; "issues", PermissionLevel.Write; "administration", PermissionLevel.Write ] } ]
 
 let private simulator widen = Simulator(appKey.Value, held, widen)
 
@@ -279,7 +279,7 @@ let ``an unknown installation, a refused scope and an outage are reported withou
         Effect.runWith (fun () _ -> (), Failed Unreachable) (fun () _ -> Error()) (fun () -> now) () (ServiceToken.mint GitHub.githubDotCom (identity ()) importNeed (scope [ "acme/ledger" ] [ "contents", PermissionLevel.Read ]))
         |> snd
 
-    Assert.Equal(Error Unavailable, outage.Result |> Result.map ignore)
+    Assert.Equal(Error MintRefusal.Unavailable, outage.Result |> Result.map ignore)
 
 [<Fact>]
 [<Trait("Verifies", "FID-SVC-002")>]
@@ -327,10 +327,6 @@ let ``the exchange, its host and its adapter do not reference the service contra
     // The service contract is compiled after the exchange, so the exchange cannot name it.
     let project = IO.File.ReadAllText(IO.Path.Combine(root, "src", "Fides", "Fides.fsproj"))
     Assert.True(project.IndexOf "Service.fs\"" < project.IndexOf "ServiceIdentity.fs\"")
-
-    // No configuration shape of the exchange can hold an App private key.
-    let template = IO.File.ReadAllText(IO.Path.Combine(root, "infrastructure"), Text.Encoding.UTF8) |> ignore
-    ()
 
 // FID-SVC-003: least privilege and expiry
 

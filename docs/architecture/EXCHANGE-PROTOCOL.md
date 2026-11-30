@@ -83,6 +83,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Retention guidance and sealed refresh cookie design (WI-0040)"
+    EXE-20261130T201337119Z-8d1ade66:
+      operations: [modified]
+      at: 2026-11-30T20:19:56.381Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Service identity contract (WI-0039)"
 ---
 
 # Fides exchange and client protocol
@@ -646,3 +656,11 @@ custom domain already (FID-HOST-003).
 | live-provider | GitHub's refresh-token rotation works through the cookie, and a stolen older cookie is refused by GitHub after rotation |
 
 Until each level has a test, FID-SES-008 stays at most `implemented-unverified`.
+
+## 8. Service identities are not exchange endpoints
+
+Installation tokens for services (FID-SVC-002, DF-FIDES-2026-0014) are minted in
+the service's own runtime, never by the exchange. There is no installation-token
+path: `POST /v1/installation-token` and any similar path are `not_found` with
+the same body as any unknown path, and the exchange never holds an App private
+key. The contract is in `docs/architecture/SERVICE-IDENTITY.md`. No wire change.

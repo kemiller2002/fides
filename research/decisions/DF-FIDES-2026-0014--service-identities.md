@@ -37,6 +37,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Record the owner's acceptance of DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023)"
+    EXE-20261130T201337119Z-8d1ade66:
+      operations: [modified]
+      at: 2026-11-30T20:19:56.794Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Service identity contract (WI-0039)"
 ---
 
 # DF-FIDES-2026-0014 — Service identities
@@ -68,3 +78,13 @@ Adopt **A** for any service that acts on repositories, as a separate
 mechanism from user sign-in. Fides defines the principal kinds and the
 service contract (FID-SVC-001..004); it does not host the private key.
 Consider **C** when more than one service needs keys.
+
+## Implementation (WI-0039, 2026-11-30)
+
+Option A is implemented as a contract in `src/Fides/ServiceIdentity.fs` and
+described in `docs/architecture/SERVICE-IDENTITY.md`: principal kinds, JWT and
+installation-token minting as an effect run in the service's runtime,
+least-privilege scope checks, an expiry-aware cache and service audit. It is
+verified against a simulated installation API only; live GitHub verification
+needs an App private key and is WI-0065. Option C stays a later step.
+

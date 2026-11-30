@@ -55,6 +55,7 @@
     <Compile Include="Adversarial/ArcaAccessTests.fs" />
     <Compile Include="SupplyChainTests.fs" />
     <Compile Include="RetentionGuidanceTests.fs" />
+    <Compile Include="ServiceIdentityTests.fs" />
     <Compile Include="RunbookTests.fs" />
   </ItemGroup>
   <ItemGroup>
