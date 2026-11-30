@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "ros-bootstrap",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-11-29T08:58:21Z",
+  "updatedAt": "2026-11-30T06:50:10.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -1228,6 +1228,60 @@
       },
       "completedAt": "2026-11-29T08:58:21Z",
       "conclusion": "FID-REL-006, FID-REL-007, FID-REL-010, FID-SES-005, FID-SES-009, FID-IDN-004, FID-IDN-009 implemented and verified at required levels (unit, simulated-provider); no live-provider claim. Awaiting dispatcher review and merge."
+    },
+    {
+      "id": "WI-0025",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides/GrantBinding.fs"
+        },
+        {
+          "type": "implementation",
+          "path": "src/Fides/Exchange.fs"
+        },
+        {
+          "type": "implementation",
+          "path": "src/Fides/Configuration.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/ApplicationBindingTests.fs"
+        },
+        {
+          "type": "protocol",
+          "path": "docs/architecture/EXCHANGE-PROTOCOL.md"
+        }
+      ],
+      "updatedAt": "2026-11-30T06:50:10.000Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T064214683Z-2705391d"
+      ],
+      "latestCheckpoint": {
+        "id": "0ce91d29a62e25931fa76946",
+        "recordedAt": "2026-11-30T06:50:09.000Z",
+        "executionId": "EXE-20261130T064214683Z-2705391d",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0025-application-bound-exchange",
+        "commit": "d484b49eea915504dbb7eb89a742f0d8abbc27a0",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0025-application-bound-exchange",
+        "remoteCommit": "d484b49eea915504dbb7eb89a742f0d8abbc27a0",
+        "summary": "Protocol 2.0 application-bound exchange implemented: per-application clients, GrantBinding, refresh repository re-check, client revoke binding; 372 tests pass; verify-wasm OK",
+        "nextAction": "Record evidence, complete, open the PR; App split and live verification in WI-0043",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T06:50:10.000Z",
+      "conclusion": "Application-bound exchange in protocol 2.0; live verification and App split remain in WI-0043"
     }
   ]
 }
