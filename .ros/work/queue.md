@@ -54,3 +54,4 @@
 | WI-0049 | Upgrade to echelon-current 1.43.0 (Praxis 3.26.0, Arca 0.7.1) | complete |  | medium |
 | WI-0050 | FID-REL-010 follow-up: after a 401, the rejected access token is marked expired only in memory; a reload during an outage restores it from the session/local store. Persist the expiry mark (without overwriting a concurrently renewed grant) and add a restore test. | complete |  | medium |
 | WI-0051 | GrantBinding derives its HMAC key from the provider client secret, so rotating the secret signs everyone out; introduce a dedicated binding key (operator secret) with a rotation overlap (accept old and new key) | captured |  | medium |
+| WI-0052 | (Deferred until a second provider is approved) Account linking across providers: explicit, consented linking of a second provider's identity to an existing principal, never inferred from e-mail (FID-IDN-006, FID-IDN-007) | captured |  | medium |
