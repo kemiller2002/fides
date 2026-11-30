@@ -10,7 +10,9 @@ owners:
 related_documents:
   - research/decisions/DF-FIDES-2026-0010--authorization-ownership.md
   - research/decisions/DF-FIDES-2026-0013--github-backed-storage-permission-and-tenancy.md
+  - research/decisions/DF-FIDES-2026-0016--shared-echelon-github-app-until-external-users.md
   - docs/architecture/SECURITY-ARCHITECTURE.md
+  - docs/architecture/ENFORCEMENT-POINT-INVENTORY.md
 tags: [authorization, proposal]
 provenance:
   contributions:
@@ -34,13 +36,26 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Record the owner's acceptance of DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023)"
+    EXE-20261130T213639261Z-b53bfbe9:
+      operations: [modified]
+      at: 2026-11-30T21:45:50.197Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Authorization ownership and data authority review (WI-0032)"
 ---
 
 # Authorization ownership proposal
 
 **Accepted by the owner on 2026-11-09** (DF-FIDES-2026-0010). No
 authorization service or policy engine is implemented or planned under
-this decision.
+this decision. Its data-boundary rows rest on DF-FIDES-2026-0013, which
+DF-FIDES-2026-0016 superseded on 2026-11-11 while keeping that rule: GitHub
+repository permission is the only enforced data boundary, and a permission
+finer than a repository is advisory (see section 6).
 
 ## 1. The rule
 
@@ -98,3 +113,25 @@ The three `DenyReason` cases are the three UI classes of FID-UX-010.
 
 See DF-FIDES-2026-0010: a Fides policy library, a separate authorization
 component, and a central authorization service, with reasons.
+
+## 6. Review (WI-0032, 2026-11-30)
+
+Reviewed against the accepted decisions, the requirements catalogue and the
+source of the three applications that use Fides. The per-application result
+is [ENFORCEMENT-POINT-INVENTORY.md](ENFORCEMENT-POINT-INVENTORY.md).
+
+| # | Finding | Action |
+|---|---|---|
+| 1 | The table names an owner and an enforcement point for every decision kind, and every requirement it cites is declared (checked by `AuthorizationOwnershipTests`). | None |
+| 2 | The data-boundary rule was cited to DF-FIDES-2026-0013, which is superseded by DF-FIDES-2026-0016. The rule itself is unchanged (DF-FIDES-2026-0016, decision 1). | The citations here, in FID-AUZ-002 and FID-DATA-002 and in SECURITY-ARCHITECTURE.md now name 0016; 0013 stays as history. |
+| 3 | "Session still valid" cites FID-AUZ-008, whose refresh-time repository check is not implemented (SECURITY-ARCHITECTURE.md section 5). The row describes the intended owner, not today's behaviour. | Unchanged; tracked by WI-0025. |
+| 4 | "Role and membership assignment ... No, if stored in a separate repository" is true only of a layout none of Chrona, Summa or Signal uses: each stores its roster beside its data. | Recorded as EP-2 in the inventory; WI-0036 and WI-0063 own the fix and the live test. |
+| 5 | The decision vocabulary in section 4 (`Permit` / `Deny` with three reasons) is adopted by no application. Chrona returns `Result<unit, Diagnostic>`, Signal `Result<unit, AccessRefusal>`, Summa `Allowed` / `NeedsHumanApproval` / `Refused`. All three keep the same property: default deny on an unknown principal. | The vocabulary is a contract to adopt, not a Fides package; adoption is WI-0036. |
+| 6 | Section 3's fourth obligation (a negative test per protected operation that calls the enforcement point directly) has no instance in any application. | WI-0069. |
+| 7 | `Fides.Tenancy.permits` is a public function named like a decision. It says whether a repository belongs to the active tenant (FID-DATA-004): it takes a tenant view and a repository, never a principal, action or role, and GitHub still decides access. It is a tenant-scope filter, so it does not make Fides an authorization service. | `AuthorizationOwnershipTests` allows it by exact name and fails on any other decision-shaped public name. |
+| 8 | The document's own `status` is `draft` although the decision it states is accepted. | Left to the owner; a status change is a governance act, not a review finding. |
+
+The only operation across the three applications that a person cannot reach
+around is "write with a read-only token", which GitHub refuses. Everything
+else the ownership table calls "Application" is advisory until a server-side
+point or an administrators-only repository exists.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 68,
+  "nextSeq": 70,
   "items": [
     {
       "id": "WI-0001",
@@ -1559,6 +1559,48 @@
       "attachments": [],
       "createdAt": "2026-11-30T21:29:50.603Z",
       "updatedAt": "2026-11-30T21:29:50.603Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0068",
+      "title": "Applications list and enforce their protected operations (FID-AUZ-002): Chrona, Summa and Signal each record their protected operations with the decision point and class (repository-enforced, server-enforced, advisory), per docs/architecture/ENFORCEMENT-POINT-INVENTORY.md; where an operation must not be bypassable, give it a server-side point or its own repository, and add a negative test that calls the enforcement point directly (GitHub API or server endpoint) with the UI control hidden. Today every capability finer than a repository is advisory in all three. Needs the applications' owners.",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T21:42:25.830Z",
+      "updatedAt": "2026-11-30T21:42:25.830Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0069",
+      "title": "Live check of the registered GitHub App's permission set (FID-AUZ-010): after the operator registers the test App (WI-0026), read its settings through GitHub and show it requests only Contents read and write and Metadata read, no organization or account permissions, no webhook, installable only on the owner's account; record the App id and the time. The deployment script's manifest and the hosting guide are already checked in unit tests (WI-0032).",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T21:42:26.159Z",
+      "updatedAt": "2026-11-30T21:42:26.159Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

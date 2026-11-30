@@ -91,13 +91,13 @@ satisfied by the GitHub simulator.
 | A. Identity and authentication | 8 | 0 | 0 | 0 | 2 | 10 |
 | A. Sessions | 5 | 4 | 0 | 1 | 0 | 10 |
 | A. Non-human identities | 2 | 2 | 0 | 0 | 0 | 4 |
-| B. Authorization | 1 | 3 | 7 | 0 | 0 | 11 |
-| C. Data-layer security | 4 | 2 | 2 | 0 | 1 | 9 |
+| B. Authorization | 2 | 2 | 7 | 0 | 0 | 11 |
+| C. Data-layer security | 5 | 2 | 1 | 0 | 1 | 9 |
 | D. Multi-organization | 3 | 1 | 0 | 0 | 3 | 7 |
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
 | F. Operational security | 7 | 6 | 0 | 1 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 71 | 23 | 21 | 9 | 7 | 131 |
+| **Total** | 73 | 22 | 20 | 9 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -212,8 +212,8 @@ satisfied by the GitHub simulator.
 | FID-SVC-002 | P1 | Fides.Core | implemented-unverified | added | src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md | unit, simulated-provider | unit, simulated-provider, live-provider |
 | FID-SVC-003 | P1 | Fides.Core | implemented-unverified | added | src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md | unit, simulated-provider | unit, simulated-provider, live-provider |
 | FID-SVC-004 | P2 | Fides.Core | implemented-verified | added | src/Fides/ServiceIdentity.fs; tests/Fides.Tests/ServiceIdentityTests.fs; docs/architecture/SERVICE-IDENTITY.md | unit | unit |
-| FID-AUZ-001 | P0 | Fides.Governance | implemented-unverified | added | docs/architecture/AUTHORIZATION-OWNERSHIP.md | document | document, unit |
-| FID-AUZ-002 | P0 | Application | missing | added | none | none | simulated-provider, live-provider |
+| FID-AUZ-001 | P0 | Fides.Governance | implemented-verified | added | docs/architecture/AUTHORIZATION-OWNERSHIP.md; docs/architecture/ENFORCEMENT-POINT-INVENTORY.md; tests/Fides.Tests/AuthorizationOwnershipT... | document, unit | document, unit |
+| FID-AUZ-002 | P0 | Application | missing | added | none (the inventory documents the gap; it is not evidence of enforcement: docs/architecture/ENFORCEMENT-POINT-INVENTORY.md) | none | simulated-provider, live-provider |
 | FID-AUZ-003 | P0 | Application | missing | added | none | none | unit |
 | FID-AUZ-004 | P0 | Application | missing | added | none | none | live-provider |
 | FID-AUZ-005 | P1 | Application | missing | added | none | none | unit |
@@ -221,15 +221,15 @@ satisfied by the GitHub simulator.
 | FID-AUZ-007 | P0 | Application | missing | added | none | none | unit, live-provider |
 | FID-AUZ-008 | P1 | Fides.Core | implemented-verified | added | src/Fides/Exchange.fs (renew, requireRepository); src/Fides.Client/Tokens.fs; tests/Fides.Tests/ApplicationBindingTests.fs (WI-0025) | unit, simulated-provider | unit, simulated-provider |
 | FID-AUZ-009 | P0 | Fides.Core | implemented-unverified | added | src/Fides/GrantBinding.fs; src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs; tests/Fides.Tests/BindingKeyTests.fs (bin... | unit, simulated-provider | unit, simulated-provider, live-provider |
-| FID-AUZ-010 | P1 | Operator | implemented-unverified | added | docs/hosting/AWS.md; scripts/deploy-aws.sh (manifest_json); tests/Fides.Hosting.Aws.Tests/TemplateTests.fs | document, unit | unit, live-provider |
+| FID-AUZ-010 | P1 | Operator | implemented-unverified | added | docs/hosting/AWS.md; scripts/deploy-aws.sh (manifest_json); tests/Fides.Hosting.Aws.Tests/TemplateTests.fs; tests/Fides.Tests/Authorizati... | document, unit | unit, live-provider |
 | FID-AUZ-011 | P1 | Application | missing | added | none | none | live-provider |
 | FID-DATA-001 | P0 | Fides.Arca | implemented-verified | added | src/Fides.Arca/TokenBridge.fs; tests/Fides.Tests/ArcaBridgeTests.fs | unit | unit |
-| FID-DATA-002 | P0 | Arca | implemented-unverified | added | docs/architecture/SECURITY-ARCHITECTURE.md | document | document, live-provider |
+| FID-DATA-002 | P0 | Arca | implemented-unverified | added | docs/architecture/SECURITY-ARCHITECTURE.md; docs/architecture/ENFORCEMENT-POINT-INVENTORY.md; tests/Fides.Tests/Adversarial/ArcaAccessTes... | document, simulated-provider | document, live-provider |
 | FID-DATA-003 | P0 | Application | implemented-verified | added | src/Fides/Tenancy.fs; src/Fides/Exchange.fs; tests/Fides.Tests/TenantModelTests.fs (proof under current and previous binding keys, tamper... | unit, simulated-provider | unit, simulated-provider |
 | FID-DATA-004 | P0 | Arca | implemented-unverified | added | src/Fides/Configuration.fs (tenants, tenantOverlaps); src/Fides/Tenancy.fs (permits); tests/Fides.Tests/TenantModelTests.fs; tests/Fides.... | unit, simulated-provider | live-provider |
 | FID-DATA-005 | P2 | Strata | deferred | added | none | none | integration |
 | FID-DATA-006 | P0 | Fides.Core | implemented-verified | added | src/Fides/Configuration.fs (clients, client, isolationDomain); src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs (WI-00... | unit, simulated-provider | unit, simulated-provider |
-| FID-DATA-007 | P2 | Arca | missing | added | none | none | unit |
+| FID-DATA-007 | P2 | Arca | implemented-verified | added | src/Fides/Provider.fs (Principal); tests/Fides.Tests/AuthorizationOwnershipTests.fs; docs/architecture/ENFORCEMENT-POINT-INVENTORY.md | unit | unit |
 | FID-DATA-008 | P0 | Fides.Core | implemented-verified | added | src/Fides/Exchange.fs; src/Fides/GitHub.fs (repositoryAccessRequest); tests/Fides.Tests/ApplicationBindingTests.fs (WI-0025) | unit | unit |
 | FID-DATA-009 | P0 | Operator | missing | added | none | none | unit, live-provider |
 | FID-ORG-001 | P1 | Application | implemented-verified | added | src/Fides/Provider.fs (OrganizationKey, Membership); src/Fides/Tenancy.fs; src/Fides/Configuration.fs (tenants); src/Fides/GitHub.fs (rea... | unit | unit |

@@ -35,6 +35,7 @@ provenance:
 | [`READINESS-AND-GAP-REPORT.md`](READINESS-AND-GAP-REPORT.md) | Readiness, gaps, violations, decisions awaiting the owner |
 | [`../architecture/SECURITY-ARCHITECTURE.md`](../architecture/SECURITY-ARCHITECTURE.md) | Components, boundaries, authority for each permission check |
 | [`../architecture/AUTHORIZATION-OWNERSHIP.md`](../architecture/AUTHORIZATION-OWNERSHIP.md) | Authorization ownership proposal |
+| [`../architecture/ENFORCEMENT-POINT-INVENTORY.md`](../architecture/ENFORCEMENT-POINT-INVENTORY.md) | Where Chrona, Summa and Signal enforce each protected operation, and the class of each |
 | [`../architecture/SERVICE-IDENTITY.md`](../architecture/SERVICE-IDENTITY.md) | Service identity contract |
 | [`../security/THREAT-MODEL.md`](../security/THREAT-MODEL.md) | Tutela-style threat model |
 
