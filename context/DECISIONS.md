@@ -24,3 +24,4 @@ table is a navigation view, not a replacement for those records.
 | 2026-11-09 | Non-human identities use installation tokens minted in their own runtime. | accepted | DF-FIDES-2026-0014 |
 | 2026-11-09 | Restrict persistent refresh-token retention; design a sealed HttpOnly refresh cookie; require a strict CSP. | accepted | DF-FIDES-2026-0015 |
 | 2026-11-11 | One shared Echelon GitHub App per environment while the owner is the only user, for single sign-on across applications; split per application before anyone else signs in; repository permission stays the only enforced data boundary. | accepted | DF-FIDES-2026-0016 |
+| 2026-11-30 | Grant bindings are signed with an operator-held binding key (current and previous, rotated with an overlap), separate from the provider client secret; no client-secret fallback because nothing is deployed; protocol 2.4.0. | accepted | DF-FIDES-2026-0017 |

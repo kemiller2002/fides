@@ -96,6 +96,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Shared Echelon GitHub App and command-line App creation (WI-0042, owner decision of 2026-11-11)"
+    EXE-20261130T185440953Z-7b097dff:
+      operations: [modified]
+      at: 2026-11-30T18:56:55Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Binding key separate from the client secret (WI-0051)"
 ---
 
 # Fides single sign-on requirements
@@ -1362,7 +1372,7 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: With per-application provider clients the provider refuses cross-application refresh; with a shared App the exchange refuses it from a binding it can verify statelessly.
 - Positive test: Application A refreshes its own grant.
 - Negative test: Application B's origin and id refresh A's refresh token: refused.
-- Evidence: src/Fides/GrantBinding.fs; src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs; acceptance scenarios cross-application-refresh and cross-application-revoke (WI-0025). Live-provider verification is open in WI-0043
+- Evidence: src/Fides/GrantBinding.fs; src/Fides/Exchange.fs; tests/Fides.Tests/ApplicationBindingTests.fs; tests/Fides.Tests/BindingKeyTests.fs (binding key with current and previous overlap, WI-0051); acceptance scenarios cross-application-refresh and cross-application-revoke (WI-0025). The binding is keyed from an operator secret, not the client secret (DF-FIDES-2026-0017, protocol 2.4.0). Live-provider verification is open in WI-0043
 - Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider, live-provider
 
@@ -2128,7 +2138,7 @@ These requirements are detailed, with the screen inventory, in
 - Acceptance: Rehearsal record with no failed sign-in during the change.
 - Positive test: Sign-in works throughout rotation.
 - Negative test: After the old secret is deleted, the exchange stops using it within the cache lifetime.
-- Evidence: docs/runbooks/client-secret-rotation.md; docs/hosting/AWS.md; scripts/smoke-test.sh (--repeat watches a rotation)
+- Evidence: docs/runbooks/client-secret-rotation.md; docs/hosting/AWS.md; scripts/smoke-test.sh (--repeat watches a rotation); tests/Fides.Tests/BindingKeyTests.fs (a client-secret rotation leaves sessions signed in, WI-0051)
 - Levels achieved: document
 - Levels required: live-provider
 

@@ -823,5 +823,50 @@
     "title": "One shared Echelon GitHub App per environment while the owner is the only user; split into one App per application before anyone else signs in; repository permission stays the only enforced data boundary",
     "updated": "2026-11-11",
     "version": "1.0.0"
+  },
+  {
+    "created": "2026-11-30",
+    "id": "DF-FIDES-2026-0017",
+    "owners": [
+      "fides"
+    ],
+    "path": "research/decisions/DF-FIDES-2026-0017--grant-binding-key-separate-from-client-secret.md",
+    "provenance": {
+      "contributions": {
+        "EXE-20261130T185440953Z-7b097dff": {
+          "actor": {
+            "id": "anthropic/claude-code",
+            "kind": "agent",
+            "model": "unknown",
+            "provider": "anthropic",
+            "runtime": "claude-code"
+          },
+          "at": "2026-11-30T18:56:53Z",
+          "operations": [
+            "created"
+          ],
+          "reason": "Binding key separate from the client secret (WI-0051)"
+        }
+      }
+    },
+    "related_documents": [
+      "research/decisions/DF-FIDES-2026-0012--stateless-exchange-replay-and-revocation-limits.md",
+      "docs/architecture/EXCHANGE-PROTOCOL.md",
+      "docs/requirements/FIDES-REQUIREMENTS.md",
+      "docs/runbooks/client-secret-rotation.md"
+    ],
+    "review_cycle": "on-trigger",
+    "status": "accepted",
+    "superseded_by": [],
+    "supersedes": [],
+    "tags": [
+      "security",
+      "rotation",
+      "grant-binding",
+      "secrets"
+    ],
+    "title": "Grant bindings are signed with an operator-held binding key, separate from the provider client secret, with a current-and-previous rotation overlap and no client-secret fallback",
+    "updated": "2026-11-30",
+    "version": "1.0.0"
   }
 ]

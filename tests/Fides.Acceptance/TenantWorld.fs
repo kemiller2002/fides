@@ -20,7 +20,8 @@ let private tenant (organization: Organization) (repositories: string list) =
 let configurationDocument =
     render (
         Object
-            [ "providers", Object [ "github", Object [ "clientId", String fixtureClientId; "clientSecret", String ExchangeFixture.secretReference ] ]
+            [ "bindingKey", String fixtureBindingKeyReference
+              "providers", Object [ "github", Object [ "clientId", String fixtureClientId; "clientSecret", String ExchangeFixture.secretReference ] ]
               "applications",
               Array
                   [ Object

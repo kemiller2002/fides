@@ -46,7 +46,7 @@ let private realExchange (request: Service.HostRequest) : Answer =
 
     let ports =
         { Send = fun _ -> Task.FromResult(HttpOutcome.Failed TransportFailure.Unreachable)
-          ReadSecret = fun _ -> Task.FromResult(Ok(Secret.create fixtureClientSecret))
+          ReadSecret = fun (SecretReference reference) -> Task.FromResult(Ok(Secret.create (fixtureSecretFor reference)))
           Now = fun () -> epoch }
 
     let response, _ = (Host.handle aegis ExchangeFixture.configuration ports request).GetAwaiter().GetResult()

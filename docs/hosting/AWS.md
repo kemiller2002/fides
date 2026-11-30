@@ -85,6 +85,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Operational security: correlation ids, alarms, runbooks, supply chain (WI-0030)"
+    EXE-20261130T185440953Z-7b097dff:
+      operations: [modified]
+      at: 2026-11-30T18:56:55Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Binding key separate from the client secret (WI-0051)"
 ---
 
 # Deploying the Fides exchange to AWS
@@ -205,6 +215,28 @@ template only ever sees the secret's **ARN** (`ClientSecretArn`). Rotate by
 generating a new client secret on GitHub and updating the secret's value;
 warm functions pick it up within five minutes.
 
+### 3a. The grant-binding key (protocol 2.4)
+
+The exchange signs the refresh tokens it hands out with its own key, separate
+from the GitHub client secret, so rotating the client secret signs nobody out
+(DF-FIDES-2026-0017). Create the secret once per environment; the value is a
+JSON document with `current` and, only during a rotation, `previous`, each key at
+least 32 characters:
+
+```bash
+umask 077; f="$(mktemp)"
+printf '{"current":"%s"}' "$(openssl rand -base64 48 | tr -d '\n')" > "$f"
+aws secretsmanager create-secret --region "$REGION" \
+  --name "fides/$ENVIRONMENT/grant-binding-key" --secret-string "file://$f"
+rm -f "$f"
+```
+
+Pass its ARN as `BindingKeySecretArn`; the function role may read exactly this
+secret and the client secret. `scripts/deploy-aws.sh` creates it on the first
+deployment and never replaces it. Deploy the secret **before** the exchange: a
+missing or unusable key makes every operation `configuration_unavailable`.
+Rotation is in `docs/runbooks/client-secret-rotation.md`.
+
 ### 4. The application registrations
 
 `ApplicationsJson` is a JSON array, one entry per application in this
@@ -249,6 +281,7 @@ environment:
 | `CertificateArn` | `arn:aws:acm:REGION:ACCOUNT:certificate/…` | no |
 | `GitHubClientId` | `Iv23li…` | no |
 | `ClientSecretArn` | `arn:aws:secretsmanager:REGION:ACCOUNT:secret:fides/production/github-client-secret-…` | no (a reference) |
+| `BindingKeySecretArn` | `arn:aws:secretsmanager:REGION:ACCOUNT:secret:fides/production/grant-binding-key-…` | no (a reference) |
 | `ApplicationsJson` | see above | no |
 | `CodeBucket`, `CodeKey` | `my-artifacts`, `fides/0.1.0/fides-exchange-linux-arm64.zip` | no |
 | `ThrottleRatePerSecond`, `ThrottleBurst` | `20`, `40` (defaults) | no |
@@ -284,7 +317,7 @@ aws cloudformation deploy \
   --capabilities CAPABILITY_IAM \
   --parameter-overrides \
     EnvironmentName="$ENVIRONMENT" DomainName="$DOMAIN" CertificateArn="$CERTIFICATE_ARN" \
-    GitHubClientId="$CLIENT_ID" ClientSecretArn="$SECRET_ARN" \
+    GitHubClientId="$CLIENT_ID" ClientSecretArn="$SECRET_ARN" BindingKeySecretArn="$BINDING_KEY_ARN" \
     ApplicationsJson="$(cat applications.$ENVIRONMENT.json)" \
     CodeBucket="$BUCKET" CodeKey="fides/$VERSION/fides-exchange-linux-arm64.zip"
 
@@ -355,7 +388,7 @@ DF-FIDES-2026-0016 every Echelon application; applications must disclose that.
 - **Rotation without downtime.** Add a second client secret at GitHub, store it
   in Secrets Manager, wait ten minutes for the five-minute cache, then delete
   the first. See `docs/runbooks/client-secret-rotation.md`; existing sessions
-  must sign in again after a rotation (WI-0051).
+  stay signed in, because grant bindings use their own key (WI-0051).
 - **Verifying a release asset.** `scripts/verify-release-asset.sh ASSET
   checksums.txt` refuses an asset whose checksum or Sigstore attestation does
   not verify (FID-OPS-010).

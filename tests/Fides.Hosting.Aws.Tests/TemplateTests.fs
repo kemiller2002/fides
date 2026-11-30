@@ -39,7 +39,7 @@ let ``one stack serves one named environment with its own GitHub App`` () =
     let environments = parameters.GetProperty("EnvironmentName").GetProperty("AllowedValues").EnumerateArray() |> Seq.map (fun e -> string (e.GetString())) |> List.ofSeq
     Assert.Equal<string list>([ "test"; "staging"; "production" ], environments)
 
-    for name in [ "DomainName"; "CertificateArn"; "GitHubClientId"; "ClientSecretArn"; "ApplicationsJson"; "CodeBucket"; "CodeKey" ] do
+    for name in [ "DomainName"; "CertificateArn"; "GitHubClientId"; "ClientSecretArn"; "BindingKeySecretArn"; "ApplicationsJson"; "CodeBucket"; "CodeKey" ] do
         let parameter = parameters.GetProperty name
         Assert.False(parameter.TryGetProperty("Default") |> fst, $"{name} must be supplied per deployment, not defaulted")
 
@@ -55,7 +55,7 @@ let ``the template hard-codes no account, region, ARN or secret`` () =
 
 [<Fact>]
 [<Trait("Verifies", "FID-HOST-002")>]
-let ``the function may read exactly the client secret and write its own logs, nothing else`` () =
+let ``the function may read exactly the client secret and the binding-key secret and write its own logs, nothing else`` () =
     let role = single "AWS::IAM::Role"
 
     /// (sid, action, resource) for every policy statement, as plain text.
@@ -66,10 +66,13 @@ let ``the function may read exactly the client secret and write its own logs, no
                   statement.GetProperty("Action").GetRawText(),
                   statement.GetProperty("Resource").GetRawText() ]
 
-    Assert.Equal(2, statements.Length)
+    Assert.Equal(3, statements.Length)
     let _, action, resource = statements |> List.find (fun (sid, _, _) -> sid = "ReadClientSecretOnly")
     Assert.Equal("\"secretsmanager:GetSecretValue\"", action)
     Assert.Equal("""{"Ref":"ClientSecretArn"}""", Regex.Replace(resource, @"\s", ""))
+    let _, bindingAction, bindingResource = statements |> List.find (fun (sid, _, _) -> sid = "ReadBindingKeySecretOnly")
+    Assert.Equal("\"secretsmanager:GetSecretValue\"", bindingAction)
+    Assert.Equal("""{"Ref":"BindingKeySecretArn"}""", Regex.Replace(bindingResource, @"\s", ""))
     Assert.DoesNotContain("\"Resource\": \"*\"", text)
     Assert.DoesNotContain("\"Action\": \"*\"", text)
 
@@ -85,12 +88,14 @@ let ``the function is the provided.al2023 bootstrap on arm64, configured with a 
         fn.GetProperty("Environment").GetProperty("Variables").GetProperty("FIDES_CONFIGURATION").GetProperty("Fn::Sub").GetString() |> string
 
     Assert.Contains("\"clientSecret\":\"${ClientSecretArn}\"", configuration)
+    Assert.Contains("\"bindingKey\":\"${BindingKeySecretArn}\"", configuration)
     Assert.Contains("\"applications\":${ApplicationsJson}", configuration)
 
     let rendered =
         configuration
             .Replace("${GitHubClientId}", "Iv23fixture")
             .Replace("${ClientSecretArn}", "arn:aws:secretsmanager:us-east-1:000000000000:secret:x")
+            .Replace("${BindingKeySecretArn}", "arn:aws:secretsmanager:us-east-1:000000000000:secret:y")
             .Replace("${ApplicationsJson}", """[{"id":"chrona-test","provider":"github","origins":["https://chrona.example"],"redirectUris":["https://chrona.example/auth/callback"]}]""")
 
     Assert.True(Result.isOk (Fides.Hosting.Host.configuration (Some rendered)), "the rendered configuration must parse")

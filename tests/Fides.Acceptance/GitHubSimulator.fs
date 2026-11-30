@@ -121,6 +121,22 @@ let initech: Organization = { Id = 4242L; Login = "initech" }
 let fixtureClientSecret = "fixture-client-secret-not-real-0000"
 let fixtureClientId = "Iv23fixtureclientid"
 
+/// The grant-binding key the fixtures use, and the secret-store reference it
+/// is held under. Visibly not a real key (WI-0051).
+let fixtureBindingKey = "fixture-binding-key-not-real-000000-current"
+let fixtureBindingKeyReference = "arn:aws:secretsmanager:us-east-1:000000000000:secret:fides-test-binding-key"
+
+/// A binding-key secret value: `current`, and `previous` when given.
+let bindingKeysDocument (current: string) (previous: string option) =
+    match previous with
+    | Some previous -> $"{{\"current\":\"{current}\",\"previous\":\"{previous}\"}}"
+    | None -> $"{{\"current\":\"{current}\"}}"
+
+/// What the fixture secret store holds under `reference`: the binding keys
+/// under theirs, the client secret under any other.
+let fixtureSecretFor (reference: string) =
+    if reference = fixtureBindingKeyReference then bindingKeysDocument fixtureBindingKey None else fixtureClientSecret
+
 let initial (now: DateTimeOffset) =
     { Now = now
       ClientId = fixtureClientId

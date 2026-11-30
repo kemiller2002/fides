@@ -2,7 +2,7 @@
 id: FIDES-EXCHANGE-PROTOCOL
 title: Fides exchange and client protocol
 status: accepted
-version: 2.3.0
+version: 2.4.0
 created: 2026-10-08
 updated: 2026-11-30
 owners:
@@ -53,6 +53,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Host failure answer internal_error (WI-0014)"
+    EXE-20261130T185440953Z-7b097dff:
+      operations: [modified]
+      at: 2026-11-30T18:56:53Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Binding key separate from the client secret (WI-0051)"
 ---
 
 # Fides exchange and client protocol
@@ -152,9 +162,11 @@ Refresh and revocation are bound to the application whose sign-in issued the
 grant (FID-AUZ-009), without server-side state (DF-FIDES-2026-0012):
 
 - The `refreshToken` in every token response is opaque to clients:
-  `fgb1.<refresh tag>.<access tag>.<provider refresh token>`. Each tag is an
-  HMAC-SHA256 under a key derived from the application's provider client
-  secret and client id, over the purpose, the application id and the token.
+  `fgb2.<refresh tag>.<access tag>.<provider refresh token>`. Each tag is an
+  HMAC-SHA256 under a key derived from the operator's grant-binding key and
+  the provider client id, over the purpose, the application id and the token
+  (2.4.0, DF-FIDES-2026-0017; `fgb1`, keyed from the client secret, is
+  refused).
   A client stores it and sends it back unchanged; clients before 2.0 already
   did, so they need no change to refresh.
 - `POST /v1/refresh` accepts only a refresh token whose refresh tag is the
@@ -175,8 +187,12 @@ grant (FID-AUZ-009), without server-side state (DF-FIDES-2026-0012):
 - Every provider request other than the code exchange, refresh and
   revocation carries only the user's token (FID-DATA-008).
 
-**Compatibility.** Rotating the client secret invalidates bound refresh
-tokens. A refresh token issued before 2.0 (a bare provider token) and a
+**Compatibility.** Rotating the client secret does not invalidate bound
+refresh tokens (2.4.0). The binding key is a separate operator secret named
+by `bindingKey` in the exchange configuration, holding `current` and an
+optional `previous`: tags are made with `current` and verify under either, so
+the key rotates while sessions are live, and a token made under a key that is
+no longer held is `refresh_rejected`. A refresh token issued before 2.0 (a bare provider token) and a
 revocation without `refreshToken` are 1.x requests: the exchange refuses
 them unless the operator sets `"unboundGrants": "accept"` in its
 configuration for a migration window. With `accept`, a 1.x refresh returns a
@@ -192,6 +208,16 @@ only (FID-DATA-006). An application's `isolationDomain` defaults to its
 client's name; a configuration that puts two isolation domains on one client
 is refused. Under DF-FIDES-2026-0016 every Echelon application still shares
 one App, and so one domain, until WI-0043 splits it.
+
+**Binding key (2.4.0, WI-0051).** 2.4.0 is compatible: the `refreshToken` was
+already opaque, so no request or response changes and a 2.3.0 client needs no
+change. Only the exchange's keying changed (DF-FIDES-2026-0017): tags are made
+with an operator-held binding key rather than a key derived from the client
+secret, so a client-secret rotation signs nobody out. A token issued by a
+2.3.0 exchange (`fgb1`) is `refresh_rejected` after the upgrade and the person
+signs in once. The exchange needs the secret at `bindingKey` before it starts;
+without it, or with an unusable one, every operation is
+`configuration_unavailable`.
 
 ### 2.2 Organizations and tenants (2.2.0, WI-0037)
 
@@ -292,7 +318,7 @@ the client credentials as Basic authorization, and answers `204`.
 
 - **Stateless and bound.** Nothing is recorded. The exchange acts only for a
   grant this application issued: the `refreshToken` must be a bound token
-  (`fgb1.…`) whose access tag covers exactly this `accessToken` and whose
+  (`fgb2.…`) whose access tag covers exactly this `accessToken` and whose
   refresh tag verifies for this application (FID-AUZ-009). A token pair from
   another application (even on the same shared client), a missing,
   malformed, tampered or swapped `refreshToken`, and a 1.x unbound token are

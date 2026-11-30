@@ -25,7 +25,7 @@ let aws: Implementation =
 
         let ports =
             { Send = HttpPort.send client (TimeSpan.FromSeconds 5.)
-              ReadSecret = fun _ -> Task.FromResult(if secretAvailable then Ok(Secret.create fixtureClientSecret) else Error())
+              ReadSecret = fun (SecretReference reference) -> Task.FromResult(if secretAvailable then Ok(Secret.create (fixtureSecretFor reference)) else Error())
               Now = fun () -> handler.World.Now }
 
         // API Gateway delivers header names in lower case.

@@ -18,6 +18,9 @@ module SecretKind =
     [<AbstractClass; Sealed>]
     type ClientSecret = class end
 
+    [<AbstractClass; Sealed>]
+    type BindingKey = class end
+
 /// Secret material: a token, code, verifier or client secret. It prints,
 /// formats and interpolates as `<redacted>`, so a secret that reaches a log
 /// line, an exception message or `%A` output by accident discloses nothing
@@ -49,6 +52,10 @@ type CodeVerifier = Secret<SecretKind.CodeVerifier>
 
 /// The OAuth client secret. It exists only in the exchange.
 type ClientSecret = Secret<SecretKind.ClientSecret>
+
+/// An operator-held key that signs grant bindings (WI-0051). It is neither
+/// the provider's client secret nor derived from it.
+type BindingKey = Secret<SecretKind.BindingKey>
 
 module Secret =
     /// Wraps secret material.

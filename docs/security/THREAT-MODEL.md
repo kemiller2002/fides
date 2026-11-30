@@ -45,6 +45,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Operational security: correlation ids, alarms, runbooks, supply chain (WI-0030)"
+    EXE-20261130T185440953Z-7b097dff:
+      operations: [modified]
+      at: 2026-11-30T18:56:55Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Binding key separate from the client secret (WI-0051)"
 ---
 
 # Fides threat model
@@ -108,7 +118,7 @@ B1 browser, B2 exchange, B3 provider, B4 data repository, B5 secret store
 | SEC-THR-112 | Clock skew turns an expired token into a "revoked" session, or keeps an expired token in use | A2 | B1 | 5-minute refresh margin | **Open (violation)** | Expiry is the exchange's clock; the client compares with the browser clock; any 401 is treated as revocation | FID-REL-006, FID-REL-007 |
 | SEC-THR-113 | Secret or token leaks to logs, errors, URLs, telemetry or Aegis | A1-A5, A8 | B2, B5 | Redacted secret types; fixed refusal bodies; Aegis records exception type only; leak scans of every operation's log and fault output (SecretsTests, DiagnosticsTests, FunctionTests, OperationalTests); the audit line holds an allowed field set; the API Gateway access-log format is pinned to five fields by a template test (OperationsTemplateTests) | Mitigated (Fides code and template) | Lambda platform lines and a real deployment's logs are unobserved; no deployment has been inspected | FID-EXC-005, FID-OPS-002, FID-OPS-007 |
 | SEC-THR-114 | Abuse of the public exchange: credential stuffing of refresh tokens, cost exhaustion, rate-limit pressure on GitHub | A1, A3 | B2 | API Gateway stage throttling (template parameters); `Origin` only selects CORS headers and authenticates nothing: a request with a forged registered `Origin` but no valid code, bound refresh token or token pair is refused (OperationalTests) | Partially mitigated | `Origin` is not authentication and non-browser callers can forge it; the throttle is global, with no per-source or per-application limit. An HTTP API cannot have a WAF web ACL attached, so a per-source limit needs an edge in front of it: an owner decision (WI-0058) | FID-OPS-005, FID-OPS-006 |
-| SEC-THR-115 | Client secret theft or misuse at the operator | A1 | B5, B8 | Secret by reference; 5-minute cache; one App per environment; alarms on `configuration_unavailable`, provider contract violations, unexpected failures and provider outages notify an SNS topic (OperationsTemplateTests); rotation and compromise runbooks | Partially mitigated | Rotation and the runbooks are written but not rehearsed, and no alarm has fired in a real account (WI-0059); rotation signs every person out (WI-0051) | FID-OPS-001, FID-OPS-003, FID-OPS-012, FID-OPS-014 |
+| SEC-THR-115 | Client secret theft or misuse at the operator | A1 | B5, B8 | Secret by reference; 5-minute cache; one App per environment; alarms on `configuration_unavailable`, provider contract violations, unexpected failures and provider outages notify an SNS topic (OperationsTemplateTests); rotation and compromise runbooks | Partially mitigated | Rotation and the runbooks are written but not rehearsed, and no alarm has fired in a real account (WI-0059); client-secret rotation no longer signs anyone out, but the new binding key is a second operator secret to protect and rotate (WI-0051, DF-FIDES-2026-0017) | FID-OPS-001, FID-OPS-003, FID-OPS-012, FID-OPS-014 |
 | SEC-THR-116 | Supply-chain compromise of a Fides release or dependency | A9 | B7 | Sigstore-attested release assets; pinned Arca feed with checksums; every workflow action pinned by commit SHA, exact package and SDK versions, a vulnerability gate on the release build and weekly, and a CycloneDX SBOM in each release (SupplyChainTests); a consumer-side verifier that refuses a tampered or unattested asset | Partially mitigated | No release has run the gate and SBOM steps yet and Conditor has not been shown refusing a tampered Fides asset (WI-0060); a vulnerability database cannot see a malicious but unlisted package | FID-OPS-009, FID-OPS-010 |
 | SEC-THR-117 | Provider outage or partial failure yields a partial session or wrongly grants access | A2 | B2-B3 | No partial result; revoke-on-refusal; typed `provider_unavailable` (ExchangeAcceptanceTests `provider-outage`) | Mitigated (simulated) | Live GitHub failure shapes (secondary rate limits, abuse detection) not observed | FID-EXC-004, FID-REL-003 |
 | SEC-THR-118 | Sign-out leaves a usable grant (refresh token survives access-token revocation) | A3 | B2-B3 | Client clears every store; exchange revokes the access token | **Unknown** | Whether GitHub's `DELETE /applications/{client_id}/token` invalidates the paired refresh token is unverified | FID-SES-004, FID-TEST-012 |

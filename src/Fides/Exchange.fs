@@ -89,11 +89,20 @@ module Exchange =
 
     open Effect
 
-    let private withCredentials (client: ProviderClient) (next: ClientCredentials -> Effect<Audited>) =
+    /// Reads the provider client secret and the grant-binding keys. Either
+    /// being unavailable, or the keys being unusable, is
+    /// `configuration_unavailable`; neither value is ever reported.
+    let private withCredentials (configuration: Configuration) (client: ProviderClient) (next: GrantBinding.BindingKeys -> ClientCredentials -> Effect<Audited>) =
         effect {
             match! readSecret client.ClientSecret with
             | Error() -> return anonymous (Error ConfigurationUnavailable)
-            | Ok secret -> return! next { ClientId = client.ClientId; ClientSecret = secret }
+            | Ok secret ->
+                match! readSecret configuration.BindingKey with
+                | Error() -> return anonymous (Error ConfigurationUnavailable)
+                | Ok keys ->
+                    match GrantBinding.parseKeys (Secret.reveal keys) with
+                    | Error() -> return anonymous (Error ConfigurationUnavailable)
+                    | Ok keys -> return! next keys { ClientId = client.ClientId; ClientSecret = secret }
         }
 
     /// Revokes a token the exchange will not return, then refuses. A token that
@@ -185,7 +194,7 @@ module Exchange =
                 | Error refusal -> return! discard provider credentials grant.AccessToken refusal
         }
 
-    let private signIn (application: Application) provider credentials (request: TokenRequest) verifier =
+    let private signIn (application: Application) provider keys credentials (request: TokenRequest) verifier =
         effect {
             match! Provider.exchangeCode provider credentials (Secret.create request.Code) verifier request.RedirectUri with
             | Error refusal -> return anonymous (Error(refusalFor CodeStep refusal))
@@ -194,7 +203,7 @@ module Exchange =
                 | Error refusal ->
                     return! withPrincipal None (discard provider credentials grant.AccessToken (refusalFor IdentityStep refusal))
                 | Ok identity ->
-                    let bound = GrantBinding.bind credentials application.Id grant
+                    let bound = GrantBinding.bind keys credentials application.Id grant
                     let principal = Identity.principal identity
 
                     return!
@@ -207,15 +216,15 @@ module Exchange =
     /// (FID-AUZ-009), and keeps it only while it can still read the required
     /// repository (FID-AUZ-008). A token not bound to the application is
     /// refused as `refresh_rejected` before the provider is called.
-    let private renew (configuration: Configuration) (application: Application) provider credentials (request: RefreshRequest) =
-        match GrantBinding.refreshable configuration.UnboundGrants credentials application.Id request.RefreshToken with
+    let private renew (configuration: Configuration) (application: Application) provider keys credentials (request: RefreshRequest) =
+        match GrantBinding.refreshable configuration.UnboundGrants keys credentials application.Id request.RefreshToken with
         | None -> Done(anonymous (Error Refusal.RefreshRejected))
         | Some refreshToken ->
             effect {
                 match! Provider.refresh provider credentials refreshToken with
                 | Error refusal -> return anonymous (Error(refusalFor RefreshStep refusal))
                 | Ok grant ->
-                    let bound = GrantBinding.bind credentials application.Id grant
+                    let bound = GrantBinding.bind keys credentials application.Id grant
 
                     match! principalFor application provider grant.AccessToken with
                     | Error refusal ->
@@ -229,8 +238,8 @@ module Exchange =
 
     /// Revokes an access token only for the application it was issued
     /// through (FID-AUZ-009).
-    let private revokeBound (configuration: Configuration) (application: Application) provider credentials (request: RevokeRequest) =
-        if GrantBinding.revocable configuration.UnboundGrants credentials application.Id request.AccessToken request.RefreshToken then
+    let private revokeBound (configuration: Configuration) (application: Application) provider keys credentials (request: RevokeRequest) =
+        if GrantBinding.revocable configuration.UnboundGrants keys credentials application.Id request.AccessToken request.RefreshToken then
             Provider.revoke provider credentials (Secret.create request.AccessToken)
             |> map (Result.map (fun () -> Revoked) >> Result.mapError (refusalFor RevocationStep))
             |> withPrincipal None
@@ -243,9 +252,9 @@ module Exchange =
     /// with a bound access token and refresh token pair this application
     /// issued: anything else is refused as `grant_not_bound` before the
     /// provider is called. Stateless: nothing is recorded here.
-    let private revokeWholeGrant (application: Application) provider credentials (request: RevokeRequest) =
+    let private revokeWholeGrant (application: Application) provider keys credentials (request: RevokeRequest) =
         match request.RefreshToken with
-        | Some refreshToken when GrantBinding.owns credentials application.Id request.AccessToken refreshToken ->
+        | Some refreshToken when GrantBinding.owns keys credentials application.Id request.AccessToken refreshToken ->
             if provider.Capabilities.Contains GrantRevocation then
                 Provider.revokeGrant provider credentials (Secret.create request.AccessToken)
                 |> map (Result.map (fun () -> GrantRevoked) >> Result.mapError (refusalFor GrantStep))
@@ -259,10 +268,10 @@ module Exchange =
     /// belong to this application's grant; an organization the person is not a
     /// member of, or the application does not serve, is denied without any
     /// repository being contacted (FID-ORG-003, FID-ORG-007).
-    let private switch (configuration: Configuration) (application: Application) provider credentials (request: SwitchRequest) =
+    let private switch (configuration: Configuration) (application: Application) provider keys credentials (request: SwitchRequest) =
         match OrganizationKey.parse request.Organization with
         | _ when application.Tenants.IsEmpty -> Done(anonymous (Error OrganizationAccessDenied))
-        | _ when not (GrantBinding.revocable configuration.UnboundGrants credentials application.Id request.AccessToken request.RefreshToken) ->
+        | _ when not (GrantBinding.revocable configuration.UnboundGrants keys credentials application.Id request.AccessToken request.RefreshToken) ->
             Done(anonymous (Error GrantNotBound))
         | None -> Done(anonymous (Error MalformedRequest))
         | Some organization when not (OrganizationKey.isOf application.Provider organization) -> Done(anonymous (Error MalformedRequest))
@@ -296,27 +305,27 @@ module Exchange =
             match prepared with
             | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client, verifier) ->
-                withCredentials client (fun credentials -> signIn application provider credentials request verifier)
+                withCredentials configuration client (fun keys credentials -> signIn application provider keys credentials request verifier)
         | RefreshTokens request ->
             match validated configuration origin request.Application with
             | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
-                withCredentials client (fun credentials -> renew configuration application provider credentials request)
+                withCredentials configuration client (fun keys credentials -> renew configuration application provider keys credentials request)
         | RevokeToken request ->
             match validated configuration origin request.Application with
             | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
-                withCredentials client (fun credentials -> revokeBound configuration application provider credentials request)
+                withCredentials configuration client (fun keys credentials -> revokeBound configuration application provider keys credentials request)
         | SwitchOrganization request ->
             match validated configuration origin request.Application with
             | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
-                withCredentials client (fun credentials -> switch configuration application provider credentials request)
+                withCredentials configuration client (fun keys credentials -> switch configuration application provider keys credentials request)
         | RevokeGrant request ->
             match validated configuration origin request.Application with
             | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
-                withCredentials client (fun credentials -> revokeWholeGrant application provider credentials request)
+                withCredentials configuration client (fun keys credentials -> revokeWholeGrant application provider keys credentials request)
 
     /// Runs one operation. `origin` is the request's `Origin` header.
     let run (configuration: Configuration) (origin: string option) (operation: Operation) : Effect<Result<Outcome, Refusal>> =

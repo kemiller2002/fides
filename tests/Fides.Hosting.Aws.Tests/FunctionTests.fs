@@ -18,7 +18,7 @@ let private ports (handler: HttpMessageHandler) (timeout: TimeSpan) (world: unit
     let client = new HttpClient(handler)
 
     { Send = HttpPort.send client timeout
-      ReadSecret = fun _ -> Task.FromResult(if secretAvailable then Ok(Secret.create fixtureClientSecret) else Error())
+      ReadSecret = fun (SecretReference reference) -> Task.FromResult(if secretAvailable then Ok(Secret.create (fixtureSecretFor reference)) else Error())
       Now = fun () -> (world ()).Now }
 
 let private invoke (ports: Ports) (event) =

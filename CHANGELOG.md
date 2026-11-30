@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+Grant-binding key (WI-0051; FID-AUZ-009 and FID-OPS-014 evidence; DF-FIDES-2026-0017).
+Nothing here was deployed.
+
+- **Protocol 2.4.0 (compatible with 2.3.0)**: refresh-token bindings are signed
+  with an operator-held binding key, not a key derived from the provider client
+  secret, so rotating the client secret no longer signs everyone out. The token
+  stays opaque to clients, its prefix becomes `fgb2.`; a 2.3 (`fgb1.`) token is
+  `refresh_rejected` once (no client-secret fallback: nothing was deployed).
+- **Exchange configuration**: `bindingKey` (a secret-store reference) is
+  required. The secret holds `{"current": ..., "previous": ...}` (`previous`
+  optional, keys of at least 32 characters). A binding is made with `current`
+  and verifies under either; a missing or unusable secret is
+  `configuration_unavailable`.
+- **AWS template**: new required parameter `BindingKeySecretArn` and a
+  read-only statement for it in the function role. **Operator action:** create
+  the secret and supply the parameter before deploying (`scripts/deploy-aws.sh`
+  does both on first use). See `docs/hosting/AWS.md` and the rotation runbook.
+- **EchelonFoundry.Fides (API change)**: `Configuration.BindingKey`,
+  `GrantBinding.BindingKeys`/`parseKeys`, `SecretKind.BindingKey`/`BindingKey`;
+  `GrantBinding.bind/refreshable/revocable/owns` take the keys.
+- Not done: tenant-context proofs (`Tenancy`) are still keyed from the client
+  secret.
+
 Operational security (WI-0030; FID-OPS-002, 003, 004 and 007 implemented and
 verified; FID-OPS-009..014 implemented or documented, not verified against a
 live environment; FID-OPS-006 blocked, WI-0058). Nothing here was deployed.
