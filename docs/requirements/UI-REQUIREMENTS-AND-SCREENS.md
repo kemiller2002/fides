@@ -23,6 +23,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Fides requirements expansion and security architecture review (WI-0022)"
+    EXE-20261130T212719493Z-e379989e:
+      operations: [modified]
+      at: 2026-11-30T21:31:23.338Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Dokimos requirement verification and Praxis requirement catalogue (WI-0034)"
 ---
 
 # Fides UI requirements and screen inventory
@@ -96,7 +106,9 @@ Keyboard-only and screen-reader walkthroughs are recorded per release.
 ## 6. Verification
 
 Rendered verification through Dokimos requirement verification
-(`data-requirement-id` hooks from Forma's `RequirementIdentity`) once the
-pins are upgraded (FID-TEST-014), plus Percepta screen contracts per
+(`data-requirement-id` hooks from Forma's `RequirementIdentity`). The pins
+are upgraded and the catalogue (`requirements/ui-catalog.json`) and manifest
+exist (FID-TEST-014, WI-0034); the screens, hooks and probes do not (WI-0031),
+so the verifier reports 0% verified today. Percepta screen contracts per
 AGENTS.md. Manual accessibility audits are evidence of their own level
 (`manual-accessibility`).

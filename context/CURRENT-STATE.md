@@ -147,8 +147,13 @@ Fides is the common Echelon authentication and single sign-on (SSO) identity bou
   limiting is WI-0058 (needs an edge in front of the HTTP API). Catalogue now:
   67 verified, 18 implemented-unverified, 28 missing, 11 blocked, 7 deferred.
 - Pins are current with echelon-current 1.43.0 (Praxis 3.26.0, Ordo
-  1.20.0, Dokimos 0.11.1, Arca 0.7.1; WI-0049). WI-0034's first step is
-  therefore done; its Dokimos requirement verification is still open.
+  1.20.0, Dokimos 0.11.1, Arca 0.7.1; WI-0049); 0.11.1 is the latest Dokimos
+  release. WI-0034 added the UI requirement catalogue
+  (`requirements/ui-catalog.json`), its compiled verification manifest and the
+  `Requirement verification` workflow (`scripts/verify-requirements.sh`).
+  Dokimos reports 0% of the 7 covered FID-UX requirements verified because
+  Fides has no UI: probes and markup are WI-0067, with WI-0031. The threat
+  model records its re-review cadence; the owner's review is WI-0061.
 
 ## Active work
 

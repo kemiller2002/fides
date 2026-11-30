@@ -34,7 +34,7 @@ client contract is corrected. Nothing below has started.
 | 7 | WI-0028 | Identity model: principal, authentication time, recovery guidance | FID-IDN-003, FID-IDN-006..008, FID-IDN-010 | — | P1 |
 | 8 | WI-0029 | Session lifecycle: maximum lifetime, idle timeout, cross-tab lock, sign-out everywhere | FID-SES-001..003, FID-SES-010 | WI-0028, WI-0024 | P1 |
 | 9 | WI-0032 | Authorization ownership and data authority deliverables | FID-AUZ-001..002, FID-AUZ-010, FID-DATA-002, FID-DATA-007 | WI-0023 | P0/P1 |
-| 10 | WI-0034 | Dokimos requirement verification and Praxis catalogue; pin upgrades | FID-TEST-014, FID-OPS-011 | — | P1 |
+| 10 | WI-0034 (**complete**: pipeline and manifest; the UI probes remain with WI-0031, owner review of the threat model with its own item) | Dokimos requirement verification and Praxis catalogue; pin upgrades | FID-TEST-014, FID-OPS-011 | — | P1 |
 | 11 | WI-0031 | Fides UI on Forma and Limen | FID-UX-001..015 | WI-0024, WI-0028, WI-0034 | P1 |
 | 12 | WI-0033 | Reliability contracts and targets | FID-REL-001..002, FID-REL-009 | WI-0023 (targets), WI-0030 (smoke test) | P2 |
 | 13 | WI-0035 | (Deferred) relational path through Strata | FID-DATA-005 | a relational store being approved | deferred |

@@ -126,6 +126,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
+    EXE-20261130T212719493Z-e379989e:
+      operations: [modified]
+      at: 2026-11-30T21:31:22.485Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Dokimos requirement verification and Praxis requirement catalogue (WI-0034)"
 ---
 
 # Fides single sign-on requirements
@@ -851,13 +861,13 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Status: implemented-unverified
 - Change: added
 - Source: WI-0022 mission phase 4; Dokimos 0.11.1 docs/requirement-verification.md
-- Rationale: Fides pins Dokimos 0.2.0, which gates build and test results only.
+- Rationale: Fides pinned Dokimos 0.2.0, which gates build and test results only; it now pins 0.11.1 and carries a catalogue and manifest.
 - Depends on: FID-TEST-004
-- Acceptance: Part 1 holds today (the Dokimos workflow runs `dotnet test`, whose failures it ratchets). Part 2 needs the Dokimos and Praxis upgrades.
-- Positive test: A Dokimos run shows the catalogue tests in its TRX evidence.
-- Negative test: A catalogue finding fails `tests.failed` and therefore the Dokimos gate.
-- Evidence: .github/workflows/dokimos.yml; .dokimos/policy.json; docs/requirements/VERIFICATION-PLAN.md
-- Levels achieved: document
+- Acceptance: Part 1 holds (the Dokimos workflow runs `dotnet test`, whose failures it ratchets). Part 2 holds as a pipeline (the pin is 0.11.1, `requirements/ui-catalog.json` compiles to a CURRENT `requirements/ui-verification-manifest.json`, and CI runs `dokimos verification requirements` against it) but the UI requirements are not verified: Fides has no UI, so Dokimos reports 0% verified and every obligation unmet until WI-0031 builds screens and probes.
+- Positive test: RequirementVerificationTests: the manifest is exactly the compilation of the catalogue, the pin has the verifier, and CI runs the check; a Dokimos run shows the catalogue tests in its TRX evidence.
+- Negative test: RequirementVerificationTests: a changed catalogue or a dropped obligation is reported stale; a UI requirement claimed verified without observations is refused; a catalogue finding fails `tests.failed` and therefore the Dokimos gate.
+- Evidence: .github/workflows/dokimos.yml; .github/workflows/requirement-verification.yml; scripts/verify-requirements.sh; requirements/ui-catalog.json; requirements/ui-verification-manifest.json; .dokimos/policy.json; docs/requirements/VERIFICATION-PLAN.md; tests/Fides.Tests/RequirementVerificationTests.fs
+- Levels achieved: document, unit, integration
 - Levels required: integration
 
 ## 9. Identity and authentication (FID-IDN)

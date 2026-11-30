@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+Dokimos requirement verification and a Praxis requirement catalogue (WI-0034; FID-TEST-014, FID-OPS-011). No library change.
+
+- Verified the Dokimos pin: `conditor.json` and the quality gate were already 0.11.1 (WI-0048), the latest release; the remaining 0.2.0 text in the verification and readiness documents is corrected.
+- `requirements/ui-catalog.json` (`praxis.requirement-catalog/1`) decomposes seven FID-UX requirements into screens and controls; `requirements/ui-verification-manifest.json` is its compilation (29 mandatory obligations).
+- New `Requirement verification` workflow and `scripts/verify-requirements.sh`: checks the manifest is current, runs the checksum-pinned Dokimos 0.11.1 `verification requirements`, uploads the report. Dokimos reports NOT ACCEPTED (0% verified) because there is no UI yet; the probes are WI-0067.
+- The threat model records its re-review triggers and a review log (FID-OPS-011); owner review remains WI-0061.
+- New tests: `RequirementVerificationTests` (catalogue, manifest freshness, pin, honesty) and two review-cadence tests in `RunbookTests`.
+
+
 Sealed HttpOnly refresh cookie, wire `/v2`, protocol 3.0.0 (WI-0064; FID-SES-008 evidence; DF-FIDES-2026-0019).
 `/v1` is unchanged and served alongside. Nothing was deployed and no secret was created.
 

@@ -108,3 +108,33 @@ let ``a threat naming an undeclared requirement is found`` () =
     let existing = declared ()
     let _, requirements = List.exactlyOne (threatRequirements model)
     Assert.Equal<Set<string>>(set [ "FID-OPS-999" ], Set.difference requirements existing)
+
+/// The re-review triggers FID-OPS-011 names, and the words that identify each
+/// in the threat model's review section.
+let private reviewTriggers =
+    [ "a decision record"; "a provider or server-side component"; "first production deployment" ]
+
+/// Why a threat model does not record its review cadence; empty when it does.
+let reviewFindings (model: string) =
+    match section "6. Review" model with
+    | None -> [ "no '6. Review' section" ]
+    | Some body ->
+        [ for trigger in reviewTriggers do
+              if not (body.ToLowerInvariant().Contains trigger) then $"the review section does not name the trigger '{trigger}'"
+          if not (Regex.IsMatch(body, @"^\| \d{4}-\d{2}-\d{2} \|", RegexOptions.Multiline)) then "the review log has no dated row" ]
+
+[<Fact>]
+[<Trait("Verifies", "FID-OPS-011")>]
+let ``the threat model names each re-review trigger and keeps a dated review log`` () =
+    Assert.Empty(reviewFindings (RepositoryFiles.read "docs/security/THREAT-MODEL.md"))
+
+[<Fact>]
+[<Trait("Verifies", "FID-OPS-011")>]
+let ``a threat model without a trigger or a log row is reported`` () =
+    let complete =
+        "## 6. Review\n\nA decision record, a provider or server-side component, the first production deployment.\n\n| Date | Trigger |\n|---|---|\n| 2026-11-30 | x |\n"
+
+    Assert.Empty(reviewFindings complete)
+    Assert.Equal<string list>([ "the review log has no dated row" ], reviewFindings (complete.Replace("2026-11-30", "soon")))
+    Assert.Equal<string list>([ "the review section does not name the trigger 'first production deployment'" ], reviewFindings (complete.Replace("the first production deployment", "later")))
+    Assert.Equal<string list>([ "no '6. Review' section" ], reviewFindings "# Model\n")
