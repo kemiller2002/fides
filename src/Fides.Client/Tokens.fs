@@ -46,6 +46,22 @@ module Tokens =
                 { session with
                     Grant = { session.Grant with AccessTokenExpiresAt = min session.Grant.AccessTokenExpiresAt now } }
 
+    /// The session to write back to the store after a 401 marked its access
+    /// token expired (WI-0050, FID-REL-010), so a reload during an outage does
+    /// not restore the rejected token. Written only when the store still holds
+    /// the very grant that was marked (same access and refresh token) and holds
+    /// it unmarked: a grant renewed by this or another tab is never overwritten
+    /// by the older one, and an already marked or removed record is left alone.
+    let markToPersist (marked: Session option) (stored: Session option) =
+        match marked, stored with
+        | Some marked, Some stored when
+            stored.Grant.AccessToken = marked.Grant.AccessToken
+            && stored.Grant.RefreshToken = marked.Grant.RefreshToken
+            && stored.Grant.AccessTokenExpiresAt > marked.Grant.AccessTokenExpiresAt
+            ->
+            Some { stored with Grant = { stored.Grant with AccessTokenExpiresAt = marked.Grant.AccessTokenExpiresAt } }
+        | _ -> None
+
     /// How a refresh ended.
     type RefreshResult =
         /// New tokens; the session continues.
