@@ -87,7 +87,7 @@ satisfied by the GitHub simulator.
 | Code-for-token exchange | 5 | 0 | 0 | 0 | 0 | 5 |
 | Hosting | 5 | 0 | 0 | 0 | 0 | 5 |
 | Client library | 4 | 0 | 0 | 0 | 0 | 4 |
-| Verification obligations | 5 | 1 | 2 | 6 | 0 | 14 |
+| Verification obligations | 7 | 3 | 0 | 4 | 0 | 14 |
 | A. Identity and authentication | 8 | 0 | 0 | 0 | 2 | 10 |
 | A. Sessions | 5 | 3 | 1 | 1 | 0 | 10 |
 | A. Non-human identities | 0 | 0 | 4 | 0 | 0 | 4 |
@@ -97,7 +97,7 @@ satisfied by the GitHub simulator.
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
 | F. Operational security | 7 | 6 | 0 | 1 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 67 | 18 | 28 | 11 | 7 | 131 |
+| **Total** | 69 | 20 | 26 | 9 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -179,10 +179,10 @@ satisfied by the GitHub simulator.
 | FID-TEST-003 | P0 | Fides.Governance | implemented-verified | added | tests/Fides.Tests/RequirementsCatalogue.fs; tests/Fides.Tests/RequirementsCatalogueTests.fs | unit | unit |
 | FID-TEST-004 | P0 | Fides.Governance | implemented-verified | added | tests/Fides.Tests/RequirementsCatalogueTests.fs | unit | unit |
 | FID-TEST-005 | P1 | Fides.Governance | implemented-verified | added | docs/requirements/TRACEABILITY-MATRIX.md | unit | unit |
-| FID-TEST-006 | P0 | Fides.Governance | blocked | added | none | none | simulated-provider, live-provider |
-| FID-TEST-007 | P0 | Fides.Governance | blocked | added | none | none | unit, simulated-provider, live-provider |
-| FID-TEST-008 | P1 | Fides.Governance | missing | added | none | none | unit, simulated-provider |
-| FID-TEST-009 | P0 | Fides.Governance | missing | added | none | none | unit, simulated-provider |
+| FID-TEST-006 | P0 | Fides.Governance | implemented-unverified | added | tests/Fides.Tests/Adversarial/CrossTenantTests.fs (exchange, tenant view and Arca against simulated GitHub, WI-0027); tests/Fides.Tests/A... | unit, simulated-provider | simulated-provider, live-provider |
+| FID-TEST-007 | P0 | Fides.Governance | implemented-unverified | added | tests/Fides.Tests/Adversarial/PrivilegeEscalationTests.fs (authority fields, tenant-context forgery, membership election and assignment p... | unit, simulated-provider | unit, simulated-provider, live-provider |
+| FID-TEST-008 | P1 | Fides.Governance | implemented-verified | added | tests/Fides.Tests/Adversarial/MalformedInputTests.fs (seeded generators from tests/Fides.Tests/Adversarial/Generators.fs over every excha... | unit, simulated-provider | unit, simulated-provider |
+| FID-TEST-009 | P0 | Fides.Governance | implemented-verified | added | tests/Fides.Tests/Adversarial/ArcaAccessTests.fs (Arca's GitHub adapter with a Fides token provider against simulated GitHub: NoToken, Ex... | unit, simulated-provider | unit, simulated-provider |
 | FID-TEST-010 | P0 | Fides.Governance | blocked | added | none | none | live-provider |
 | FID-TEST-011 | P0 | Fides.Governance | blocked | added | none | none | live-provider |
 | FID-TEST-012 | P0 | Fides.Governance | blocked | added | none | none | live-provider |

@@ -46,10 +46,18 @@
     <Compile Include="ClientEndToEndTests.fs" />
     <Compile Include="TenantClientTests.fs" />
     <Compile Include="ArcaBridgeTests.fs" />
+    <Compile Include="Adversarial/Generators.fs" />
+    <Compile Include="Adversarial/ArcaHarness.fs" />
+    <Compile Include="Adversarial/Support.fs" />
+    <Compile Include="Adversarial/MalformedInputTests.fs" />
+    <Compile Include="Adversarial/CrossTenantTests.fs" />
+    <Compile Include="Adversarial/PrivilegeEscalationTests.fs" />
+    <Compile Include="Adversarial/ArcaAccessTests.fs" />
     <Compile Include="SupplyChainTests.fs" />
     <Compile Include="RunbookTests.fs" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="EchelonFoundry.Arca.GitHub" Version="0.7.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />

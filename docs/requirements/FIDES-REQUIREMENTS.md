@@ -710,7 +710,7 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 
 - Priority: P0
 - Owner: Fides.Governance
-- Status: blocked
+- Status: implemented-unverified
 - Change: added
 - Source: WI-0022 mission phase 4
 - Rationale: Tenant isolation is only real where it is enforced (SEC-THR-108).
@@ -718,15 +718,15 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: A live-provider test with two installations shows refusal for every cross-tenant attempt.
 - Positive test: Same principal reads its own tenant's repository.
 - Negative test: Token of tenant A against tenant B's repository, through Arca and directly against the GitHub API: refused.
-- Evidence: none
-- Levels achieved: none
+- Evidence: tests/Fides.Tests/Adversarial/CrossTenantTests.fs (exchange, tenant view and Arca against simulated GitHub, WI-0027); tests/Fides.Tests/Adversarial/ArcaHarness.fs (Arca's own GitHub adapter over the simulator). Not yet shown: GitHub itself refusing tenant A's token on tenant B's repository with two real installations, open in WI-0055 and WI-0063
+- Levels achieved: unit, simulated-provider
 - Levels required: simulated-provider, live-provider
 
 **FID-TEST-007** Privilege-escalation tests MUST show that no principal can grant itself or another principal a role, capability, organization membership or repository reach it does not already hold, through any Fides or application path.
 
 - Priority: P0
 - Owner: Fides.Governance
-- Status: blocked
+- Status: implemented-unverified
 - Change: added
 - Source: WI-0022 mission phase 4
 - Rationale: SEC-THR-110.
@@ -734,15 +734,15 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: Every assignment operation refuses a self-elevation and a cross-tenant assignment.
 - Positive test: An authorized administrator assigns a role within their organization.
 - Negative test: A member edits the role record in the data repository directly; a member assigns themself administrator; an administrator of org A assigns in org B.
-- Evidence: none
-- Levels achieved: none
+- Evidence: tests/Fides.Tests/Adversarial/PrivilegeEscalationTests.fs (authority fields, tenant-context forgery, membership election and assignment paths against the exchange, WI-0027). Fides has no role-assignment operation (FID-AUZ-006 is missing), so the assignment cases (a member writing the administrators-only role record, self-elevation, an administrator acting in another organization) and the live level are open in WI-0063
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider, live-provider
 
 **FID-TEST-008** Malformed-input tests MUST cover the callback query and every exchange endpoint with property-based or fuzzed inputs, and MUST show that no malformed input reaches the provider or yields a token.
 
 - Priority: P1
 - Owner: Fides.Governance
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 mission phase 4; SEC-THR-122
 - Rationale: Example-based tests cover known shapes only.
@@ -750,15 +750,15 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: A generator-driven test runs on every build with a fixed seed set.
 - Positive test: Generated valid requests succeed against the simulator.
 - Negative test: Generated malformed queries and bodies give `state_invalid` or `malformed_request` with no provider call.
-- Evidence: none
-- Levels achieved: none
+- Evidence: tests/Fides.Tests/Adversarial/MalformedInputTests.fs (seeded generators from tests/Fides.Tests/Adversarial/Generators.fs over every exchange endpoint and the client callback, WI-0027); src/Fides/JsonRead.fs (half-surrogate escapes are no text: found by these tests)
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
 **FID-TEST-009** Unauthorized-data-access tests MUST show that a signed-out, expired, revoked or under-permitted principal gets no data through Arca with a Fides token provider, and that Arca mutates nothing when the provider refuses.
 
 - Priority: P0
 - Owner: Fides.Governance
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 mission phase 4; ARCA-AUTH-004
 - Rationale: The data path is the asset.
@@ -766,8 +766,8 @@ The owner accepted DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023). Requirement
 - Acceptance: For each TokenUnavailable case, an Arca read and write through the bridge is refused with no mutation.
 - Positive test: A signed-in principal reads through Arca against the simulator.
 - Negative test: NoToken, Expired, Revoked and ProviderFailed each refuse the operation.
-- Evidence: none
-- Levels achieved: none
+- Evidence: tests/Fides.Tests/Adversarial/ArcaAccessTests.fs (Arca's GitHub adapter with a Fides token provider against simulated GitHub: NoToken, Expired, Revoked, ProviderFailed, rejected by GitHub, forbidden and read-only, WI-0027)
+- Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
 **FID-TEST-010** A live-provider contract suite MUST confirm against a real test GitHub App the provider assumptions Fides relies on: token lifetimes, refresh-token rotation, single-use authorization codes, PKCE enforcement, `GET /user` shape and repository-access status codes.
