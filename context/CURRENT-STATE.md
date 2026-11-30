@@ -79,6 +79,15 @@ Fides is the common Echelon authentication and single sign-on (SSO) identity bou
   FID-SES-005, FID-SES-009, FID-IDN-004 and FID-IDN-009 are verified (unit,
   and simulated-provider where required; not live). Catalogue now: 51
   verified, 11 implemented-unverified, 50 missing, 12 blocked, 7 deferred.
+- Identity model (WI-0028, 2026-11-30): `Principal` (`github:<subject>`) and
+  `Identity.principal` are the only key for users, memberships and audit;
+  `Identity.AuthenticatedAt` is set at `/v1/token` on the browser's clock and
+  kept by refresh, with a fail-closed `Identity.authenticatedWithin`
+  (protocol 2.1.0, additive). Account recovery is documented as GitHub's.
+  FID-IDN-003, FID-IDN-008 and FID-IDN-010 are verified (unit and document,
+  not live); FID-IDN-006 and FID-IDN-007 stay deferred until a second
+  provider is approved. Catalogue now: 57 verified, 11 implemented-unverified,
+  44 missing, 12 blocked, 7 deferred.
 - Pins are current with echelon-current 1.43.0 (Praxis 3.26.0, Ordo
   1.20.0, Dokimos 0.11.1, Arca 0.7.1; WI-0049). WI-0034's first step is
   therefore done; its Dokimos requirement verification is still open.

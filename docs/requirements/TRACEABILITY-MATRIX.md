@@ -88,7 +88,7 @@ satisfied by the GitHub simulator.
 | Hosting | 5 | 0 | 0 | 0 | 0 | 5 |
 | Client library | 4 | 0 | 0 | 0 | 0 | 4 |
 | Verification obligations | 5 | 1 | 2 | 6 | 0 | 14 |
-| A. Identity and authentication | 5 | 0 | 3 | 0 | 2 | 10 |
+| A. Identity and authentication | 8 | 0 | 0 | 0 | 2 | 10 |
 | A. Sessions | 3 | 1 | 5 | 1 | 0 | 10 |
 | A. Non-human identities | 0 | 0 | 4 | 0 | 0 | 4 |
 | B. Authorization | 1 | 3 | 7 | 0 | 0 | 11 |
@@ -97,7 +97,7 @@ satisfied by the GitHub simulator.
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
 | F. Operational security | 3 | 3 | 6 | 2 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 54 | 11 | 47 | 12 | 7 | 131 |
+| **Total** | 57 | 11 | 44 | 12 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -190,14 +190,14 @@ satisfied by the GitHub simulator.
 | FID-TEST-014 | P1 | Fides.Governance | implemented-unverified | added | .github/workflows/dokimos.yml; .dokimos/policy.json; docs/requirements/VERIFICATION-PLAN.md | document | integration |
 | FID-IDN-001 | P0 | Fides.Core | implemented-verified | added | src/Fides/GitHub.fs; src/Fides/Protocol.fs; tests/Fides.Tests/ProviderTests.fs | unit, simulated-provider | unit, simulated-provider |
 | FID-IDN-002 | P0 | Fides.Core | implemented-verified | added | src/Fides/Exchange.fs; src/Fides/GitHub.fs; tests/Fides.Tests/ProviderTests.fs | unit, simulated-provider | unit, simulated-provider |
-| FID-IDN-003 | P1 | Fides.Client | missing | added | none | none | unit |
+| FID-IDN-003 | P1 | Fides.Client | implemented-verified | added | src/Fides/Provider.fs (Principal, Identity.principal); src/Fides/Protocol.fs; docs/client/README.md; tests/Fides.Tests/IdentityModelTests.fs | unit | unit |
 | FID-IDN-004 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs (pendingKey); tests/Fides.Tests/ClientCorrectnessTests.fs | unit | unit |
 | FID-IDN-005 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs; tests/Fides.Tests/ClientTests.fs | unit | unit |
 | FID-IDN-006 | P3 | Fides.Core | deferred | added | none | none | unit, simulated-provider |
 | FID-IDN-007 | P3 | Fides.Core | deferred | added | none | none | unit |
-| FID-IDN-008 | P2 | Fides.Governance | missing | added | none | none | document |
+| FID-IDN-008 | P2 | Fides.Governance | implemented-verified | added | docs/client/README.md (Identity: principal, authentication time, recovery); docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md (S5, S10); d... | document | document |
 | FID-IDN-009 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs (signIn, completeCallback); tests/Fides.Tests/ClientCorrectnessTests.fs; tests/Fides.Tests/ClientEndToEnd... | unit, simulated-provider | unit, simulated-provider |
-| FID-IDN-010 | P2 | Fides.Client | missing | added | none | none | unit |
+| FID-IDN-010 | P2 | Fides.Client | implemented-verified | added | src/Fides/Provider.fs (Identity.AuthenticatedAt, authenticatedWithin); src/Fides/Service.fs; src/Fides.Client/SignIn.fs; tests/Fides.Test... | unit | unit |
 | FID-SES-001 | P1 | Fides.Client | missing | added | none | none | unit |
 | FID-SES-002 | P2 | Fides.Client | missing | added | none | none | unit |
 | FID-SES-003 | P1 | Fides.Client | missing | added | none | none | unit, browser-wasm |

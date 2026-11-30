@@ -172,7 +172,10 @@ module Protocol =
                           [ "provider", Some(String provider)
                             "subject", Some(String i.Subject)
                             "login", Some(String i.Login)
-                            "name", i.Name |> Option.map String ]) ]
+                            "name", i.Name |> Option.map String
+                            // Derived and additive (2.1.0): the key applications use.
+                            "principal", Principal.create i.Provider i.Subject |> Option.map (Principal.value >> String)
+                            "authenticatedAt", i.AuthenticatedAt |> Option.map (formatInstant >> String) ]) ]
         )
 
     /// A token response without lifetimes: the absolute instants only. The
@@ -195,7 +198,8 @@ module Protocol =
                     { Provider = ProviderId provider
                       Subject = subject
                       Login = login
-                      Name = text "name" i }
+                      Name = text "name" i
+                      AuthenticatedAt = text "authenticatedAt" i |> Option.bind parseInstant }
             | _ -> None)
 
     /// Reads a token response. The identity is `None` when absent.

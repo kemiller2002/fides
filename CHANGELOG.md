@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+Identity model (WI-0028; FID-IDN-003, FID-IDN-008, FID-IDN-010; FID-IDN-006 and
+FID-IDN-007 stay deferred). Verified by unit tests only, not against live GitHub.
+
+- **Protocol 2.1.0 (additive, compatible with 2.0.0)**: the token response's
+  `identity` gains `principal` (`github:<subject>`) and `authenticatedAt`.
+  Nothing is removed or changed; older clients ignore the fields and a new
+  client reads an identity without them.
+- **EchelonFoundry.Fides**: new `Principal` (`Principal.create`, `parse`,
+  `value`) and `Identity.principal`, the only key for users, memberships and
+  audit; `Identity.authenticatedWithin maxAge now identity`, which fails
+  closed. **API change**: `Identity` gains `AuthenticatedAt: DateTimeOffset option`
+  (providers leave it `None`; the exchange sets it at `/v1/token`).
+- **EchelonFoundry.Fides.Client**: sign-in records the authentication time on
+  the browser's clock and refresh keeps it. A session stored before this
+  change restores with an unknown time, which is not recent.
+- **Documentation**: the client guide and the S5 and S10 screens state that
+  account recovery is GitHub's and that Fides cannot detect a recovered
+  account; applications needing that assurance require recent authentication.
+
+### Earlier in this release
+
 Application-bound exchange (WI-0025; FID-DATA-006, FID-AUZ-009, FID-AUZ-008,
 FID-DATA-008). Verified by unit tests and against the GitHub simulator only,
 not against live GitHub.

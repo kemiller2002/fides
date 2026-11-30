@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 51,
+  "nextSeq": 52,
   "items": [
     {
       "id": "WI-0001",
@@ -683,10 +683,10 @@
         "fides,identity"
       ],
       "priority": "medium",
-      "status": "captured",
+      "status": "ready",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:18.661Z",
-      "updatedAt": "2026-11-09T14:39:18.661Z",
+      "updatedAt": "2026-11-30T06:58:10Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
@@ -1183,6 +1183,27 @@
       "attachments": [],
       "createdAt": "2026-11-29T09:00:30.786Z",
       "updatedAt": "2026-11-29T09:12:19.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0051",
+      "title": "GrantBinding derives its HMAC key from the provider client secret, so rotating the secret signs everyone out; introduce a dedicated binding key (operator secret) with a rotation overlap (accept old and new key)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T07:02:08.702Z",
+      "updatedAt": "2026-11-30T07:02:08.702Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

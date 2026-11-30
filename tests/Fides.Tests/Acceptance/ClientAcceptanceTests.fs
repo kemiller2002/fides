@@ -80,7 +80,7 @@ let ``the client satisfies the session scenario`` (id: string) =
         browser.Tab["fides.chrona-test.session"] <-
             Codec.encodeSession
                 { Grant = (Protocol.decodeGrant (grantBody epoch (float access) (float refresh) "stored")).Value |> fst
-                  Identity = { Provider = ProviderId "github"; Subject = "583231"; Login = "octocat"; Name = None }
+                  Identity = { Provider = ProviderId "github"; Subject = "583231"; Login = "octocat"; Name = None; AuthenticatedAt = None }
                   Retention = SessionScoped }
     | NoSession -> ()
 

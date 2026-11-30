@@ -194,7 +194,7 @@ let ``the stored session and pending sign-in round-trip`` () =
 
     let session =
         { Grant = (Protocol.decodeGrant (grantBody epoch 1. 2. "x")).Value |> fst
-          Identity = { Provider = ProviderId "github"; Subject = "1"; Login = "o"; Name = None }
+          Identity = { Provider = ProviderId "github"; Subject = "1"; Login = "o"; Name = None; AuthenticatedAt = None }
           Retention = Persistent consent }
 
     Assert.Equal(Some session, Codec.decodeSession (Codec.encodeSession session))

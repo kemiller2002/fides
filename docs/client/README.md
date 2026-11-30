@@ -149,12 +149,46 @@ do! fides.SignIn MemoryOnly |> Async.Ignore
 
 // On the callback page (the registered redirect URI):
 match! fides.CompleteCallback query with
-| CompletedSignIn identity -> // identity.Login, identity.Subject (stable id)
+| CompletedSignIn identity -> // Identity.principal identity (the key), identity.Login (display only)
 | outcome -> // CallbackOutcome.code outcome: state_invalid, state_expired, provider_denied, or an exchange refusal
 ```
 
 `CompleteCallback` consumes the pending sign-in and removes `code` and
 `state` from the address bar whatever the outcome.
+
+## Identity: principal, authentication time, recovery (FID-IDN-003, FID-IDN-010, FID-IDN-008)
+
+**Key people by the principal.** `Identity.principal identity` is
+`Some principal`, and `Principal.value` is the text `github:<subject>`
+(`<subject>` is GitHub's numeric account id). It is the only key an
+application uses for users, memberships and audit; never key data by `Login`
+or `Name`, which change. A login rename keeps the principal, a reused login
+with a new subject is a new principal, and another provider's equal subject
+is a different principal. Fides never links principals of different
+providers, and never by e-mail (FID-IDN-006, deferred until a second provider
+exists); the identity carries no e-mail at all.
+
+**Require recent authentication for sensitive actions.**
+`identity.AuthenticatedAt` is the instant of the person's last interactive
+sign-in, on the browser's clock (the instant the client sent the
+`/v1/token` request, as for token deadlines, FID-REL-006). A refresh keeps
+it: a session refreshed for months is not recent. Ask
+`Identity.authenticatedWithin maxAge now identity`, which fails closed: an
+unknown time (a session stored before this field existed) and a time in the
+future are not recent. When it is false, start a fresh `SignIn` before the
+action and do not proceed on the old session.
+
+**Account recovery is GitHub's.** Recovering a GitHub account restores
+access to every Fides application that person had authorized, and Fides
+cannot detect a recovered or taken-over GitHub account: the sign-in proves
+only that someone controlled the GitHub account at that time. An application
+that needs more assurance than that (for example before deleting data or
+changing membership) must require recent authentication as above. Fides
+implements no password, passkey or second factor of its own while GitHub is
+the only provider; GitHub's own two-factor authentication and passkeys apply
+at its sign-in. Error screens say the same: "If you cannot sign in to
+GitHub, recover your GitHub account with GitHub; Fides cannot do that for
+you" (UI requirements, S5 and S10).
 
 ## Retention (FID-CLI-002)
 
