@@ -12,6 +12,18 @@ related_documents:
   - docs/security/THREAT-MODEL.md
   - docs/hosting/AWS.md
 tags: [runbook, operations, security]
+provenance:
+  contributions:
+    EXE-20261130T100323917Z-67ffa1e3:
+      operations: [created]
+      at: 2026-11-30T10:22:04Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Operator runbooks (WI-0030, FID-OPS-012)"
 ---
 
 # Runbook: a leaked token class

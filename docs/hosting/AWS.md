@@ -75,6 +75,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "edit-app and DNS-aware check (WI-0045)"
+    EXE-20261130T100323917Z-67ffa1e3:
+      operations: [modified]
+      at: 2026-11-30T10:22:01Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Operational security: correlation ids, alarms, runbooks, supply chain (WI-0030)"
 ---
 
 # Deploying the Fides exchange to AWS

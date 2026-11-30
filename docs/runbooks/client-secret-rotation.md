@@ -12,6 +12,18 @@ related_documents:
   - docs/hosting/AWS.md
   - scripts/smoke-test.sh
 tags: [runbook, operations, rotation]
+provenance:
+  contributions:
+    EXE-20261130T100323917Z-67ffa1e3:
+      operations: [created]
+      at: 2026-11-30T10:22:05Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Operator runbooks (WI-0030, FID-OPS-012)"
 ---
 
 # Runbook: client-secret rotation and its rehearsal

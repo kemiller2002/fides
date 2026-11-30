@@ -35,6 +35,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Record the owner's acceptance of DF-FIDES-2026-0010..0015 on 2026-11-09 (WI-0023)"
+    EXE-20261130T100323917Z-67ffa1e3:
+      operations: [modified]
+      at: 2026-11-30T10:22:02Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Operational security: correlation ids, alarms, runbooks, supply chain (WI-0030)"
 ---
 
 # Fides threat model
