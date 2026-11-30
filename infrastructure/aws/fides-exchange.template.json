@@ -619,6 +619,49 @@
           }
         ]
       }
+    },
+    "ProviderUnavailableFilter": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "FunctionLogGroup"
+        },
+        "FilterPattern": "\"FIDES.PROVIDER.UNAVAILABLE\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Fn::Sub": "Fides/${EnvironmentName}"
+            },
+            "MetricName": "ProviderUnavailable",
+            "MetricValue": "1",
+            "DefaultValue": 0
+          }
+        ]
+      }
+    },
+    "ProviderUnavailableAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "fides-exchange-${EnvironmentName}-ProviderUnavailable"
+        },
+        "AlarmDescription": "GitHub was unreachable or failing for five or more sign-ins within five minutes. Check GitHub's status page, then docs/runbooks/provider-incident.md.",
+        "Namespace": {
+          "Fn::Sub": "Fides/${EnvironmentName}"
+        },
+        "MetricName": "ProviderUnavailable",
+        "Statistic": "Sum",
+        "Period": 300,
+        "EvaluationPeriods": 1,
+        "Threshold": 5,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
     }
   },
   "Outputs": {

@@ -95,9 +95,9 @@ satisfied by the GitHub simulator.
 | C. Data-layer security | 4 | 2 | 2 | 0 | 1 | 9 |
 | D. Multi-organization | 3 | 1 | 0 | 0 | 3 | 7 |
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
-| F. Operational security | 3 | 3 | 6 | 2 | 0 | 14 |
+| F. Operational security | 7 | 6 | 0 | 1 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 63 | 15 | 34 | 12 | 7 | 131 |
+| **Total** | 67 | 18 | 28 | 11 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -255,19 +255,19 @@ satisfied by the GitHub simulator.
 | FID-UX-014 | P0 | Application | missing | added | none | none | browser-wasm |
 | FID-UX-015 | P2 | Fides.UI | missing | added | none | none | browser-wasm |
 | FID-OPS-001 | P0 | Fides.Hosting | implemented-verified | added | src/Fides.Hosting/SecretCache.fs; src/Fides/Configuration.fs; tests/Fides.Tests/ConfigurationTests.fs | unit | unit |
-| FID-OPS-002 | P0 | Fides.Hosting.Aws | implemented-unverified | added | infrastructure/aws/fides-exchange.template.json (AccessLogSettings) | document | unit |
-| FID-OPS-003 | P1 | Fides.Hosting.Aws | missing | added | none | none | unit |
-| FID-OPS-004 | P1 | Fides.Hosting | missing | added | none | none | unit, emulated-host |
+| FID-OPS-002 | P0 | Fides.Hosting.Aws | implemented-verified | added | infrastructure/aws/fides-exchange.template.json (AccessLogSettings); tests/Fides.Hosting.Aws.Tests/OperationsTemplateTests.fs | unit | unit |
+| FID-OPS-003 | P1 | Fides.Hosting.Aws | implemented-verified | added | infrastructure/aws/fides-exchange.template.json; tests/Fides.Hosting.Aws.Tests/OperationsTemplateTests.fs; docs/runbooks/provider-inciden... | unit | unit |
+| FID-OPS-004 | P1 | Fides.Hosting | implemented-verified | added | src/Fides.Hosting/Host.fs; src/Fides.Hosting/Diagnostics.fs; src/Fides.Hosting.Aws/Translation.fs; src/Fides.Hosting.Aws/Function.fs; tes... | unit, emulated-host | unit, emulated-host |
 | FID-OPS-005 | P1 | Fides.Hosting.Aws | implemented-verified | added | infrastructure/aws/fides-exchange.template.json; tests/Fides.Hosting.Aws.Tests/TemplateTests.fs | unit | unit |
-| FID-OPS-006 | P2 | Fides.Hosting.Aws | missing | added | none | none | unit |
-| FID-OPS-007 | P1 | Fides.Hosting | missing | added | none | none | unit, emulated-host |
+| FID-OPS-006 | P2 | Fides.Hosting.Aws | blocked | added | docs/hosting/AWS.md (Operating the exchange); docs/security/THREAT-MODEL.md (SEC-THR-114) | none | unit |
+| FID-OPS-007 | P1 | Fides.Hosting | implemented-verified | added | src/Fides/Exchange.fs; src/Fides/Service.fs; src/Fides.Hosting/Host.fs; tests/Fides.Hosting.Aws.Tests/OperationalTests.fs | unit, emulated-host | unit, emulated-host |
 | FID-OPS-008 | P0 | Fides.Core | implemented-verified | added | src/Fides/Configuration.fs; src/Fides.Hosting.Aws/Program.fs; tests/Fides.Tests/ConfigurationTests.fs | unit | unit |
-| FID-OPS-009 | P1 | Fides.Release | missing | added | none | none | integration |
-| FID-OPS-010 | P1 | Fides.Release | implemented-unverified | added | .conditor/lock.json; docs/client/README.md | document | integration |
-| FID-OPS-011 | P1 | Fides.Governance | implemented-unverified | added | docs/security/THREAT-MODEL.md | document | document, unit |
-| FID-OPS-012 | P1 | Operator | missing | added | none | none | document, live-provider |
-| FID-OPS-013 | P1 | Operator | blocked | added | scripts/deploy-aws.sh (check) | none | live-provider |
-| FID-OPS-014 | P1 | Operator | blocked | added | docs/hosting/AWS.md | none | live-provider |
+| FID-OPS-009 | P1 | Fides.Release | implemented-unverified | added | .github/workflows/release.yml; .github/workflows/vulnerability-scan.yml; scripts/check-vulnerabilities.sh; scripts/generate-sbom.sh; rele... | unit | integration |
+| FID-OPS-010 | P1 | Fides.Release | implemented-unverified | added | scripts/verify-release-asset.sh; scripts/deploy-aws.sh; tests/Fides.Tests/SupplyChainTests.fs; .conditor/lock.json; docs/client/README.md | unit, document | integration |
+| FID-OPS-011 | P1 | Fides.Governance | implemented-unverified | added | docs/security/THREAT-MODEL.md; tests/Fides.Tests/RunbookTests.fs | document, unit | document, unit |
+| FID-OPS-012 | P1 | Operator | implemented-unverified | added | docs/runbooks/README.md; docs/runbooks/client-secret-compromise.md; docs/runbooks/leaked-token-class.md; docs/runbooks/compromised-releas... | document | document, live-provider |
+| FID-OPS-013 | P1 | Operator | implemented-unverified | added | scripts/smoke-test.sh; scripts/deploy-aws.sh (check); tests/Fides.Hosting.Aws.Tests/SmokeTestScriptTests.fs | emulated-host | live-provider |
+| FID-OPS-014 | P1 | Operator | implemented-unverified | added | docs/runbooks/client-secret-rotation.md; docs/hosting/AWS.md; scripts/smoke-test.sh (--repeat watches a rotation) | document | live-provider |
 | FID-REL-001 | P2 | Owner decision | blocked | added | none | none | live-provider |
 | FID-REL-002 | P2 | Owner decision | blocked | added | none | none | unit, live-provider |
 | FID-REL-003 | P0 | Fides.Core | implemented-verified | added | src/Fides/GitHub.fs; tests/Fides.Tests/ProviderTests.fs | unit | unit |

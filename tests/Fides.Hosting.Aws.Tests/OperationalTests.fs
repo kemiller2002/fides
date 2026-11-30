@@ -249,3 +249,25 @@ let ``the audit line holds only the allowed fields`` () =
     for answer in answers do
         let fields = Regex.Matches(answer.Log, "\"([A-Za-z]+)\":") |> Seq.map _.Groups[1].Value |> Set.ofSeq
         Assert.Empty(Set.difference fields allowed)
+
+/// The "Origin is not authentication" half of FID-OPS-006 (SEC-THR-114). The
+/// requirement stays blocked on its per-source limit (WI-0058), so this test
+/// does not claim it.
+[<Fact>]
+let ``a forged registered Origin authenticates nothing`` () =
+    let world, _ = signedInAtGitHub chrona octocat (initial epoch)
+    let ports = ports (new SimulatorHttpHandler(world)) true
+    let origin = chrona.Origins.Head
+
+    // The registered origin is all an attacker needs to forge; it opens no door.
+    let refresh = invoke ports (post "/v1/refresh" origin [] """{"application":"chrona-test","refreshToken":"ghr_stolen_or_guessed"}""")
+    Assert.Equal(401, refresh.Response.StatusCode)
+    Assert.Equal(Some "refresh_rejected", auditField "outcome" refresh.Log)
+
+    let revoke = invoke ports (post "/v1/revoke" origin [] """{"application":"chrona-test","accessToken":"ghu_stolen_or_guessed"}""")
+    Assert.Equal(403, revoke.Response.StatusCode)
+    Assert.Equal(Some "grant_not_bound", auditField "outcome" revoke.Log)
+
+    let token = invoke ports (signIn chrona [] "a-code-the-attacker-does-not-hold")
+    Assert.Equal(400, token.Response.StatusCode)
+    Assert.DoesNotContain("accessToken", token.Response.Body)

@@ -1928,48 +1928,48 @@ These requirements are detailed, with the screen inventory, in
 
 - Priority: P0
 - Owner: Fides.Hosting.Aws
-- Status: implemented-unverified
+- Status: implemented-verified
 - Change: added
 - Source: SEC-THR-113
-- Rationale: The template's access log format holds only request id, route, status, latency and integration status, but no test pins that.
+- Rationale: The template's access log format holds only request id, route, status, latency and integration status; a test now pins exactly that set.
 - Depends on: FID-EXC-005
 - Acceptance: A template test asserts the access log format fields are exactly the allowed set.
 - Positive test: The format holds the allowed fields.
 - Negative test: Adding `$context.authorizer`, a header or a query field fails the test.
-- Evidence: infrastructure/aws/fides-exchange.template.json (AccessLogSettings)
-- Levels achieved: document
+- Evidence: infrastructure/aws/fides-exchange.template.json (AccessLogSettings); tests/Fides.Hosting.Aws.Tests/OperationsTemplateTests.fs
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-OPS-003** Configuration faults and provider contract violations MUST raise an operator alarm, not only a log line.
 
 - Priority: P1
 - Owner: Fides.Hosting.Aws
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: DF-FIDES-2026-0009; SEC-THR-115
 - Rationale: `configuration_unavailable` means sign-in is down for everyone.
 - Depends on: FID-EXC-005
-- Acceptance: The template declares a metric filter and alarm on `FIDES.CONFIGURATION.UNAVAILABLE` and `FIDES.PROVIDER.CONTRACT_VIOLATION`.
-- Positive test: TemplateTests find the alarms.
-- Negative test: A template without them fails.
-- Evidence: none
-- Levels achieved: none
+- Acceptance: The template declares a metric filter and alarm on `FIDES.CONFIGURATION.UNAVAILABLE` and `FIDES.PROVIDER.CONTRACT_VIOLATION` (and on `FIDES.HOST.UNEXPECTED` and a burst of `FIDES.PROVIDER.UNAVAILABLE`), notifying an SNS topic.
+- Positive test: OperationsTemplateTests: the template alarms on configuration faults and provider contract violations.
+- Negative test: OperationsTemplateTests: a template without the filters, the alarms or a notification target fails.
+- Evidence: infrastructure/aws/fides-exchange.template.json; tests/Fides.Hosting.Aws.Tests/OperationsTemplateTests.fs; docs/runbooks/provider-incident.md
+- Levels achieved: unit
 - Levels required: unit
 
 **FID-OPS-004** Every audit line and Aegis fault MUST carry a correlation identifier (the platform request id), and every exchange response MUST return it in a header so a person's support reference can be traced.
 
 - Priority: P1
 - Owner: Fides.Hosting
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2F (audit events with correlation identifiers)
-- Rationale: Violation: audit lines carry operation, application, outcome and duration only; the API Gateway request id is not propagated.
+- Rationale: Audit lines and Aegis faults carry the API Gateway request id as `correlationId`, and every response returns it as `X-Fides-Request-Id` (docs/architecture/EXCHANGE-PROTOCOL.md section 4.1).
 - Depends on: FID-EXC-005
 - Acceptance: Audit line and fault scope hold the id; response header `X-Fides-Request-Id`.
-- Positive test: The id in the response equals the id in the audit line.
-- Negative test: A caller-supplied correlation header is not trusted as the id (no log injection).
-- Evidence: none
-- Levels achieved: none
+- Positive test: OperationalTests: the correlation id in the response header is the id in the audit line and in the Aegis fault.
+- Negative test: OperationalTests: a correlation id the caller supplies is never trusted (no log injection); only a safe platform id is used.
+- Evidence: src/Fides.Hosting/Host.fs; src/Fides.Hosting/Diagnostics.fs; src/Fides.Hosting.Aws/Translation.fs; src/Fides.Hosting.Aws/Function.fs; tests/Fides.Hosting.Aws.Tests/OperationalTests.fs
+- Levels achieved: unit, emulated-host
 - Levels required: unit, emulated-host
 
 **FID-OPS-005** The exchange's API MUST enforce stage-level request throttling with operator-set rate and burst, and bounded log retention.
@@ -1992,15 +1992,15 @@ These requirements are detailed, with the screen inventory, in
 
 - Priority: P2
 - Owner: Fides.Hosting.Aws
-- Status: missing
+- Status: blocked
 - Change: added
 - Source: SEC-THR-114
-- Rationale: Non-browser callers can forge `Origin`; stage throttling is global.
+- Rationale: Non-browser callers can forge `Origin`; stage throttling is global. An API Gateway HTTP API cannot have an AWS WAF web ACL attached, so a per-source limit needs an edge in front of the API: an owner decision (WI-0058).
 - Depends on: FID-OPS-005
 - Acceptance: An optional WAF rate rule or equivalent documented and templated; threat model states the Origin limit.
-- Positive test: Normal traffic passes.
+- Positive test: Normal traffic passes (to be shown once the edge exists).
 - Negative test: A burst from one source is limited while another source is served.
-- Evidence: none
+- Evidence: docs/hosting/AWS.md (Operating the exchange); docs/security/THREAT-MODEL.md (SEC-THR-114)
 - Levels achieved: none
 - Levels required: unit
 
@@ -2008,16 +2008,16 @@ These requirements are detailed, with the screen inventory, in
 
 - Priority: P1
 - Owner: Fides.Hosting
-- Status: missing
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2F (audit events)
 - Rationale: Incident response needs who, not only what.
 - Depends on: FID-OPS-004, FID-IDN-003
 - Acceptance: Audit record type extended; leak scans still pass.
-- Positive test: A sign-in audit names the principal.
-- Negative test: A refusal before identity is established names no principal; no token appears.
-- Evidence: none
-- Levels achieved: none
+- Positive test: OperationalTests: a sign-in audit names the provider-qualified principal, the application and the outcome.
+- Negative test: OperationalTests: a refusal before identity is established names no principal; no secret, token, code or verifier appears in any log line or Aegis event for any operation.
+- Evidence: src/Fides/Exchange.fs; src/Fides/Service.fs; src/Fides.Hosting/Host.fs; tests/Fides.Hosting.Aws.Tests/OperationalTests.fs
+- Levels achieved: unit, emulated-host
 - Levels required: unit, emulated-host
 
 **FID-OPS-008** Configuration MUST be validated at start-up and a deployment MUST fail closed on any problem; loopback (`http://localhost`) redirects and origins MUST be refused unless the environment explicitly opts in.
@@ -2040,16 +2040,16 @@ These requirements are detailed, with the screen inventory, in
 
 - Priority: P1
 - Owner: Fides.Release
-- Status: missing
+- Status: implemented-unverified
 - Change: added
 - Source: WI-0022 phase 2F (supply chain); SEC-THR-116
-- Rationale: Partial today: NuGet versions are pinned and the Dokimos action is SHA-pinned; other actions are tag-pinned; no vulnerability gate or SBOM.
+- Rationale: Pinned NuGet versions and SDK, every workflow action pinned by commit SHA, a vulnerability gate in the release build and a weekly scan, and a CycloneDX SBOM in the release are in place and tested locally; no release run has produced the SBOM yet (WI-0060).
 - Depends on: FID-CLI-004
 - Acceptance: Workflows pinned by SHA; `dotnet list package --vulnerable` gate; SBOM asset in the release.
-- Positive test: Release workflow produces the SBOM.
-- Negative test: A known-vulnerable package fails the gate.
-- Evidence: none
-- Levels achieved: none
+- Positive test: SupplyChainTests: every package reference is one exact version, every action is pinned by SHA, and the release builds the SBOM and covers it with checksums and attestation.
+- Negative test: SupplyChainTests: the vulnerability gate fails a known-vulnerable package and anything it cannot prove clean; a floating version or an action pinned by tag is detected.
+- Evidence: .github/workflows/release.yml; .github/workflows/vulnerability-scan.yml; scripts/check-vulnerabilities.sh; scripts/generate-sbom.sh; release/echelon.release-input.json; tests/Fides.Tests/SupplyChainTests.fs
+- Levels achieved: unit
 - Levels required: integration
 
 **FID-OPS-010** Consumers MUST verify the Sigstore attestation and checksum of every Fides release asset before use; the install path (Conditor) MUST refuse an unverified asset.
@@ -2059,13 +2059,13 @@ These requirements are detailed, with the screen inventory, in
 - Status: implemented-unverified
 - Change: added
 - Source: DF-FIDES-2026-0006
-- Rationale: Conditor verifies installed feeds; Fides has no test showing a tampered asset is refused.
+- Rationale: scripts/verify-release-asset.sh refuses a modified asset and one whose attestation does not verify, and tests show it; Conditor has not been shown refusing a tampered Fides asset (WI-0060).
 - Depends on: FID-CLI-004
 - Acceptance: Evidence from Conditor's refusal of a tampered Fides asset.
-- Positive test: A genuine asset installs.
-- Negative test: A modified asset is refused.
-- Evidence: .conditor/lock.json; docs/client/README.md
-- Levels achieved: document
+- Positive test: SupplyChainTests: a genuine, attested asset is accepted.
+- Negative test: SupplyChainTests: a modified asset is refused before its attestation is consulted; an unattested or unlisted asset is refused.
+- Evidence: scripts/verify-release-asset.sh; scripts/deploy-aws.sh; tests/Fides.Tests/SupplyChainTests.fs; .conditor/lock.json; docs/client/README.md
+- Levels achieved: unit, document
 - Levels required: integration
 
 **FID-OPS-011** The threat model MUST be maintained under Tutela's model and re-reviewed when a decision in it is accepted, when a provider or server-side component is added, and before the first production deployment.
@@ -2078,49 +2078,49 @@ These requirements are detailed, with the screen inventory, in
 - Rationale: A threat model is a living record.
 - Depends on: FID-TB-001
 - Acceptance: THREAT-MODEL.md reviewed by the owner.
-- Positive test: Every SEC-THR names requirements that exist.
-- Negative test: A threat naming an undeclared requirement fails review.
-- Evidence: docs/security/THREAT-MODEL.md
-- Levels achieved: document
+- Positive test: RunbookTests: every threat in the model names requirements that exist.
+- Negative test: RunbookTests: a threat naming an undeclared requirement is found.
+- Evidence: docs/security/THREAT-MODEL.md; tests/Fides.Tests/RunbookTests.fs
+- Levels achieved: document, unit
 - Levels required: document, unit
 
 **FID-OPS-012** Incident-response runbooks MUST exist for client-secret compromise, a leaked token class, a compromised release and a provider-side incident, each with detection signal, containment steps and the requirement it relies on.
 
 - Priority: P1
 - Owner: Operator
-- Status: missing
+- Status: implemented-unverified
 - Change: added
 - Source: WI-0022 phase 2F (incident response)
-- Rationale: Rotation under pressure fails without a rehearsed procedure.
+- Rationale: Rotation under pressure fails without a rehearsed procedure. The runbooks exist and tests check their structure; none has been rehearsed (WI-0059).
 - Depends on: FID-OPS-011
 - Acceptance: Runbooks committed and rehearsed once in the test environment.
-- Positive test: Rehearsal record.
+- Positive test: RunbookTests: a runbook exists for each incident class with a detection signal, containment steps and its requirements; a rehearsal record is the live evidence.
 - Negative test: n/a: procedure; rehearsal evidence stands in.
-- Evidence: none
-- Levels achieved: none
+- Evidence: docs/runbooks/README.md; docs/runbooks/client-secret-compromise.md; docs/runbooks/leaked-token-class.md; docs/runbooks/compromised-release.md; docs/runbooks/provider-incident.md; tests/Fides.Tests/RunbookTests.fs
+- Levels achieved: document
 - Levels required: document, live-provider
 
 **FID-OPS-013** Every deployment MUST pass a smoke test (preflight from a registered origin, a refused unregistered origin, and one live sign-in) before it is relied on. The owner decided on 2026-11-10 to run a production environment only, without a separate test environment.
 
 - Priority: P1
 - Owner: Operator
-- Status: blocked
+- Status: implemented-unverified
 - Change: added
 - Source: DF-FIDES-2026-0005; FID-HOST-003 revision; owner decision of 2026-11-10 (production only)
-- Rationale: The template has never been deployed. Without a test environment, the smoke test is the only check before relying on production.
+- Rationale: The template has never been deployed. Without a test environment, the smoke test is the only check before relying on production. scripts/smoke-test.sh is run in tests against the real exchange code behind a local listener.
 - Depends on: FID-HOST-003, FID-TEST-010
-- Acceptance: `scripts/deploy-aws.sh check` passes against the deployed exchange and a live sign-in succeeds; the result is recorded as evidence. Blocked until the operator runs the deployment.
+- Acceptance: `scripts/smoke-test.sh` (and `scripts/deploy-aws.sh check`) passes against the deployed exchange and a live sign-in succeeds; the result is recorded as evidence. The script is tested here; it waits for the operator to deploy (WI-0059).
 - Positive test: Live sign-in succeeds.
 - Negative test: Unregistered origin is refused live.
-- Evidence: scripts/deploy-aws.sh (check)
-- Levels achieved: none
+- Evidence: scripts/smoke-test.sh; scripts/deploy-aws.sh (check); tests/Fides.Hosting.Aws.Tests/SmokeTestScriptTests.fs
+- Levels achieved: emulated-host
 - Levels required: live-provider
 
 **FID-OPS-014** Client-secret rotation MUST be possible without downtime (GitHub Apps allow a second client secret) and MUST be rehearsed in the test environment.
 
 - Priority: P1
 - Owner: Operator
-- Status: blocked
+- Status: implemented-unverified
 - Change: added
 - Source: WI-0022 phase 2F (secret rotation)
 - Rationale: The documented procedure has never been run.
@@ -2128,8 +2128,8 @@ These requirements are detailed, with the screen inventory, in
 - Acceptance: Rehearsal record with no failed sign-in during the change.
 - Positive test: Sign-in works throughout rotation.
 - Negative test: After the old secret is deleted, the exchange stops using it within the cache lifetime.
-- Evidence: docs/hosting/AWS.md
-- Levels achieved: none
+- Evidence: docs/runbooks/client-secret-rotation.md; docs/hosting/AWS.md; scripts/smoke-test.sh (--repeat watches a rotation)
+- Levels achieved: document
 - Levels required: live-provider
 
 ## 17. Reliability and performance (FID-REL)

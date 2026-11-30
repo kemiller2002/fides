@@ -184,5 +184,12 @@ let ``the alarms treat a quiet period as healthy and the topic reaches the opera
         Assert.Equal("GreaterThanOrEqualToThreshold", text (alarm @ [ "ComparisonOperator" ]) template)
         Assert.Equal("1", text (alarm @ [ "Threshold" ]) template)
 
+    // A provider outage is one failed sign-in too many, not one: it alarms on a burst.
+    let outage = [ "Resources"; "ProviderUnavailableAlarm"; "Properties" ]
+    Assert.Equal("5", text (outage @ [ "Threshold" ]) template)
+    Assert.Equal("300", text (outage @ [ "Period" ]) template)
+    Assert.Equal("\"FIDES.PROVIDER.UNAVAILABLE\"", text [ "Resources"; "ProviderUnavailableFilter"; "Properties"; "FilterPattern" ] template)
+    Assert.Equal(codeOf Diagnostics.providerUnavailable, "FIDES.PROVIDER.UNAVAILABLE")
+
     Assert.Equal("HasAlarmEmail", text [ "Resources"; "AlarmEmailSubscription"; "Condition" ] template)
     Assert.True((template.GetProperty "Outputs").TryGetProperty("AlarmTopicArn") |> fst)

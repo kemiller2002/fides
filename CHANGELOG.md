@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+Operational security (WI-0030; FID-OPS-002, 003, 004 and 007 implemented and
+verified; FID-OPS-009..014 implemented or documented, not verified against a
+live environment; FID-OPS-006 blocked, WI-0058). Nothing here was deployed.
+
+- **Correlation ids (FID-OPS-004)**: every response carries
+  `X-Fides-Request-Id`, the API Gateway request id (a random 32-hex id when the
+  platform gives none); a response with CORS headers also exposes it with
+  `Access-Control-Expose-Headers`. The same id is `correlationId` in the audit
+  line and in every Aegis fault. A header from the caller is never read.
+  Additive: no protocol version change (`docs/architecture/EXCHANGE-PROTOCOL.md`
+  section 4.1).
+- **Principal in audit (FID-OPS-007)**: the audit line gains `principal`
+  (`github:583231`) once the exchange has identified the person, including a
+  refusal after identification (repository or organization access denied), and
+  `correlationId`. **API change** in EchelonFoundry.Fides:
+  `Service.AuditRecord` gains `Principal`; `Exchange.runAudited` and
+  `Exchange.Audited` are new (`Exchange.run` is unchanged). In
+  EchelonFoundry.Fides.Hosting: `Diagnostics.scope` takes the correlation id;
+  `Host.handleCorrelated`, `Host.CorrelationHeader`, `Host.platformId` and
+  `Host.correlationId` are new; `Host.auditLine` takes the correlation id.
+  A test scans every operation's log and Aegis output for any secret, token,
+  code or verifier.
+- **AWS template**: an SNS topic (parameter `AlarmEmail`, empty by default,
+  output `AlarmTopicArn`) and CloudWatch alarms on the function log group for
+  `FIDES.CONFIGURATION.UNAVAILABLE`, `FIDES.PROVIDER.CONTRACT_VIOLATION`,
+  `FIDES.HOST.UNEXPECTED` (one occurrence each) and a burst of
+  `FIDES.PROVIDER.UNAVAILABLE` (five in five minutes) (FID-OPS-003); the access
+  log format is pinned to exactly five fields by a test (FID-OPS-002).
+- **Supply chain (FID-OPS-009, FID-OPS-010)**: every workflow action pinned by
+  commit SHA; exact package and SDK versions checked by a test; a dependency
+  vulnerability gate (`scripts/check-vulnerabilities.sh`) in the release build
+  and in a weekly `vulnerability-scan.yml`; a CycloneDX SBOM
+  (`fides-sbom.cdx.json`, generator pinned) in each release, covered by the
+  checksums, the attestation and the release manifest;
+  `scripts/verify-release-asset.sh` refuses a modified or unattested asset.
+  The first release run is WI-0060.
+- **Operations (FID-OPS-012..014)**: `scripts/smoke-test.sh` (tested against
+  the real exchange behind a local listener; passes only with a confirmed live
+  sign-in) and runbooks under `docs/runbooks/` for client-secret compromise, a
+  leaked token class, a compromised release, a provider incident and secret
+  rotation with a rehearsal record. None is rehearsed (WI-0059).
+- Not done: per-source and per-application rate limits, which need an edge in
+  front of the HTTP API (WI-0058); owner review of the threat model (WI-0061).
+
 Sign out everywhere (WI-0053; FID-SES-010 implemented, verified in simulation
 and through the AWS adapter, not against live GitHub: WI-0057).
 
