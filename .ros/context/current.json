@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-11-30T19:59:53Z",
+  "updatedAt": "2026-11-30T20:09:53Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -1722,6 +1722,47 @@
       },
       "completedAt": "2026-11-30T19:59:53Z",
       "conclusion": "FID-TEST-008 and FID-TEST-009 verified at unit and simulated-provider; FID-TEST-006 and FID-TEST-007 proved as far as the simulator reaches, live and role-model remainder in WI-0055 and WI-0063"
+    },
+    {
+      "id": "WI-0040",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "docs/client/README.md"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/RetentionGuidanceTests.fs"
+        }
+      ],
+      "updatedAt": "2026-11-30T20:09:53Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T200606576Z-3717a985"
+      ],
+      "latestCheckpoint": {
+        "id": "c0198c2b691d644417f9d4ad",
+        "recordedAt": "2026-11-30T20:09:52Z",
+        "executionId": "EXE-20261130T200606576Z-3717a985",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0040-token-retention",
+        "commit": "cdf32bdeed34b6bf46bdfa6a7f1b105f3fcaa24d",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0040-token-retention",
+        "remoteCommit": "cdf32bdeed34b6bf46bdfa6a7f1b105f3fcaa24d",
+        "summary": "Guide risk statement, protocol section 7 design, DF-0019, tests",
+        "nextAction": "complete and open PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T20:09:53Z"
     }
   ]
 }
