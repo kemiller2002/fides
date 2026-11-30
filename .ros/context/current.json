@@ -1604,7 +1604,27 @@
       "updatedAt": "2026-11-30T18:54:40Z",
       "telemetryExecutionIds": [
         "EXE-20261130T185440953Z-7b097dff"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "a4b8008372872751c150c2fb",
+        "recordedAt": "2026-11-30T18:57:05Z",
+        "executionId": "EXE-20261130T185440953Z-7b097dff",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0051-binding-key",
+        "commit": "731c293a4b63bf0b8c918922a3bc2a87e9363740",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0051-binding-key",
+        "remoteCommit": "731c293a4b63bf0b8c918922a3bc2a87e9363740",
+        "summary": "Binding key, rotation overlap, tests, docs, template implemented and pushed",
+        "nextAction": "Open draft PR, watch CI",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      }
     }
   ]
 }
