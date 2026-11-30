@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 63,
+  "nextSeq": 64,
   "items": [
     {
       "id": "WI-0001",
@@ -660,10 +660,10 @@
         "fides,testing,security"
       ],
       "priority": "high",
-      "status": "captured",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:18.318Z",
-      "updatedAt": "2026-11-09T14:39:18.318Z",
+      "updatedAt": "2026-11-30T19:59:53Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
@@ -1449,6 +1449,32 @@
       "attachments": [],
       "createdAt": "2026-11-30T18:57:03.138Z",
       "updatedAt": "2026-11-30T19:36:29Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0063",
+      "title": "Live and role-model remainder of the adversarial suite (FID-TEST-006, FID-TEST-007): with two real GitHub App installations show GitHub refusing tenant A's token on tenant B's repository, through Arca and directly (FID-TEST-006, FID-DATA-004, FID-DATA-002); and, once an application approves role assignment (FID-AUZ-006, FID-AUZ-007), show a member's direct write to the administrators-only role record refused by GitHub, a self-elevation refused and an administrator of one organization refused in another (FID-TEST-007). WI-0027 proved everything the simulator can: the exchange, the client's tenant view and Arca's adapter against simulated GitHub. Needs the operator's test GitHub App (WI-0026, WI-0055) and the role model (WI-0032).",
+      "description": null,
+      "tags": [
+        "fides",
+        "testing",
+        "live-provider",
+        "blocked-external"
+      ],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-11-30T19:57:57.899Z",
+      "updatedAt": "2026-11-30T19:57:57.899Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

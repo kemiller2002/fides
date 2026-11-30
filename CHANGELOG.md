@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+Adversarial verification suite (WI-0027; FID-TEST-006..009 evidence).
+Nothing here was deployed.
+
+- **EchelonFoundry.Fides (fix)**: a request string holding half of a surrogate
+  pair written as a JSON escape (for example `"\ud800"`) no longer makes the
+  exchange throw. `JsonRead` now reads it as no text, so the request is
+  `malformed_request` (400) instead of an unhandled exception that a host
+  answered `internal_error` (500) and counted as a fault. Found by the generated
+  bodies in `MalformedInputTests`. No wire change.
+- **Tests only**: seeded generators (no new dependency), cross-tenant,
+  privilege-escalation, malformed-input and Arca unauthorized-access suites.
+  The Arca suite runs `EchelonFoundry.Arca.GitHub` 0.7.1 (the same vendored,
+  hash-locked feed as Arca.Core) against the GitHub simulator; it is a test
+  reference only and no shipped package gains it.
+
 Tenant-proof key (WI-0062; FID-DATA-003, FID-ORG-007 and FID-OPS-014 evidence; DF-FIDES-2026-0018).
 Nothing here was deployed.
 

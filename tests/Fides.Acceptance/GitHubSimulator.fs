@@ -94,6 +94,8 @@ type World =
       RefreshTokens: Map<string, RefreshRecord>
       /// (owner/repo, user id) pairs the user's token can read.
       Readable: Set<string * int64>
+      /// The subset of `Readable` where the user may read but not write.
+      ReadOnly: Set<string * int64>
       Organizations: Map<int64, Organization>
       /// (organization id, user id) to the membership's state.
       Memberships: Map<int64 * int64, MembershipState>
@@ -147,6 +149,7 @@ let initial (now: DateTimeOffset) =
       AccessTokens = Map.empty
       RefreshTokens = Map.empty
       Readable = Set.empty
+      ReadOnly = Set.empty
       Organizations = Map.empty
       Memberships = Map.empty
       Outage = NoOutage
@@ -182,6 +185,13 @@ let advance (by: TimeSpan) (world: World) = { world with Now = world.Now + by }
 
 let grantRead (repository: string) (user: User) (world: World) =
     { world with Readable = world.Readable.Add(repository, user.Id) }
+
+/// The user's token can read the repository but GitHub refuses it writes:
+/// the repository answers with `permissions.push` false.
+let grantReadOnly (repository: string) (user: User) (world: World) =
+    { world with
+        Readable = world.Readable.Add(repository, user.Id)
+        ReadOnly = world.ReadOnly.Add(repository, user.Id) }
 
 /// Puts an organization in the world.
 let addOrganization (organization: Organization) (world: World) =
@@ -382,7 +392,24 @@ let private route (world: World) (request: SimRequest) =
 
         match validAccess world request with
         | Some record when world.Readable.Contains(repository, record.User) ->
-            world, ok (json [ "full_name", S repository; "permissions", O [ "pull", B true; "push", B true; "admin", B false ] ])
+            // The fields Arca's adapter reads to know which repository it has
+            // reached and what the credential may do there (ARCA-AUTH-003).
+            let owner, name = (match repository.Split('/') with | [| o; n |] -> o, n | _ -> repository, repository)
+            let repositoryId = int64 (abs (repository.GetHashCode(StringComparison.Ordinal) % 1000000)) + 1L
+
+            world,
+            ok (
+                json
+                    [ "id", N repositoryId
+                      "name", S name
+                      "full_name", S repository
+                      "owner", O [ "login", S owner ]
+                      "private", B true
+                      "visibility", S "private"
+                      "archived", B false
+                      "default_branch", S "main"
+                      "permissions", O [ "pull", B true; "push", B(not (world.ReadOnly.Contains(repository, record.User))); "admin", B false ] ]
+            )
         | Some _ -> world, Responded(404, json [ "message", S "Not Found" ])
         | None -> world, badCredentials
     | "DELETE", "api.github.com", path when path = $"/applications/{world.ClientId}/token" ->

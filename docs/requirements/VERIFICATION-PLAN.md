@@ -97,14 +97,14 @@ statuses PASS / FAIL / BLOCKED / NOT_RUN / NOT_APPLICABLE. Steps:
 
 | Category | Existing tests | Missing tests | Level needed |
 |---|---|---|---|
-| Cross-tenant access | none | FID-TEST-006 | simulated-provider, live-provider |
-| Privilege escalation | none | FID-TEST-007 | unit, live-provider |
+| Cross-tenant access | `CrossTenantTests`: exchange, tenant view and Arca's GitHub adapter against simulated GitHub (FID-TEST-006, WI-0027) | GitHub refusing tenant A's token on tenant B's repository with two real installations (WI-0055, WI-0063) | simulated-provider, live-provider |
+| Privilege escalation | `PrivilegeEscalationTests`: authority fields, tenant-context forgery, membership election, assignment paths (FID-TEST-007, WI-0027) | Role-assignment cases and the live level need the role model (FID-AUZ-006) and a live App (WI-0063) | unit, live-provider |
 | Token replay | `replayed-state`, `replayed-code`, single-flight refresh | Live single-use (FID-TEST-010, FID-TEST-011) | live-provider |
 | Expired tokens | `expired-session-refreshes`, `expired-refresh-token`, `expired-state`; clock-skew cases (FID-REL-006) and boundary instants (FID-REL-007) in ClientCorrectnessTests and ClientEndToEndTests | none at unit level | unit |
 | Revoked credentials | `revoked-identity`, `revoked-refresh`, `revoked-identity-reported`, `unauthorized-refreshes`, `unauthorized-outage` (401-then-refresh, FID-SES-005) | Live revocation (FID-TEST-012, FID-TEST-013) | unit, live-provider |
-| Malformed callbacks | `invalid-state`, `missing-state`, `unsolicited-callback`, non-JSON body, cross-application and cross-tab callbacks (FID-IDN-004) | Generated inputs (FID-TEST-008) | unit, simulated-provider |
+| Malformed callbacks | `invalid-state`, `missing-state`, `unsolicited-callback`, non-JSON body, cross-application and cross-tab callbacks (FID-IDN-004); `MalformedInputTests`: seeded generated bodies, paths, methods, origins and callback queries (FID-TEST-008, WI-0027) | none at this level | unit, simulated-provider |
 | Missing permissions | `repository-access-denied` at sign-in | At refresh (FID-AUZ-008); App permission set (FID-AUZ-010) | simulated-provider, live-provider |
-| Unauthorized data access | Arca bridge failure mapping | Through Arca with each refusal (FID-TEST-009); directly against GitHub (FID-AUZ-002) | simulated-provider, live-provider |
+| Unauthorized data access | Arca bridge failure mapping; `ArcaAccessTests`: Arca's GitHub adapter with each refusal and nothing sent or mutated (FID-TEST-009, WI-0027) | Directly against GitHub (FID-AUZ-002) | simulated-provider, live-provider |
 | Provider failures | `provider-outage`, `callback-provider-outage`, `expired-session-outage`, 5xx/429/transport classification | Live failure shapes (FID-TEST-010) | live-provider |
 | Cross-application confused deputy | none | FID-AUZ-009 | unit, simulated-provider |
 

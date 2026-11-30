@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-11-30T19:36:29Z",
+  "updatedAt": "2026-11-30T19:59:53Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -1680,6 +1680,48 @@
         }
       },
       "completedAt": "2026-11-30T19:36:29Z"
+    },
+    {
+      "id": "WI-0027",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides/JsonRead.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/Adversarial"
+        }
+      ],
+      "updatedAt": "2026-11-30T19:59:53Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T194103585Z-57f25836"
+      ],
+      "latestCheckpoint": {
+        "id": "d50431e5078a695b3f76ce99",
+        "recordedAt": "2026-11-30T19:59:47Z",
+        "executionId": "EXE-20261130T194103585Z-57f25836",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0027-adversarial",
+        "commit": "e07d8ce3766b2f985585cb69f8ddc1f6309c3a97",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0027-adversarial",
+        "remoteCommit": "e07d8ce3766b2f985585cb69f8ddc1f6309c3a97",
+        "summary": "Adversarial suite implemented and green locally; JsonRead surrogate defect fixed; catalogue and matrix updated",
+        "nextAction": "Complete WI-0027, push Praxis state, open draft PR, poll CI",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T19:59:53Z",
+      "conclusion": "FID-TEST-008 and FID-TEST-009 verified at unit and simulated-provider; FID-TEST-006 and FID-TEST-007 proved as far as the simulator reaches, live and role-model remainder in WI-0055 and WI-0063"
     }
   ]
 }
