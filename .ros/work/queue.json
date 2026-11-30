@@ -775,10 +775,10 @@
         "fides,authorization"
       ],
       "priority": "medium",
-      "status": "captured",
+      "status": "ready",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:19.916Z",
-      "updatedAt": "2026-11-09T14:39:19.916Z",
+      "updatedAt": "2026-11-30T21:36:38Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
