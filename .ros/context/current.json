@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-11-30T20:59:10Z",
+  "updatedAt": "2026-11-30T21:21:56Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -1808,33 +1808,43 @@
     {
       "id": "WI-0064",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-11-30T20:59:10Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides/CookieSeal.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/SealedCookieExchangeTests.fs"
+        }
+      ],
+      "updatedAt": "2026-11-30T21:21:56Z",
       "telemetryExecutionIds": [
         "EXE-20261130T205910610Z-dbdf814c"
       ],
       "latestCheckpoint": {
-        "id": "fd6b482460c4ae3b90486e4d",
-        "recordedAt": "2026-11-30T21:20:58Z",
+        "id": "7c5a9ee40adec2ebed26fb96",
+        "recordedAt": "2026-11-30T21:21:55Z",
         "executionId": "EXE-20261130T205910610Z-dbdf814c",
         "repository": "fides",
         "branch": "claude/fides-wi-0064-sealed-cookie",
-        "commit": "7d31154dd4f74df4ef6d26c88f7997d949c6e7b7",
+        "commit": "29a3dcbcbe2298bc5c94c720369bfc87bb7dd4b3",
         "remote": {
           "name": "origin",
           "url": "https://github.com/kemiller2002/fides"
         },
         "remoteBranch": "claude/fides-wi-0064-sealed-cookie",
-        "remoteCommit": "7d31154dd4f74df4ef6d26c88f7997d949c6e7b7",
-        "summary": "Built /v2 sealed refresh cookie: core, service, client, AWS adapter/template/script, tests at unit, simulated, emulated, wasm and Chromium levels, docs",
-        "nextAction": "Complete WI-0064 with evidence, regenerate registry, validate, open draft PR, watch CI",
+        "remoteCommit": "29a3dcbcbe2298bc5c94c720369bfc87bb7dd4b3",
+        "summary": "Provenance recorded; all tests green",
+        "nextAction": "Complete, registry build, validate, PR",
         "verification": {
           "status": "verified",
           "mechanism": "git-remote-observation"
         }
-      }
+      },
+      "completedAt": "2026-11-30T21:21:56Z"
     }
   ]
 }
