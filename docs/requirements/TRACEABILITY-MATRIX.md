@@ -187,7 +187,7 @@ satisfied by the GitHub simulator.
 | FID-TEST-011 | P0 | Fides.Governance | blocked | added | none | none | live-provider |
 | FID-TEST-012 | P0 | Fides.Governance | blocked | added | none | none | live-provider |
 | FID-TEST-013 | P1 | Fides.Governance | blocked | added | none | none | live-provider |
-| FID-TEST-014 | P1 | Fides.Governance | implemented-unverified | added | .github/workflows/dokimos.yml; .dokimos/policy.json; docs/requirements/VERIFICATION-PLAN.md | document | integration |
+| FID-TEST-014 | P1 | Fides.Governance | implemented-unverified | added | .github/workflows/dokimos.yml; .github/workflows/requirement-verification.yml; scripts/verify-requirements.sh; requirements/ui-catalog.js... | document, unit, integration | integration |
 | FID-IDN-001 | P0 | Fides.Core | implemented-verified | added | src/Fides/GitHub.fs; src/Fides/Protocol.fs; tests/Fides.Tests/ProviderTests.fs | unit, simulated-provider | unit, simulated-provider |
 | FID-IDN-002 | P0 | Fides.Core | implemented-verified | added | src/Fides/Exchange.fs; src/Fides/GitHub.fs; tests/Fides.Tests/ProviderTests.fs | unit, simulated-provider | unit, simulated-provider |
 | FID-IDN-003 | P1 | Fides.Client | implemented-verified | added | src/Fides/Provider.fs (Principal, Identity.principal); src/Fides/Protocol.fs; docs/client/README.md; tests/Fides.Tests/IdentityModelTests.fs | unit | unit |

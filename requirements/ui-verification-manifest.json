@@ -1,0 +1,531 @@
+{
+  "schema": "praxis.verification-manifest/1",
+  "compiler": {
+    "name": "praxis requirements manifest",
+    "version": "1.0.0"
+  },
+  "catalogId": "fides-ui",
+  "catalogStatus": "proposed",
+  "source": {
+    "commit": "edfa29f7d9fab16b9d36d88e0ff3ff01c080a24e",
+    "catalogSha256": "47adb7c29c40be0adec7c70263c21e37e3f9c21e3ec634f897aab3d0478da9b2"
+  },
+  "screens": [
+    {
+      "id": "callback",
+      "route": null
+    },
+    {
+      "id": "expiry-warning",
+      "route": null
+    },
+    {
+      "id": "landing",
+      "route": null
+    },
+    {
+      "id": "not-permitted",
+      "route": null
+    },
+    {
+      "id": "redirecting",
+      "route": null
+    },
+    {
+      "id": "sign-in",
+      "route": null
+    },
+    {
+      "id": "sign-in-failed",
+      "route": null
+    }
+  ],
+  "facts": [],
+  "counts": {
+    "requirements": 7,
+    "requiredRequirements": 7,
+    "obligations": 29,
+    "mandatoryObligations": 29,
+    "byType": {
+      "ui-field": 0,
+      "ui-control": 2,
+      "action": 3,
+      "navigation": 0,
+      "validation-rule": 0,
+      "data-contract": 0,
+      "state-transition": 0,
+      "workflow-outcome": 0,
+      "accessibility": 2
+    },
+    "byLevel": {
+      "V1": 14,
+      "V2": 12,
+      "V3": 3,
+      "V4": 0,
+      "V5": 0
+    },
+    "retired": 0
+  },
+  "requirements": [
+    {
+      "id": "FID-UX-004",
+      "type": "ui-control",
+      "screen": "landing",
+      "name": "Landing page purpose, shared-data statement and privacy and support links",
+      "component": "region",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "validation": {
+        "minLength": null,
+        "maxLength": null,
+        "pattern": null,
+        "options": []
+      },
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-004"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S1"
+        }
+      ],
+      "dependsOn": [],
+      "applicability": {
+        "rule": "always"
+      },
+      "instancing": {
+        "scope": "single"
+      },
+      "levels": [
+        "V1",
+        "V2"
+      ],
+      "obligations": [
+        {
+          "id": "FID-UX-004/V1/mapped",
+          "level": "V1",
+          "check": "mapped",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-004/V1/exists",
+          "level": "V1",
+          "check": "exists",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-004/V2/visible",
+          "level": "V2",
+          "check": "visible",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-004/V2/accessible",
+          "level": "V2",
+          "check": "accessible",
+          "mandatory": true
+        }
+      ],
+      "mappings": []
+    },
+    {
+      "id": "FID-UX-005",
+      "type": "action",
+      "screen": "sign-in",
+      "name": "Sign in with GitHub",
+      "component": "button",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "validation": {
+        "minLength": null,
+        "maxLength": null,
+        "pattern": null,
+        "options": []
+      },
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-005"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S2"
+        }
+      ],
+      "dependsOn": [],
+      "applicability": {
+        "rule": "always"
+      },
+      "instancing": {
+        "scope": "single"
+      },
+      "levels": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "obligations": [
+        {
+          "id": "FID-UX-005/V1/mapped",
+          "level": "V1",
+          "check": "mapped",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-005/V1/exists",
+          "level": "V1",
+          "check": "exists",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-005/V2/visible",
+          "level": "V2",
+          "check": "visible",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-005/V2/accessible",
+          "level": "V2",
+          "check": "accessible",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-005/V3/activate",
+          "level": "V3",
+          "check": "activate",
+          "mandatory": true
+        }
+      ],
+      "mappings": []
+    },
+    {
+      "id": "FID-UX-006",
+      "type": "accessibility",
+      "screen": "redirecting",
+      "name": "Redirecting loading indicator",
+      "component": "display",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "validation": {
+        "minLength": null,
+        "maxLength": null,
+        "pattern": null,
+        "options": []
+      },
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-006"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S3"
+        }
+      ],
+      "dependsOn": [],
+      "applicability": {
+        "rule": "always"
+      },
+      "instancing": {
+        "scope": "single"
+      },
+      "levels": [
+        "V1",
+        "V2"
+      ],
+      "obligations": [
+        {
+          "id": "FID-UX-006/V1/mapped",
+          "level": "V1",
+          "check": "mapped",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-006/V1/exists",
+          "level": "V1",
+          "check": "exists",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-006/V2/visible",
+          "level": "V2",
+          "check": "visible",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-006/V2/accessible",
+          "level": "V2",
+          "check": "accessible",
+          "mandatory": true
+        }
+      ],
+      "mappings": []
+    },
+    {
+      "id": "FID-UX-007",
+      "type": "action",
+      "screen": "sign-in-failed",
+      "name": "Start sign-in again",
+      "component": "button",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "validation": {
+        "minLength": null,
+        "maxLength": null,
+        "pattern": null,
+        "options": []
+      },
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-007"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S5"
+        }
+      ],
+      "dependsOn": [],
+      "applicability": {
+        "rule": "always"
+      },
+      "instancing": {
+        "scope": "single"
+      },
+      "levels": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "obligations": [
+        {
+          "id": "FID-UX-007/V1/mapped",
+          "level": "V1",
+          "check": "mapped",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-007/V1/exists",
+          "level": "V1",
+          "check": "exists",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-007/V2/visible",
+          "level": "V2",
+          "check": "visible",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-007/V2/accessible",
+          "level": "V2",
+          "check": "accessible",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-007/V3/activate",
+          "level": "V3",
+          "check": "activate",
+          "mandatory": true
+        }
+      ],
+      "mappings": []
+    },
+    {
+      "id": "FID-UX-009",
+      "type": "accessibility",
+      "screen": "callback",
+      "name": "Callback status live region",
+      "component": "display",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "validation": {
+        "minLength": null,
+        "maxLength": null,
+        "pattern": null,
+        "options": []
+      },
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-009"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S4"
+        }
+      ],
+      "dependsOn": [],
+      "applicability": {
+        "rule": "always"
+      },
+      "instancing": {
+        "scope": "single"
+      },
+      "levels": [
+        "V1"
+      ],
+      "obligations": [
+        {
+          "id": "FID-UX-009/V1/mapped",
+          "level": "V1",
+          "check": "mapped",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-009/V1/exists",
+          "level": "V1",
+          "check": "exists",
+          "mandatory": true
+        }
+      ],
+      "mappings": []
+    },
+    {
+      "id": "FID-UX-010",
+      "type": "ui-control",
+      "screen": "not-permitted",
+      "name": "Authorization-denial message",
+      "component": "region",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "validation": {
+        "minLength": null,
+        "maxLength": null,
+        "pattern": null,
+        "options": []
+      },
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-010"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S7"
+        }
+      ],
+      "dependsOn": [
+        "FID-UX-007"
+      ],
+      "applicability": {
+        "rule": "always"
+      },
+      "instancing": {
+        "scope": "single"
+      },
+      "levels": [
+        "V1",
+        "V2"
+      ],
+      "obligations": [
+        {
+          "id": "FID-UX-010/V1/mapped",
+          "level": "V1",
+          "check": "mapped",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-010/V1/exists",
+          "level": "V1",
+          "check": "exists",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-010/V2/visible",
+          "level": "V2",
+          "check": "visible",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-010/V2/accessible",
+          "level": "V2",
+          "check": "accessible",
+          "mandatory": true
+        }
+      ],
+      "mappings": []
+    },
+    {
+      "id": "FID-UX-015",
+      "type": "action",
+      "screen": "expiry-warning",
+      "name": "Sign in again before the session ends",
+      "component": "button",
+      "required": true,
+      "visible": true,
+      "editable": false,
+      "validation": {
+        "minLength": null,
+        "maxLength": null,
+        "pattern": null,
+        "options": []
+      },
+      "sources": [
+        {
+          "document": "docs/requirements/FIDES-REQUIREMENTS.md",
+          "requirement": "FID-UX-015"
+        },
+        {
+          "document": "docs/requirements/UI-REQUIREMENTS-AND-SCREENS.md",
+          "requirement": "S13"
+        }
+      ],
+      "dependsOn": [],
+      "applicability": {
+        "rule": "always"
+      },
+      "instancing": {
+        "scope": "single"
+      },
+      "levels": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "obligations": [
+        {
+          "id": "FID-UX-015/V1/mapped",
+          "level": "V1",
+          "check": "mapped",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-015/V1/exists",
+          "level": "V1",
+          "check": "exists",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-015/V2/visible",
+          "level": "V2",
+          "check": "visible",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-015/V2/accessible",
+          "level": "V2",
+          "check": "accessible",
+          "mandatory": true
+        },
+        {
+          "id": "FID-UX-015/V3/activate",
+          "level": "V3",
+          "check": "activate",
+          "mandatory": true
+        }
+      ],
+      "mappings": []
+    }
+  ],
+  "retired": [],
+  "contentHash": "0dfba4fd881f867622e1055a6f8b832cc1c71fe8f650460639869663f594ecb2"
+}

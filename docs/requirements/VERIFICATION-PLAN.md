@@ -24,6 +24,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Fides requirements expansion and security architecture review (WI-0022)"
+    EXE-20261130T212719493Z-e379989e:
+      operations: [modified]
+      at: 2026-11-30T21:31:23.751Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Dokimos requirement verification and Praxis requirement catalogue (WI-0034)"
 ---
 
 # Fides verification plan
@@ -61,20 +71,22 @@ has it, so none of them is `implemented-verified`.
 | Adapter conformance (FID-TEST-002) | `ConformanceTests` | An adapter differs from the core |
 | Dokimos quality gate | `.github/workflows/dokimos.yml` | Compiler errors or failed tests (ratchets at 0) |
 
-## 3. How Dokimos validates requirement coverage today
+## 3. How Dokimos validates requirement coverage
 
-Fides pins **Dokimos 0.2.0**, which evaluates build and test evidence only
-(`quality.snapshot`, `compare`, `evaluate`, `history`). It has no
-requirement-coverage command. Coverage is therefore validated *through*
-Dokimos rather than *by* it: the catalogue gates above run inside the
-`dotnet test` step whose TRX results Dokimos ratchets with
-`tests.failed = 0`. A requirement-status lie fails a test, which fails the
-Dokimos gate.
+Fides pins **Dokimos 0.11.1**, the latest release (checked against
+`kemiller2002/dokimos` releases on 2026-11-30). It does two jobs:
 
-This is the honest limit: Dokimos 0.2.0 does not itself read requirement
-IDs.
+1. **Build and test evidence** (`quality.snapshot`, `compare`, `evaluate`,
+   `history`), gated by `.github/workflows/dokimos.yml`. The catalogue gates
+   above run inside the `dotnet test` step whose TRX results Dokimos ratchets
+   with `tests.failed = 0`. A requirement-status lie fails a test, which
+   fails the Dokimos gate. Dokimos does not read requirement IDs here.
+2. **Requirement verification** (`dokimos verification requirements`), run by
+   `.github/workflows/requirement-verification.yml` through
+   `scripts/verify-requirements.sh` against the verification manifest in
+   section 4.
 
-## 4. Planned: Dokimos requirement verification (FID-TEST-014, WI-0034)
+## 4. Dokimos requirement verification (FID-TEST-014, WI-0034)
 
 Dokimos 0.11.1 (in echelon-current 1.37.2) adds
 `dokimos verification requirements`, which reads a Praxis
@@ -82,16 +94,52 @@ Dokimos 0.11.1 (in echelon-current 1.37.2) adds
 UI source, and takes browser observations and Playwright results, with
 statuses PASS / FAIL / BLOCKED / NOT_RUN / NOT_APPLICABLE. Steps:
 
-1. Move the Conditor pins (`conditor.json`: Praxis 3.7.2, Dokimos 0.2.0,
-   Arca 0.1.0) to echelon-current, re-running the full suite. Done in
-   WI-0048 (echelon-current 1.42.0: Praxis 3.25.0, Dokimos 0.11.1, Arca
-   0.7.0).
-2. Express the catalogue as a `praxis.requirement-catalog/1` with
-   `idPattern` `^FID-[A-Z]+-\d{3}$`, sourced from `FIDES-REQUIREMENTS.md`.
-3. Compile the verification manifest for FID-UX requirements and run
-   `dokimos verification requirements` against the Forma screens.
-4. Keep the xUnit gates for protocol and server requirements, which a
+1. Move the Conditor pins to echelon-current. Done in WI-0048
+   (echelon-current 1.42.0: Praxis 3.25.0, Dokimos 0.11.1, Arca 0.7.0); the
+   pins are now Praxis 3.26.0, Dokimos 0.11.1 and Arca 0.7.1 in
+   `conditor.json`. The Dokimos workflow and `.dokimos/installation.json`
+   already carry 0.11.1; WI-0034 found nothing left on 0.2.0 except prose,
+   now corrected.
+2. Express the UI requirements as a `praxis.requirement-catalog/1`
+   (`requirements/ui-catalog.json`, `idPattern` `^FID-[A-Z]+-\d{3}$`). Every
+   entry carries its FID-UX ID and cites `FIDES-REQUIREMENTS.md` and the
+   screen inventory as `sources`. Done in WI-0034.
+3. Compile the verification manifest
+   (`requirements/ui-verification-manifest.json`) with
+   `praxis requirements manifest compile`. Done in WI-0034: 7 requirements,
+   29 mandatory obligations.
+4. Run `dokimos verification requirements` against it in CI. Done: the
+   `Requirement verification` workflow checks the manifest is CURRENT
+   (`praxis requirements manifest check`), downloads the pinned Dokimos
+   release (SHA-256 checked), runs the verifier and uploads the report.
+5. Keep the xUnit gates for protocol and server requirements, which a
    browser-oriented verifier does not cover.
+
+**What Dokimos reports today, and why that is the honest answer.** Fides has
+no UI (WI-0031), so the verifier reports `NOT ACCEPTED`: 7 of 7 requirements
+failed, 0% verified, every V1 `mapped` obligation `FAIL` (no
+`data-requirement-id` in any source) and every other obligation `BLOCKED`
+(no observations). The workflow records this as a notice and does not fail,
+because failing every pull request for an absent UI would hide real
+failures; it does fail when the manifest is stale, the download's checksum
+differs, or Dokimos cannot run. When the UI exists, WI-0031 adds
+`data-requirement-id` markup through Forma's `RequirementIdentity`, an
+implementation map, and Playwright probes whose observations go in
+`requirements/observations/`; `scripts/verify-requirements.sh` then passes
+them to Dokimos and a still-unaccepted run should fail CI. That remainder is
+FID-TEST-014's open work.
+
+**Which FID-UX requirements the manifest covers.** FID-UX-004 (landing
+region), 005 (sign-in control), 006 (loading indicator), 007 (recovery
+action), 009 (live region), 010 (authorization-denial message) and 015
+(re-authenticate control). The others are not observable by the generic
+checks and keep their own evidence: 001 and 002 (client contract, Limen
+integration: unit, browser-wasm), 003 (Forma brand: review), 008 (WCAG 2.2
+AA: `manual-accessibility`), 011 and 012 (deferred), 013 and 014 (response
+headers: framing and CSP, tested at the exchange or host, not in the DOM).
+Several covered requirements are only partly modelled (the entry's `notes`
+say which part); a requirement passing here is never the whole of its
+FID-UX statement.
 
 ## 5. Mandatory adversarial tests
 

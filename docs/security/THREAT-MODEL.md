@@ -75,6 +75,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
+    EXE-20261130T212719493Z-e379989e:
+      operations: [modified]
+      at: 2026-11-30T21:31:24.185Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Dokimos requirement verification and Praxis requirement catalogue (WI-0034)"
 ---
 
 # Fides threat model
@@ -183,4 +193,23 @@ limit is not in place (FID-OPS-006, WI-0058).
 
 Re-review this model when a decision record in section 3 is accepted, when
 a second provider or a server-side component is added, and before the
-first production deployment.
+first production deployment (FID-OPS-011). That is a cadence by event, not
+by calendar: Fides has no scheduled releases, so a date would either fire
+with nothing to review or be missed.
+
+| Trigger | What the reviewer does | Recorded in |
+|---|---|---|
+| A decision record cited in section 3 is accepted | Re-read the threats citing it; move each status the decision changes; add the new decision to the threat's row | the log below, with the decision ID |
+| A provider or server-side component is added | Add its assets, boundary and threats before it ships | the log below, with the work item |
+| Before the first production deployment | Walk every `Open` and `Unknown` status; the owner accepts or amends each | the log below, signed off by the owner (WI-0061) |
+
+Each review adds a row below; a row is never rewritten. A review by an
+agent says so: it is not the owner's review, which FID-OPS-011's acceptance
+requires and which is still open (WI-0061).
+
+### Review log
+
+| Date | Trigger | Reviewer | Outcome |
+|---|---|---|---|
+| 2026-11-09 | Initial model (WI-0022) | agent (anthropic/claude-code) | Drafted; owner review requested |
+| 2026-11-30 | Review cadence recorded (WI-0034) | agent (anthropic/claude-code) | No threat was re-reviewed; this row records the cadence only. The owner review is open (WI-0061) |
