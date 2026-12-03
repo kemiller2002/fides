@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-12-03T09:33:41.000Z",
+  "updatedAt": "2026-12-03T09:46:39Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -1931,10 +1931,10 @@
     {
       "id": "WI-0060",
       "type": "task",
-      "state": "blocked",
-      "semanticState": "blocked",
+      "state": "active",
+      "semanticState": "active",
       "evidence": [],
-      "updatedAt": "2026-12-03T09:33:41.000Z",
+      "updatedAt": "2026-12-03T09:46:39Z",
       "telemetryExecutionIds": [
         "EXE-20261203T092554474Z-c3a5c3cc"
       ],
