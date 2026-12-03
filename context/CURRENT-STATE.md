@@ -16,12 +16,13 @@ Fides is the common Echelon authentication and single sign-on (SSO) identity bou
 
 ## Observed facts
 
-- Release 0.3.0 is prepared (WI-0060, 2026-12-03): `Directory.Build.props`
-  declares 0.3.0 and the changelog's 0.3.0 section lists the breaking changes
-  since 0.2.0 (protocol 1.2.0 -> 3.0.0). Merging it to `main` publishes
-  `v0.3.0` through `release.yml`. The run is then recorded as FID-OPS-009 and
-  FID-OPS-010 evidence by `docs/runbooks/release-evidence.md`; WI-0060 stays
-  open until that is done.
+- Release 0.3.0 is published (2026-12-03): `v0.3.0` from `c15e9c0` by
+  release run 47077943600. Its release evidence (WI-0060) is recorded in
+  `docs/runbooks/rehearsals/2026-12-03-release-evidence.md`: the gate passed,
+  the CycloneDX 6.3.2 SBOM was published, and every asset verified, so
+  FID-OPS-009 is verified. FID-OPS-010 still needs Conditor installing the
+  genuine package and refusing a tampered one, which needs an owner-approved
+  `echelon-current` set selecting Fides 0.3.0; WI-0060 is blocked on that.
 - The pure core has its provider model and GitHub App provider (WI-0006)
   and the exchange core and host-neutral service (WI-0007). All 30 exchange
   acceptance scenarios pass against the core.

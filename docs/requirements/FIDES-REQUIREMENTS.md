@@ -146,6 +146,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Authorization ownership and data authority review (WI-0032)"
+    EXE-20261203T092554474Z-c3a5c3cc:
+      operations: [modified]
+      at: 2026-12-03T09:48:35Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Record the v0.3.0 release evidence (WI-0060, FID-OPS-009, FID-OPS-010)"
 ---
 
 # Fides single sign-on requirements
@@ -2090,16 +2100,16 @@ These requirements are detailed, with the screen inventory, in
 
 - Priority: P1
 - Owner: Fides.Release
-- Status: implemented-unverified
+- Status: implemented-verified
 - Change: added
 - Source: WI-0022 phase 2F (supply chain); SEC-THR-116
-- Rationale: Pinned NuGet versions and SDK, every workflow action pinned by commit SHA, a vulnerability gate in the release build and a weekly scan, and a CycloneDX SBOM in the release are in place and tested locally; no release run has produced the SBOM yet (WI-0060).
+- Rationale: Pinned NuGet versions and SDK, every workflow action pinned by commit SHA, a vulnerability gate in the release build and a weekly scan, and a CycloneDX SBOM in the release are in place and tested locally; the v0.3.0 release run (https://github.com/kemiller2002/fides/actions/runs/47077943600) passed the gate before packing and published the CycloneDX 6.3.2 SBOM, covered by the checksums, the manifest and the build-provenance attestation (WI-0060).
 - Depends on: FID-CLI-004
 - Acceptance: Workflows pinned by SHA; `dotnet list package --vulnerable` gate; SBOM asset in the release.
 - Positive test: SupplyChainTests: every package reference is one exact version, every action is pinned by SHA, and the release builds the SBOM and covers it with checksums and attestation.
 - Negative test: SupplyChainTests: the vulnerability gate fails a known-vulnerable package and anything it cannot prove clean; a floating version or an action pinned by tag is detected.
-- Evidence: .github/workflows/release.yml; .github/workflows/vulnerability-scan.yml; scripts/check-vulnerabilities.sh; scripts/generate-sbom.sh; release/echelon.release-input.json; tests/Fides.Tests/SupplyChainTests.fs
-- Levels achieved: unit
+- Evidence: .github/workflows/release.yml; .github/workflows/vulnerability-scan.yml; scripts/check-vulnerabilities.sh; scripts/generate-sbom.sh; release/echelon.release-input.json; tests/Fides.Tests/SupplyChainTests.fs; docs/runbooks/rehearsals/2026-12-03-release-evidence.md
+- Levels achieved: unit, integration
 - Levels required: integration
 
 **FID-OPS-010** Consumers MUST verify the Sigstore attestation and checksum of every Fides release asset before use; the install path (Conditor) MUST refuse an unverified asset.
@@ -2109,12 +2119,12 @@ These requirements are detailed, with the screen inventory, in
 - Status: implemented-unverified
 - Change: added
 - Source: DF-FIDES-2026-0006
-- Rationale: scripts/verify-release-asset.sh refuses a modified asset and one whose attestation does not verify, and tests show it; Conditor has not been shown refusing a tampered Fides asset (WI-0060).
+- Rationale: scripts/verify-release-asset.sh refuses a modified asset and one whose attestation does not verify, and tests show it; every v0.3.0 release asset passed it or its attestation (docs/runbooks/rehearsals/2026-12-03-release-evidence.md); Conditor has not been shown installing the genuine and refusing a tampered Fides asset, which needs an owner-approved echelon-current set selecting Fides 0.3.0 (WI-0060).
 - Depends on: FID-CLI-004
 - Acceptance: Evidence from Conditor's refusal of a tampered Fides asset.
 - Positive test: SupplyChainTests: a genuine, attested asset is accepted.
 - Negative test: SupplyChainTests: a modified asset is refused before its attestation is consulted; an unattested or unlisted asset is refused.
-- Evidence: scripts/verify-release-asset.sh; scripts/deploy-aws.sh; tests/Fides.Tests/SupplyChainTests.fs; .conditor/lock.json; docs/client/README.md
+- Evidence: scripts/verify-release-asset.sh; scripts/deploy-aws.sh; tests/Fides.Tests/SupplyChainTests.fs; .conditor/lock.json; docs/client/README.md; docs/runbooks/rehearsals/2026-12-03-release-evidence.md
 - Levels achieved: unit, document
 - Levels required: integration
 

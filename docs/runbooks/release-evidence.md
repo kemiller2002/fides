@@ -16,8 +16,9 @@ tags: [runbook, release, supply-chain, evidence]
 provenance:
   contributions:
     EXE-20261203T092554474Z-c3a5c3cc:
-      operations: [created]
+      operations: [created, modified]
       at: 2026-12-03T09:32:29.000Z
+      last: 2026-12-03T09:48:35Z
       actor:
         kind: agent
         id: anthropic/claude-code
@@ -34,7 +35,8 @@ give: a real release run that passed the vulnerability gate and published the
 SBOM, and Conditor refusing a tampered Fides asset while installing the
 genuine one. This is the procedure for collecting that evidence (WI-0060). It
 was written before 0.3.0, the first release to run the gate and the SBOM step
-on a publishing run. Nothing here has been run yet.
+on a publishing run. Part 1 was first run against v0.3.0 on 2026-12-03
+([record](rehearsals/2026-12-03-release-evidence.md)); part 2 has not been run yet.
 
 ## When to use it
 
@@ -64,8 +66,14 @@ never push a tag or dispatch it to make evidence.
    kemiller2002/fides --dir <empty directory>`) and check that
    `fides-sbom.cdx.json` is present, is CycloneDX, lists components, and is
    listed in `checksums.txt` and `echelon-release.json`.
-5. Verify every asset with `scripts/verify-release-asset.sh ASSET
-   checksums.txt`. Every one must print `verified`.
+5. Verify every asset that `checksums.txt` lists with
+   `scripts/verify-release-asset.sh ASSET checksums.txt`. Every one must print
+   `verified`. `checksums.txt` and `echelon-release.json` are not listed in it
+   (it cannot list itself, and the manifest is written after it), so the
+   script refuses them as unlisted; verify those two with
+   `gh attestation verify FILE --repo kemiller2002/fides --signer-workflow
+   kemiller2002/fides/.github/workflows/release.yml`, and check that
+   `checksums.txt`'s digest is the one `echelon-release.json` records.
 
 ## 2. Conditor refusing a tampered asset (FID-OPS-010)
 
