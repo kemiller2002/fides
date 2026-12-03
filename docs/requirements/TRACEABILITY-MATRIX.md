@@ -53,6 +53,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Shared Echelon GitHub App and command-line App creation (WI-0042, owner decision of 2026-11-11)"
+    EXE-20261203T092554474Z-c3a5c3cc:
+      operations: [modified]
+      at: 2026-12-03T09:48:35Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Record the v0.3.0 release evidence (WI-0060, FID-OPS-009, FID-OPS-010)"
 ---
 
 # Fides requirement traceability matrix
@@ -95,9 +105,9 @@ satisfied by the GitHub simulator.
 | C. Data-layer security | 5 | 2 | 1 | 0 | 1 | 9 |
 | D. Multi-organization | 3 | 1 | 0 | 0 | 3 | 7 |
 | E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
-| F. Operational security | 7 | 6 | 0 | 1 | 0 | 14 |
+| F. Operational security | 8 | 5 | 0 | 1 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 73 | 22 | 20 | 9 | 7 | 131 |
+| **Total** | 74 | 21 | 20 | 9 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -262,8 +272,8 @@ satisfied by the GitHub simulator.
 | FID-OPS-006 | P2 | Fides.Hosting.Aws | blocked | added | docs/hosting/AWS.md (Operating the exchange); docs/security/THREAT-MODEL.md (SEC-THR-114) | none | unit |
 | FID-OPS-007 | P1 | Fides.Hosting | implemented-verified | added | src/Fides/Exchange.fs; src/Fides/Service.fs; src/Fides.Hosting/Host.fs; tests/Fides.Hosting.Aws.Tests/OperationalTests.fs | unit, emulated-host | unit, emulated-host |
 | FID-OPS-008 | P0 | Fides.Core | implemented-verified | added | src/Fides/Configuration.fs; src/Fides.Hosting.Aws/Program.fs; tests/Fides.Tests/ConfigurationTests.fs | unit | unit |
-| FID-OPS-009 | P1 | Fides.Release | implemented-unverified | added | .github/workflows/release.yml; .github/workflows/vulnerability-scan.yml; scripts/check-vulnerabilities.sh; scripts/generate-sbom.sh; rele... | unit | integration |
-| FID-OPS-010 | P1 | Fides.Release | implemented-unverified | added | scripts/verify-release-asset.sh; scripts/deploy-aws.sh; tests/Fides.Tests/SupplyChainTests.fs; .conditor/lock.json; docs/client/README.md | unit, document | integration |
+| FID-OPS-009 | P1 | Fides.Release | implemented-verified | added | .github/workflows/release.yml; .github/workflows/vulnerability-scan.yml; scripts/check-vulnerabilities.sh; scripts/generate-sbom.sh; rele... | unit, integration | integration |
+| FID-OPS-010 | P1 | Fides.Release | implemented-unverified | added | scripts/verify-release-asset.sh; scripts/deploy-aws.sh; tests/Fides.Tests/SupplyChainTests.fs; .conditor/lock.json; docs/client/README.md... | unit, document | integration |
 | FID-OPS-011 | P1 | Fides.Governance | implemented-unverified | added | docs/security/THREAT-MODEL.md; tests/Fides.Tests/RunbookTests.fs | document, unit | document, unit |
 | FID-OPS-012 | P1 | Operator | implemented-unverified | added | docs/runbooks/README.md; docs/runbooks/client-secret-compromise.md; docs/runbooks/leaked-token-class.md; docs/runbooks/compromised-releas... | document | document, live-provider |
 | FID-OPS-013 | P1 | Operator | implemented-unverified | added | scripts/smoke-test.sh; scripts/deploy-aws.sh (check); tests/Fides.Hosting.Aws.Tests/SmokeTestScriptTests.fs | emulated-host | live-provider |

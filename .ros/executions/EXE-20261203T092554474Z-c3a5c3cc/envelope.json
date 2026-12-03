@@ -30,7 +30,7 @@
   "workspace": "checkout:EXE-20261203T092554474Z-c3a5c3cc",
   "workspaceBinding": {
     "id": "checkout:EXE-20261203T092554474Z-c3a5c3cc",
-    "branch": "claude/fides-0.3.0",
+    "branch": "claude/fides-wi-0060-release-evidence",
     "path": null,
     "mechanism": "working-directory"
   },
@@ -51,7 +51,7 @@
   "parentExecution": null,
   "startedAt": "2026-12-03T09:25:54.845Z",
   "state": "blocked",
-  "stateReason": "Awaits the owner's merge of release 0.3.0, the published release.yml run, a Registry record of fides 0.3.0 and a Conditor install (docs/runbooks/release-evidence.md)",
+  "stateReason": "FID-OPS-009 evidence recorded. Awaits only the Conditor install-and-tamper check for FID-OPS-010 (docs/runbooks/release-evidence.md part 2), which needs an owner-approved echelon-current set selecting Fides 0.3.0",
   "origin": {
     "kind": "work-transition",
     "reference": "work.begin"
