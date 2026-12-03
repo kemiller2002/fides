@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-12-03T09:25:53.000Z",
+  "updatedAt": "2026-12-03T09:33:41.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -1931,13 +1931,34 @@
     {
       "id": "WI-0060",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
+      "state": "blocked",
+      "semanticState": "blocked",
       "evidence": [],
-      "updatedAt": "2026-12-03T09:25:53.000Z",
+      "updatedAt": "2026-12-03T09:33:41.000Z",
       "telemetryExecutionIds": [
         "EXE-20261203T092554474Z-c3a5c3cc"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "ae7b06bb5b7c70b2f77c4fa6",
+        "recordedAt": "2026-12-03T09:33:40.000Z",
+        "executionId": "EXE-20261203T092554474Z-c3a5c3cc",
+        "repository": "fides",
+        "branch": "claude/fides-0.3.0",
+        "commit": "c1815404b63dd5f105f84cfe0276f35abcc10f44",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-0.3.0",
+        "remoteCommit": "c1815404b63dd5f105f84cfe0276f35abcc10f44",
+        "summary": "0.3.0 version bump, changelog, deploy default and release-evidence runbook pushed on claude/fides-0.3.0",
+        "nextAction": "After the owner merges and release.yml publishes v0.3.0, follow docs/runbooks/release-evidence.md",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "blockReason": "Awaits the owner's merge of release 0.3.0, the published release.yml run, a Registry record of fides 0.3.0 and a Conditor install (docs/runbooks/release-evidence.md)"
     }
   ]
 }

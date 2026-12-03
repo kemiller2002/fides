@@ -626,14 +626,30 @@
     },
     {
       "metricId": "agent.interruptions",
-      "status": "unknown",
-      "reason": "runtime capability not reported or mapped",
-      "discoveredAt": "2026-12-03T09:25:54.474Z",
+      "status": "derived",
+      "reason": "normalized measurement recorded",
+      "discoveredAt": "2026-12-03T09:33:41.000Z",
       "source": {
-        "type": "environment",
-        "name": "runtime-identity",
-        "mechanism": "whitelisted-claude-environment"
-      }
+        "type": "calculated",
+        "name": "ros-work-protocol",
+        "mechanism": "blocked-transition"
+      },
+      "lastAssessedAt": "2026-12-03T09:33:41.000Z",
+      "recordedAt": "2026-12-03T09:33:41.000Z",
+      "history": [
+        {
+          "status": "unknown",
+          "reason": "runtime capability not reported or mapped",
+          "source": {
+            "type": "environment",
+            "name": "runtime-identity",
+            "mechanism": "whitelisted-claude-environment"
+          },
+          "discoveredAt": "2026-12-03T09:25:54.474Z",
+          "lastAssessedAt": "2026-12-03T09:25:54.474Z",
+          "recordedAt": "2026-12-03T09:25:54.474Z"
+        }
+      ]
     },
     {
       "metricId": "agent.resumes",
@@ -1475,6 +1491,26 @@
       },
       "collectedAt": "2026-12-03T09:25:54.474Z",
       "schemaVersion": "1.0.0"
+    },
+    {
+      "measurementId": "MEAS-93893d1e4a2e00fd1bfb8aed",
+      "id": "agent.interruptions",
+      "value": 1,
+      "unit": "count",
+      "currency": null,
+      "quality": "derived",
+      "confidence": null,
+      "scope": "execution",
+      "aggregation": "sum",
+      "dimensions": {},
+      "pricing": null,
+      "source": {
+        "type": "calculated",
+        "name": "ros-work-protocol",
+        "mechanism": "blocked-transition"
+      },
+      "collectedAt": "2026-12-03T09:33:41.000Z",
+      "schemaVersion": "1.0.0"
     }
   ],
   "rawTelemetry": [],
@@ -1487,6 +1523,17 @@
         "name": "ros",
         "mechanism": "work-lifecycle"
       }
+    },
+    {
+      "type": "work.blocked",
+      "occurredAt": "2026-12-03T09:33:41.000Z",
+      "reason": "Awaits the owner's merge of release 0.3.0, the published release.yml run, a Registry record of fides 0.3.0 and a Conditor install (docs/runbooks/release-evidence.md)",
+      "source": {
+        "type": "ros-clock",
+        "name": "ros",
+        "mechanism": "work-lifecycle"
+      },
+      "eventId": "TEVT-0756c534627e8a0deef3499c"
     }
   ],
   "repository": {

@@ -50,8 +50,8 @@
   "humanOnlyTransitions": [],
   "parentExecution": null,
   "startedAt": "2026-12-03T09:25:54.845Z",
-  "state": "active",
-  "stateReason": null,
+  "state": "blocked",
+  "stateReason": "Awaits the owner's merge of release 0.3.0, the published release.yml run, a Registry record of fides 0.3.0 and a Conditor install (docs/runbooks/release-evidence.md)",
   "origin": {
     "kind": "work-transition",
     "reference": "work.begin"
