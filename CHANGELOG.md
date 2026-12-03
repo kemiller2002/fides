@@ -1,8 +1,73 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-03)
 
-Authorization ownership and data authority (WI-0032; FID-AUZ-001, FID-AUZ-002, FID-AUZ-010, FID-DATA-002, FID-DATA-007). No library change; stacked on the WI-0034 branch.
+The first release since 0.2.0 (protocol 1.2.0). It carries the exchange and
+client protocol from 1.2.0 to 3.0.0, the tenant model, sign out everywhere,
+the sealed refresh cookie, the service identity contract and the supply-chain
+controls. Nothing in it has been deployed; the live checks each item still
+needs are named in its entry below.
+
+### Breaking changes and upgrade notes
+
+Read these before moving an exchange or an application from 0.2.0.
+
+- **Licence.** 0.3.0 is the first release published under the PolyForm
+  Noncommercial License 1.0.0 (`PackageLicenseExpression`
+  `PolyForm-Noncommercial-1.0.0` on every package). 0.2.0 carried no licence.
+- **Protocol 2.0.0 (breaking).** Refresh tokens are application-bound and
+  opaque. Bare 1.x refresh tokens and a `/v1/revoke` without `refreshToken`
+  are refused by default; `"unboundGrants": "accept"` keeps them for a
+  migration window. New refusal `grant_not_bound` (403).
+- **Protocol 2.4.0 (breaking for operators).** The exchange configuration
+  requires `bindingKey`, and the AWS template the parameter
+  `BindingKeySecretArn`. Create the secret before deploying
+  (`scripts/deploy-aws.sh` does it on first use). Bound refresh tokens made
+  before 2.4.0 (`fgb1.`) are refused once, so those sessions sign in again.
+- **Protocol 2.5.0.** Tenant-context proofs are signed with the binding key; a
+  proof from 2.4.0 is `tenant_context_invalid` once. No client change.
+- **Protocol 3.0.0 (a new major wire version, `/v2`).** `/v2/token`,
+  `/v2/refresh`, `/v2/revoke`, `/v2/revoke-grant` and `/v2/organization` keep
+  the refresh token in a sealed `HttpOnly` cookie. `/v1` is unchanged and still
+  served, so a client that stays on `/v1` is not affected; a client that moves
+  to `/v2` (`FidesClient.createCookieSession`) needs an exchange with the new
+  `sealingKey` and `exchangeOrigin` and the template's `SealingKeySecretArn`,
+  and its stored `/v1` session is discarded (the person signs in again).
+- **AWS template.** New routes (`/v1/revoke-grant`, `/v1/organization`, the
+  ten `/v2` routes), parameters (`BindingKeySecretArn`, `SealingKeySecretArn`,
+  `AlarmEmail`) and alarms. Redeploy the template with the 0.3.0 Lambda
+  package; `scripts/deploy-aws.sh` now defaults to 0.3.0.
+- **.NET API changes (source-breaking for F# record construction and for
+  callers of the changed functions).** EchelonFoundry.Fides: `Identity` gains
+  `AuthenticatedAt`; `IdentityProvider` gains `MembershipsRequest`,
+  `ReadMemberships`, `GrantRevocationRequest` and `ReadGrantRevocation`;
+  `Configuration.Clients` is keyed by client name, `Application` gains
+  `Client`, `IsolationDomain` and `Tenants`, `ProviderClient` gains
+  `Provider`, `RevokeRequest` gains `RefreshToken`; `GrantBinding.bind`,
+  `refreshable`, `revocable` and `owns` and `Tenancy.sign` and `verify` take
+  the binding keys; `Service.AuditRecord` gains `Principal`;
+  `Principal.create` refuses a provider id ending `-installation` or `-bot`.
+  EchelonFoundry.Fides.Client: `SignIn.completed` and `Tokens.refreshed` take
+  the request instant; `FidesClient` and `Session` gain members.
+  EchelonFoundry.Fides.Hosting: `Diagnostics.scope` and `Host.auditLine` take
+  the correlation id.
+- **Dependencies.** EchelonFoundry.Aegis.Core 1.0.0 -> 2.0.2 (a major version;
+  WI-0046, WI-0047) and EchelonFoundry.Arca.Core 0.1.0 -> 0.7.1 (WI-0049).
+  An application that pins either must move to at least these versions.
+
+### Release supply chain (WI-0060)
+
+- The release run is the first to publish the CycloneDX SBOM
+  (`fides-sbom.cdx.json`, CycloneDX tool pinned at 6.3.2) after the
+  dependency vulnerability gate. How the run is recorded as FID-OPS-009 and
+  FID-OPS-010 evidence, and the Conditor check still to do, are in
+  `docs/runbooks/release-evidence.md`.
+- A test holds the changelog and the deployment script's default version to
+  the version in `Directory.Build.props`.
+
+### Changes in detail
+
+Authorization ownership and data authority (WI-0032; FID-AUZ-001, FID-AUZ-002, FID-AUZ-010, FID-DATA-002, FID-DATA-007). No library change.
 
 - `docs/architecture/ENFORCEMENT-POINT-INVENTORY.md`: the enforcement point and class of each protected operation of Chrona, Summa and Signal, read from their source at stated commits. All three are advisory for every capability finer than a repository; nothing is server-enforced. FID-AUZ-002 stays `missing`; the applications' own lists are WI-0068.
 - `AUTHORIZATION-OWNERSHIP.md` reviewed (section 6): its data-boundary rows cited DF-FIDES-2026-0013, superseded by DF-FIDES-2026-0016; citations corrected in it, SECURITY-ARCHITECTURE.md, FID-AUZ-002 and FID-DATA-002 (FID-AUZ-004 and FID-DATA-002 sources updated).
@@ -240,8 +305,6 @@ simulation and in WebAssembly, not against live GitHub.
 - Not done: organization administration, invitations and delegation (WI-0038,
   deferred); the live cross-tenant test and a UI switcher (WI-0055).
 
-### Earlier in this release
-
 Session lifecycle (WI-0029; FID-SES-001, FID-SES-002, FID-SES-003; FID-SES-010
 was open, done in WI-0053 above). Verified by unit tests only, not in a real browser or against live
 GitHub. No protocol change.
@@ -277,8 +340,6 @@ FID-IDN-007 stay deferred). Verified by unit tests only, not against live GitHub
 - **Documentation**: the client guide and the S5 and S10 screens state that
   account recovery is GitHub's and that Fides cannot detect a recovered
   account; applications needing that assurance require recent authentication.
-
-### Earlier in this release
 
 Application-bound exchange (WI-0025; FID-DATA-006, FID-AUZ-009, FID-AUZ-008,
 FID-DATA-008). Verified by unit tests and against the GitHub simulator only,

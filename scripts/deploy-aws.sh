@@ -28,7 +28,7 @@ readonly MAX_APPLICATIONS=10   # GitHub allows ten callback URLs per App
 readonly DEFAULT_ZONE="echelonfoundry.com"
 readonly DEFAULT_DOMAIN="auth.echelonfoundry.com"
 readonly DEFAULT_REGION="us-east-2"
-readonly DEFAULT_VERSION="0.2.0"
+readonly DEFAULT_VERSION="0.3.0"
 
 say()  { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 note() { printf '    %s\n' "$*"; }
