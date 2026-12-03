@@ -1,0 +1,4627 @@
+{
+  "Contract": "dokimos.snapshot",
+  "SchemaVersion": "2.0.0",
+  "SnapshotId": "kemiller2002/fides@86b5432ae4fdbde5ddd598ed944bda3697e037f0:b85c3a80723a01f1",
+  "Repository": "kemiller2002/fides",
+  "Revision": "86b5432ae4fdbde5ddd598ed944bda3697e037f0",
+  "Ref": "main",
+  "CollectedAt": "2026-12-03T09:55:08.5572032+00:00",
+  "Collector": "dokimos/0.11.1+fecbe0c51dda4d87a78e43a034c38c00e6045c7b",
+  "Producer": {
+    "DokimosVersion": "0.11.1+fecbe0c51dda4d87a78e43a034c38c00e6045c7b",
+    "ConfigurationId": "dokimos-collection/1;duplicate-block-size=6",
+    "AnalyzedScope": [
+      "src"
+    ],
+    "Analyzers": [
+      {
+        "AnalyzerId": "dokimos.fsharp-structural",
+        "Version": "1",
+        "State": "ran",
+        "Reason": null,
+        "DurationMilliseconds": 102
+      },
+      {
+        "AnalyzerId": "dokimos.fsharp-complexity-proxy",
+        "Version": "1",
+        "State": "ran",
+        "Reason": null,
+        "DurationMilliseconds": null
+      },
+      {
+        "AnalyzerId": "dokimos.fsharp-agent-quality",
+        "Version": "1",
+        "State": "ran",
+        "Reason": null,
+        "DurationMilliseconds": null
+      },
+      {
+        "AnalyzerId": "dokimos.text-duplication",
+        "Version": "1",
+        "State": "ran",
+        "Reason": null,
+        "DurationMilliseconds": null
+      },
+      {
+        "AnalyzerId": "dokimos.hotspot-correlation",
+        "Version": "1",
+        "State": "ran",
+        "Reason": null,
+        "DurationMilliseconds": null
+      },
+      {
+        "AnalyzerId": "dokimos.git-temporal",
+        "Version": "1",
+        "State": "ran",
+        "Reason": null,
+        "DurationMilliseconds": 33
+      },
+      {
+        "AnalyzerId": "dokimos.dotnet-build-diagnostics",
+        "Version": "1",
+        "State": "ran",
+        "Reason": null,
+        "DurationMilliseconds": 8
+      },
+      {
+        "AnalyzerId": "dokimos.dotnet-test-results",
+        "Version": "1",
+        "State": "ran",
+        "Reason": null,
+        "DurationMilliseconds": 296
+      },
+      {
+        "AnalyzerId": "dokimos.cobertura-coverage",
+        "Version": "1",
+        "State": "not-run",
+        "Reason": "input not supplied",
+        "DurationMilliseconds": null
+      }
+    ]
+  },
+  "Performance": {
+    "TotalMilliseconds": 448,
+    "FileCount": 37,
+    "ObservationCount": 384,
+    "UnavailableCollectors": [
+      "dokimos.cobertura-coverage"
+    ],
+    "FailedCollectors": []
+  },
+  "Metrics": [
+    {
+      "MetricId": "build.compiler-errors",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.dotnet-build-diagnostics"
+    },
+    {
+      "MetricId": "build.compiler-warnings",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.dotnet-build-diagnostics"
+    },
+    {
+      "MetricId": "tests.total",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "available",
+      "Value": 717,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.dotnet-test-results"
+    },
+    {
+      "MetricId": "tests.passed",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "available",
+      "Value": 717,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.dotnet-test-results"
+    },
+    {
+      "MetricId": "tests.failed",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.dotnet-test-results"
+    },
+    {
+      "MetricId": "tests.skipped",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.dotnet-test-results"
+    },
+    {
+      "MetricId": "coverage.line-rate",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "unavailable",
+      "Value": null,
+      "Unit": "ratio",
+      "Reason": "not-configured",
+      "Detail": null,
+      "Source": "dokimos.cobertura-coverage"
+    },
+    {
+      "MetricId": "duplication.block-occurrences",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "available",
+      "Value": 16,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.text-duplication"
+    },
+    {
+      "MetricId": "change.region-commits",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "unavailable",
+      "Value": null,
+      "Unit": "count",
+      "Reason": "unsupported",
+      "Detail": null,
+      "Source": "dokimos"
+    },
+    {
+      "MetricId": "debt.age-days",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "unavailable",
+      "Value": null,
+      "Unit": "days",
+      "Reason": "unsupported",
+      "Detail": null,
+      "Source": "dokimos"
+    },
+    {
+      "MetricId": "debt.staleness-days",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "unavailable",
+      "Value": null,
+      "Unit": "days",
+      "Reason": "unsupported",
+      "Detail": null,
+      "Source": "dokimos"
+    },
+    {
+      "MetricId": "api.added",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "unavailable",
+      "Value": null,
+      "Unit": "symbols",
+      "Reason": "unsupported",
+      "Detail": null,
+      "Source": "dokimos"
+    },
+    {
+      "MetricId": "api.removed",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "unavailable",
+      "Value": null,
+      "Unit": "symbols",
+      "Reason": "unsupported",
+      "Detail": null,
+      "Source": "dokimos"
+    },
+    {
+      "MetricId": "api.signature-changed",
+      "MetricVersion": 1,
+      "Scope": "repository",
+      "State": "unavailable",
+      "Value": null,
+      "Unit": "symbols",
+      "Reason": "unsupported",
+      "Detail": null,
+      "Source": "dokimos"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Arca/TokenBridge.fs",
+      "State": "available",
+      "Value": 37,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Arca/TokenBridge.fs",
+      "State": "available",
+      "Value": 31,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Arca/TokenBridge.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Arca/TokenBridge.fs",
+      "State": "available",
+      "Value": 9,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Arca/TokenBridge.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Arca/TokenBridge.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Arca/TokenBridge.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Arca/TokenBridge.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Arca/TokenBridge.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Arca/TokenBridge.fs",
+      "State": "available",
+      "Value": 36,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Codec.fs",
+      "State": "available",
+      "Value": 89,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Codec.fs",
+      "State": "available",
+      "Value": 77,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Codec.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Codec.fs",
+      "State": "available",
+      "Value": 19,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Codec.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Codec.fs",
+      "State": "available",
+      "Value": 6,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Codec.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Codec.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Codec.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Codec.fs",
+      "State": "available",
+      "Value": 94,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/CrossTab.fs",
+      "State": "available",
+      "Value": 57,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/CrossTab.fs",
+      "State": "available",
+      "Value": 48,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/CrossTab.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/CrossTab.fs",
+      "State": "available",
+      "Value": 7,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/CrossTab.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/CrossTab.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/CrossTab.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/CrossTab.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/CrossTab.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/CrossTab.fs",
+      "State": "available",
+      "Value": 56,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "State": "available",
+      "Value": 583,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "State": "available",
+      "Value": 510,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "State": "available",
+      "Value": 114,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "State": "available",
+      "Value": 4,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "State": "available",
+      "Value": 8,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "State": "available",
+      "Value": 10,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "State": "available",
+      "Value": 1024,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "State": "available",
+      "Value": 129,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "State": "available",
+      "Value": 112,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "State": "available",
+      "Value": 8,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "State": "available",
+      "Value": 26,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "State": "available",
+      "Value": 128,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Model.fs",
+      "State": "available",
+      "Value": 120,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Model.fs",
+      "State": "available",
+      "Value": 103,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Model.fs",
+      "State": "available",
+      "Value": 14,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Model.fs",
+      "State": "available",
+      "Value": 37,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Model.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Model.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Model.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Model.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Model.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Model.fs",
+      "State": "available",
+      "Value": 123,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Organizations.fs",
+      "State": "available",
+      "Value": 63,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Organizations.fs",
+      "State": "available",
+      "Value": 54,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Organizations.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Organizations.fs",
+      "State": "available",
+      "Value": 16,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Organizations.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Organizations.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Organizations.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Organizations.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Organizations.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Organizations.fs",
+      "State": "available",
+      "Value": 62,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Ports.fs",
+      "State": "available",
+      "Value": 38,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Ports.fs",
+      "State": "available",
+      "Value": 33,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Ports.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Ports.fs",
+      "State": "available",
+      "Value": 4,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Ports.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Ports.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Ports.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Ports.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Ports.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Ports.fs",
+      "State": "available",
+      "Value": 37,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "State": "available",
+      "Value": 104,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "State": "available",
+      "Value": 88,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "State": "available",
+      "Value": 22,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "State": "available",
+      "Value": 5,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "State": "available",
+      "Value": 125,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignOut.fs",
+      "State": "available",
+      "Value": 36,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignOut.fs",
+      "State": "available",
+      "Value": 31,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignOut.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignOut.fs",
+      "State": "available",
+      "Value": 5,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignOut.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignOut.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignOut.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignOut.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignOut.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SignOut.fs",
+      "State": "available",
+      "Value": 35,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SingleFlight.fs",
+      "State": "available",
+      "Value": 38,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SingleFlight.fs",
+      "State": "available",
+      "Value": 32,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SingleFlight.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SingleFlight.fs",
+      "State": "available",
+      "Value": 7,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SingleFlight.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SingleFlight.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SingleFlight.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SingleFlight.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SingleFlight.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/SingleFlight.fs",
+      "State": "available",
+      "Value": 37,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "State": "available",
+      "Value": 119,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "State": "available",
+      "Value": 107,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "State": "available",
+      "Value": 39,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "State": "available",
+      "Value": 6,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "State": "available",
+      "Value": 138,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Function.fs",
+      "State": "available",
+      "Value": 46,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Function.fs",
+      "State": "available",
+      "Value": 36,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Function.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Function.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Function.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Function.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Function.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Function.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Function.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Function.fs",
+      "State": "available",
+      "Value": 51,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Program.fs",
+      "State": "available",
+      "Value": 32,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Program.fs",
+      "State": "available",
+      "Value": 27,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Program.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Program.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Program.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Program.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Program.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Program.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Program.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Program.fs",
+      "State": "available",
+      "Value": 33,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/SecretsManagerPort.fs",
+      "State": "available",
+      "Value": 30,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/SecretsManagerPort.fs",
+      "State": "available",
+      "Value": 25,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/SecretsManagerPort.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/SecretsManagerPort.fs",
+      "State": "available",
+      "Value": 4,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/SecretsManagerPort.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/SecretsManagerPort.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/SecretsManagerPort.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/SecretsManagerPort.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/SecretsManagerPort.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/SecretsManagerPort.fs",
+      "State": "available",
+      "Value": 29,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Translation.fs",
+      "State": "available",
+      "Value": 92,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Translation.fs",
+      "State": "available",
+      "Value": 76,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Translation.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Translation.fs",
+      "State": "available",
+      "Value": 24,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Translation.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Translation.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Translation.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Translation.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Translation.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting.Aws/Translation.fs",
+      "State": "available",
+      "Value": 97,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Diagnostics.fs",
+      "State": "available",
+      "Value": 76,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Diagnostics.fs",
+      "State": "available",
+      "Value": 65,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Diagnostics.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Diagnostics.fs",
+      "State": "available",
+      "Value": 9,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Diagnostics.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Diagnostics.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Diagnostics.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Diagnostics.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Diagnostics.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Diagnostics.fs",
+      "State": "available",
+      "Value": 81,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "State": "available",
+      "Value": 116,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "State": "available",
+      "Value": 99,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "State": "available",
+      "Value": 15,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "State": "available",
+      "Value": 141,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/HttpPort.fs",
+      "State": "available",
+      "Value": 50,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/HttpPort.fs",
+      "State": "available",
+      "Value": 41,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/HttpPort.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/HttpPort.fs",
+      "State": "available",
+      "Value": 8,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/HttpPort.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/HttpPort.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/HttpPort.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/HttpPort.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/HttpPort.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/HttpPort.fs",
+      "State": "available",
+      "Value": 49,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Runtime.fs",
+      "State": "available",
+      "Value": 30,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Runtime.fs",
+      "State": "available",
+      "Value": 26,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Runtime.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Runtime.fs",
+      "State": "available",
+      "Value": 6,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Runtime.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Runtime.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Runtime.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Runtime.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Runtime.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/Runtime.fs",
+      "State": "available",
+      "Value": 29,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/SecretCache.fs",
+      "State": "available",
+      "Value": 28,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/SecretCache.fs",
+      "State": "available",
+      "Value": 22,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/SecretCache.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/SecretCache.fs",
+      "State": "available",
+      "Value": 5,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/SecretCache.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/SecretCache.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/SecretCache.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/SecretCache.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/SecretCache.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides.Hosting/SecretCache.fs",
+      "State": "available",
+      "Value": 27,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Configuration.fs",
+      "State": "available",
+      "Value": 402,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Configuration.fs",
+      "State": "available",
+      "Value": 351,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Configuration.fs",
+      "State": "available",
+      "Value": 8,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Configuration.fs",
+      "State": "available",
+      "Value": 96,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Configuration.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Configuration.fs",
+      "State": "available",
+      "Value": 6,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Configuration.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Configuration.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Configuration.fs",
+      "State": "available",
+      "Value": 5,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Configuration.fs",
+      "State": "available",
+      "Value": 471,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/CookieSeal.fs",
+      "State": "available",
+      "Value": 207,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/CookieSeal.fs",
+      "State": "available",
+      "Value": 172,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/CookieSeal.fs",
+      "State": "available",
+      "Value": 4,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/CookieSeal.fs",
+      "State": "available",
+      "Value": 34,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/CookieSeal.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/CookieSeal.fs",
+      "State": "available",
+      "Value": 4,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/CookieSeal.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/CookieSeal.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/CookieSeal.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/CookieSeal.fs",
+      "State": "available",
+      "Value": 206,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Effect.fs",
+      "State": "available",
+      "Value": 70,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Effect.fs",
+      "State": "available",
+      "Value": 59,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Effect.fs",
+      "State": "available",
+      "Value": 4,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Effect.fs",
+      "State": "available",
+      "Value": 18,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Effect.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Effect.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Effect.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Effect.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Effect.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Effect.fs",
+      "State": "available",
+      "Value": 69,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Exchange.fs",
+      "State": "available",
+      "Value": 333,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Exchange.fs",
+      "State": "available",
+      "Value": 296,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Exchange.fs",
+      "State": "available",
+      "Value": 6,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Exchange.fs",
+      "State": "available",
+      "Value": 106,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Exchange.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Exchange.fs",
+      "State": "available",
+      "Value": 4,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Exchange.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Exchange.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Exchange.fs",
+      "State": "available",
+      "Value": 7,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Exchange.fs",
+      "State": "available",
+      "Value": 498,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GitHub.fs",
+      "State": "available",
+      "Value": 268,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GitHub.fs",
+      "State": "available",
+      "Value": 236,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GitHub.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GitHub.fs",
+      "State": "available",
+      "Value": 64,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GitHub.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GitHub.fs",
+      "State": "available",
+      "Value": 5,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GitHub.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GitHub.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GitHub.fs",
+      "State": "available",
+      "Value": 5,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GitHub.fs",
+      "State": "available",
+      "Value": 279,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GrantBinding.fs",
+      "State": "available",
+      "Value": 137,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GrantBinding.fs",
+      "State": "available",
+      "Value": 117,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GrantBinding.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GrantBinding.fs",
+      "State": "available",
+      "Value": 26,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GrantBinding.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GrantBinding.fs",
+      "State": "available",
+      "Value": 4,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GrantBinding.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GrantBinding.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GrantBinding.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/GrantBinding.fs",
+      "State": "available",
+      "Value": 180,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Http.fs",
+      "State": "available",
+      "Value": 40,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Http.fs",
+      "State": "available",
+      "Value": 32,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Http.fs",
+      "State": "available",
+      "Value": 5,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Http.fs",
+      "State": "available",
+      "Value": 8,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Http.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Http.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Http.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Http.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Http.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Http.fs",
+      "State": "available",
+      "Value": 39,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonRead.fs",
+      "State": "available",
+      "Value": 104,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonRead.fs",
+      "State": "available",
+      "Value": 88,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonRead.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonRead.fs",
+      "State": "available",
+      "Value": 14,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonRead.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonRead.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonRead.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonRead.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonRead.fs",
+      "State": "available",
+      "Value": 4,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonRead.fs",
+      "State": "available",
+      "Value": 115,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonWrite.fs",
+      "State": "available",
+      "Value": 30,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonWrite.fs",
+      "State": "available",
+      "Value": 24,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonWrite.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonWrite.fs",
+      "State": "available",
+      "Value": 14,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonWrite.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonWrite.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonWrite.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonWrite.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonWrite.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/JsonWrite.fs",
+      "State": "available",
+      "Value": 29,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Pkce.fs",
+      "State": "available",
+      "Value": 31,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Pkce.fs",
+      "State": "available",
+      "Value": 24,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Pkce.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Pkce.fs",
+      "State": "available",
+      "Value": 14,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Pkce.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Pkce.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Pkce.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Pkce.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Pkce.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Pkce.fs",
+      "State": "available",
+      "Value": 30,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Protocol.fs",
+      "State": "available",
+      "Value": 545,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Protocol.fs",
+      "State": "available",
+      "Value": 477,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Protocol.fs",
+      "State": "available",
+      "Value": 9,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Protocol.fs",
+      "State": "available",
+      "Value": 115,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Protocol.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Protocol.fs",
+      "State": "available",
+      "Value": 12,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Protocol.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Protocol.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Protocol.fs",
+      "State": "available",
+      "Value": 7,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Protocol.fs",
+      "State": "available",
+      "Value": 582,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Provider.fs",
+      "State": "available",
+      "Value": 263,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Provider.fs",
+      "State": "available",
+      "Value": 220,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Provider.fs",
+      "State": "available",
+      "Value": 20,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Provider.fs",
+      "State": "available",
+      "Value": 47,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Provider.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Provider.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Provider.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Provider.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Provider.fs",
+      "State": "available",
+      "Value": 5,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Provider.fs",
+      "State": "available",
+      "Value": 268,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Secrets.fs",
+      "State": "available",
+      "Value": 92,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Secrets.fs",
+      "State": "available",
+      "Value": 68,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Secrets.fs",
+      "State": "available",
+      "Value": 21,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Secrets.fs",
+      "State": "available",
+      "Value": 3,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Secrets.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Secrets.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Secrets.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Secrets.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Secrets.fs",
+      "State": "available",
+      "Value": 4,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Secrets.fs",
+      "State": "available",
+      "Value": 91,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Service.fs",
+      "State": "available",
+      "Value": 403,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Service.fs",
+      "State": "available",
+      "Value": 351,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Service.fs",
+      "State": "available",
+      "Value": 5,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Service.fs",
+      "State": "available",
+      "Value": 124,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Service.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Service.fs",
+      "State": "available",
+      "Value": 7,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Service.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Service.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Service.fs",
+      "State": "available",
+      "Value": 8,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Service.fs",
+      "State": "available",
+      "Value": 460,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "State": "available",
+      "Value": 564,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "State": "available",
+      "Value": 479,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "State": "available",
+      "Value": 27,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "State": "available",
+      "Value": 109,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "State": "available",
+      "Value": 6,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "State": "available",
+      "Value": 563,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "source.lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Tenancy.fs",
+      "State": "available",
+      "Value": 117,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.nonblank-lines",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Tenancy.fs",
+      "State": "available",
+      "Value": 99,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.public-declarations",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Tenancy.fs",
+      "State": "available",
+      "Value": 6,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "complexity.proxy-cyclomatic",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Tenancy.fs",
+      "State": "available",
+      "Value": 9,
+      "Unit": "points",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-complexity-proxy"
+    },
+    {
+      "MetricId": "source.mutable-bindings",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Tenancy.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "source.broad-catch-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Tenancy.fs",
+      "State": "available",
+      "Value": 1,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-structural"
+    },
+    {
+      "MetricId": "quality.type-weakening-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Tenancy.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "quality.scaffolding-indicators",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Tenancy.fs",
+      "State": "available",
+      "Value": 0,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.fsharp-agent-quality"
+    },
+    {
+      "MetricId": "change.file-commits",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Tenancy.fs",
+      "State": "available",
+      "Value": 2,
+      "Unit": "count",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    },
+    {
+      "MetricId": "change.file-churn",
+      "MetricVersion": 1,
+      "Scope": "src/Fides/Tenancy.fs",
+      "State": "available",
+      "Value": 148,
+      "Unit": "lines",
+      "Reason": null,
+      "Detail": null,
+      "Source": "dokimos.git-temporal"
+    }
+  ],
+  "Findings": [
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides.Client/FidesClient.fs",
+      "Scope": "src/Fides.Client/FidesClient.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 114
+        },
+        {
+          "Kind": "frequent-change",
+          "Value": 10
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 1024
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides.Client/Lifecycle.fs",
+      "Scope": "src/Fides.Client/Lifecycle.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 26
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 128
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides.Client/Model.fs",
+      "Scope": "src/Fides.Client/Model.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 37
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 123
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides.Client/SignIn.fs",
+      "Scope": "src/Fides.Client/SignIn.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 22
+        },
+        {
+          "Kind": "frequent-change",
+          "Value": 5
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 125
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides.Client/Tokens.fs",
+      "Scope": "src/Fides.Client/Tokens.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 39
+        },
+        {
+          "Kind": "frequent-change",
+          "Value": 6
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 138
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides.Hosting/Host.fs",
+      "Scope": "src/Fides.Hosting/Host.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 15
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 141
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides/Configuration.fs",
+      "Scope": "src/Fides/Configuration.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 96
+        },
+        {
+          "Kind": "frequent-change",
+          "Value": 5
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 471
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides/CookieSeal.fs",
+      "Scope": "src/Fides/CookieSeal.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 34
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 206
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides/Exchange.fs",
+      "Scope": "src/Fides/Exchange.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 106
+        },
+        {
+          "Kind": "frequent-change",
+          "Value": 7
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 498
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides/GitHub.fs",
+      "Scope": "src/Fides/GitHub.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 64
+        },
+        {
+          "Kind": "frequent-change",
+          "Value": 5
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 279
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides/GrantBinding.fs",
+      "Scope": "src/Fides/GrantBinding.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 26
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 180
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides/JsonRead.fs",
+      "Scope": "src/Fides/JsonRead.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 14
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 115
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides/Protocol.fs",
+      "Scope": "src/Fides/Protocol.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 115
+        },
+        {
+          "Kind": "frequent-change",
+          "Value": 7
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 582
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides/Provider.fs",
+      "Scope": "src/Fides/Provider.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 47
+        },
+        {
+          "Kind": "frequent-change",
+          "Value": 5
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 268
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides/Service.fs",
+      "Scope": "src/Fides/Service.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 124
+        },
+        {
+          "Kind": "frequent-change",
+          "Value": 8
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 460
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    },
+    {
+      "FindingId": "correlation:maintainability-hotspot:src/Fides/ServiceIdentity.fs",
+      "Scope": "src/Fides/ServiceIdentity.fs",
+      "Kind": "maintainability-hotspot",
+      "State": "present",
+      "Evidence": [
+        {
+          "Kind": "structural-complexity",
+          "Value": 109
+        },
+        {
+          "Kind": "high-churn",
+          "Value": 563
+        }
+      ],
+      "Explanation": "Structural complexity coincides with temporal change pressure."
+    }
+  ]
+}
