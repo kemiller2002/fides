@@ -2,9 +2,9 @@
 id: FIDES-RUNBOOKS
 title: Fides operator runbooks
 status: draft
-version: 0.1.0
+version: 0.2.0
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-03
 owners:
   - fides
 related_documents:
@@ -24,6 +24,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Operator runbooks (WI-0030, FID-OPS-012)"
+    EXE-20261203T092554474Z-c3a5c3cc:
+      operations: [modified]
+      at: 2026-12-03T09:32:30.000Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Link the release evidence procedure (WI-0060)"
 ---
 
 # Fides operator runbooks
@@ -46,6 +56,12 @@ this repository has been run against a live AWS account or GitHub App.
 | [compromised-release.md](compromised-release.md) | a Fides release asset or dependency may be malicious | attestation or checksum failure, a dependency advisory, a report | FID-OPS-009, FID-OPS-010, FID-CLI-004 |
 | [provider-incident.md](provider-incident.md) | GitHub is down, degraded or answering unexpectedly | `ProviderUnavailable` or `ProviderContractViolation` alarm, GitHub's status page | FID-OPS-003, FID-EXC-004, FID-OPS-004 |
 | [client-secret-rotation.md](client-secret-rotation.md) | scheduled rotation, and the rehearsal of the same steps | calendar; secret age | FID-OPS-001, FID-OPS-013, FID-OPS-014 |
+
+## Release procedures
+
+| Runbook | Use it when | Relies on |
+|---|---|---|
+| [release-evidence.md](release-evidence.md) | a version has been published and its run is to be recorded as supply-chain evidence (WI-0060) | FID-OPS-009, FID-OPS-010, FID-CLI-004 |
 
 ## The tools every runbook uses
 

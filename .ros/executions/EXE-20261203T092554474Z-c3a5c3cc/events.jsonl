@@ -1,0 +1,2 @@
+{"entry":"transition","transition":"execution.start","state":"active","origin":"work-transition","originReference":"work.begin","actor":"anthropic/claude-code","actorKind":"agent","at":"2026-12-03T09:25:54.874Z"}
+{"entry":"transition","transition":"work.block","state":"blocked","reason":"Awaits the owner's merge of release 0.3.0, the published release.yml run, a Registry record of fides 0.3.0 and a Conditor install (docs/runbooks/release-evidence.md)","actor":"anthropic/claude-code","actorKind":"agent","at":"2026-12-03T09:33:43.093Z"}
