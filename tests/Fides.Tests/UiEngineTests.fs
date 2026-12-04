@@ -149,8 +149,12 @@ let ``sign-in goes to the provider's real address by a top-level link`` () =
 [<Fact>]
 [<Trait("Verifies", "FID-UX-002")>]
 let ``a deep link through sign-in keeps its target and never an outside one`` () =
-    let model, _ = openPage Engine.TabRecord.empty "/account" ""
+    let model, response = openPage Engine.TabRecord.empty "/account" ""
     Assert.Equal(Some "/account", (Engine.tab model).ReturnTo)
+    // The guarded address is replaced by the sign-in route carrying it.
+    Assert.Equal<string list>([ "replace /sign-in?returnTo=%2Faccount" ], navigations response)
+    let _, direct = openPage Engine.TabRecord.empty "/sign-in" "?returnTo=%2Faccount"
+    Assert.Empty(navigations direct)
 
     for outside in [ "%2F%2Fevil.example"; "https%3A%2F%2Fevil.example%2Fx"; "%2Fsign-in"; "%5Cevil" ] do
         let model, response = openPage Engine.TabRecord.empty "/sign-in" ("?returnTo=" + outside)
@@ -163,7 +167,7 @@ let ``a deep link through sign-in keeps its target and never an outside one`` ()
 [<Fact>]
 [<Trait("Verifies", "FID-UX-002")>]
 let ``the route table declares the callback and refuses a credential-named parameter`` () =
-    for name in [ "code"; "access_token"; "state_token"; "session" ] |> List.filter (fun n -> n <> "state_token") do
+    for name in [ "code"; "state"; "access_token"; "session" ] do
         Assert.True(Result.isError (Routes.withCredentialParameter name), name)
 
     Assert.True(Result.isOk (Routes.withCredentialParameter "tab"))
@@ -336,6 +340,127 @@ let ``unknown events and stale answers change nothing, and every view has the sa
     let keys (response: EngineToBrowserMessage) = response.View |> Map.keys |> List.ofSeq
     Assert.Equal<string list>(keys landing, keys failed)
     Assert.Equal<string list>(keys landing, keys signIn)
+
+let private initialize (tab: Engine.TabRecord) (path: string) (query: string) =
+    Engine.handle at (Engine.initial tab) (BrowserToEngineMessage.Initialize([], location path query, offer packs))
+
+let private configFailure (id: CorrelationId) =
+    succeed id 503 "Service Unavailable"
+
+[<Fact>]
+[<Trait("Verifies", "FID-UX-005")>]
+let ``the callback's code and state leave the address in the first response, before the configuration loads`` () =
+    let model, first = initialize Engine.TabRecord.empty "/auth/callback" "?code=abc&state=xyz"
+    Assert.Equal<string list>([ "replace /auth/callback" ], navigations first)
+    Assert.False(flag "started" first)
+    // The query is kept in the model, so the callback still completes or refuses.
+    let config = httpEffects first |> List.exactlyOne
+    let _, shown = send at (succeed config.CorrelationId 200 configurationJson) model
+    Assert.Equal("sign-in-failed", text "screen" shown)
+
+    // A page without a callback query is not rewritten.
+    let _, plain = initialize Engine.TabRecord.empty "/account" ""
+    Assert.Empty(navigations plain)
+
+[<Fact>]
+[<Trait("Verifies", "FID-UX-005")>]
+let ``a callback whose configuration fails still drops code and state, and try-again completes it`` () =
+    // The tab holds a real pending sign-in from simulated GitHub.
+    let model, response = openPage Engine.TabRecord.empty "/account" ""
+    let query = queryOf (text "authorizeUrl" response)
+    let world, code = GitHubSimulator.authorize octocat query["redirect_uri"] query["code_challenge"] (initial epoch)
+    let tab = Engine.tab model |> Dispatch.encodeTab |> Dispatch.decodeTab
+    let state = Uri.EscapeDataString query["state"]
+
+    let model, first = initialize tab "/auth/callback" $"?code={code}&state={state}"
+    Assert.Equal<string list>([ "replace /auth/callback" ], navigations first)
+    let config = httpEffects first |> List.exactlyOne
+    let model, failed = send at (configFailure config.CorrelationId) model
+    Assert.Equal("service-unavailable", text "screen" failed)
+    Assert.True(flag "canTryAgain" failed)
+
+    // Try again fetches the configuration again instead of navigating.
+    let model, retrying = send at (event "try-again") model
+    Assert.Empty(navigations retrying)
+    let again = httpEffects retrying |> List.exactlyOne
+    Assert.Equal(Engine.configurationUrl, again.Url)
+    Assert.Equal("starting", text "screen" retrying)
+
+    let model, resumed = send at (succeed again.CorrelationId 200 configurationJson) model
+    Assert.Equal("callback", text "screen" resumed)
+    let token = httpEffects resumed |> List.exactlyOne
+    let _, answer = exchange world token
+    let _, signedIn = send at (succeed token.CorrelationId answer.Status answer.Body) model
+    Assert.Equal("account", text "screen" signedIn)
+    Assert.Contains("replace /account", navigations signedIn)
+
+[<Fact>]
+[<Trait("Verifies", "FID-UX-006")>]
+let ``an undecodable configuration recovers on try-again`` () =
+    let model, first = initialize Engine.TabRecord.empty "/sign-in" ""
+    let config = httpEffects first |> List.exactlyOne
+    let model, failed = send at (succeed config.CorrelationId 200 "{}") model
+    Assert.Equal("service-unavailable", text "screen" failed)
+    let model, retrying = send at (event "try-again") model
+    let again = httpEffects retrying |> List.exactlyOne
+    let _, shown = send at (succeed again.CorrelationId 200 configurationJson) model
+    Assert.Equal("sign-in", text "screen" shown)
+
+[<Fact>]
+[<Trait("Verifies", "FID-UX-015")>]
+let ``signing in again after the session expires returns to the route`` () =
+    let world, _, _, model, response = signedIn ()
+    let token = httpEffects response |> List.exactlyOne
+    let _, answer = exchange world token
+    let model, account = send at (succeed token.CorrelationId answer.Status answer.Body) model
+    let timer = capabilityEffects Schedule.Contract.Unit account |> List.exactlyOne
+    let fired = BrowserToEngineMessage.EffectResult(EffectResult.CapabilityResult(timer.CorrelationId, CapabilityId Schedule.Contract.Unit, 1L, CapabilityOutcome.Completed(RawJson """{"kind":"Fired","elapsedMs":1}""")))
+    let model, ended = send (inputsAt (epoch.AddHours 1.) 2) fired model
+    Assert.Equal("session-expired", text "screen" ended)
+    let _, again = send at (event "sign-in-again") model
+    Assert.Contains("push /sign-in?returnTo=%2Faccount", navigations again)
+
+[<Fact>]
+[<Trait("Verifies", "FID-UX-002")>]
+let ``a callback failure keeps the deep link for signing in or trying again`` () =
+    // Refused at the provider: S6, and signing in again keeps /account.
+    let model, response = openPage Engine.TabRecord.empty "/account" ""
+    let query = queryOf (text "authorizeUrl" response)
+    let tab = Engine.tab model |> Dispatch.encodeTab |> Dispatch.decodeTab
+    let state = Uri.EscapeDataString query["state"]
+    let model, cancelled = openPage tab "/auth/callback" $"?error=access_denied&state={state}"
+    Assert.Equal("sign-in-cancelled", text "screen" cancelled)
+    let _, again = send at (event "sign-in-again") model
+    Assert.Contains("push /sign-in?returnTo=%2Faccount", navigations again)
+
+    // The exchange is down: S8, and trying again keeps /account.
+    let _, _, _, model, response = signedIn ()
+    let token = httpEffects response |> List.exactlyOne
+    let model, down = send at (succeed token.CorrelationId 503 (Protocol.encodeRefusal Protocol.ProviderUnavailable)) model
+    Assert.Equal("service-unavailable", text "screen" down)
+    let _, retry = send at (event "try-again") model
+    Assert.Contains("push /sign-in?returnTo=%2Faccount", navigations retry)
+
+[<Fact>]
+[<Trait("Verifies", "FID-UX-010")>]
+let ``the engine accepts only the recovery the screen offers`` () =
+    let _, _, _, model, response = signedIn ()
+    let token = httpEffects response |> List.exactlyOne
+    let model, denied = send at (succeed token.CorrelationId 403 (Protocol.encodeRefusal Protocol.RepositoryAccessDenied)) model
+    Assert.True(flag "canReturnToStart" denied)
+
+    // Not offered on a denial: nothing happens.
+    for name in [ "sign-in-again"; "try-again"; "sign-out" ] do
+        let _, ignored = send at (event name) model
+        Assert.Empty(ignored.Effects)
+        Assert.Equal<ViewState>(denied.View, ignored.View)
+
+    let model, cancelled = openPage Engine.TabRecord.empty "/auth/callback" "?error=access_denied&state=x"
+    Assert.True(flag "canSignInAgain" cancelled)
+
+    for name in [ "try-again"; "sign-out"; "return-to-start" ] do
+        let _, ignored = send at (event name) model
+        Assert.Empty(ignored.Effects)
 
 /// Writes the exchange's own answers for the real-browser check of the
 /// screens (tests/browser/ui-check.mjs): a `/v1/token` grant from the

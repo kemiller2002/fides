@@ -226,14 +226,22 @@ let private enter (inputs: Inputs) (location: string) (query: string) (model: Mo
         match Routes.place model.Session.IsSome location with
         | Place.Landing
         | Place.Unknown -> show Screen.Landing model, []
-        | Place.SignIn returnTo -> signInScreen inputs returnTo model
+        | Place.SignIn returnTo when location.StartsWith "/sign-in" -> signInScreen inputs returnTo model
+        // A guarded route seen while signed out: the address becomes the
+        // sign-in route carrying the target, replacing the guarded one.
+        | Place.SignIn returnTo ->
+            let signIn = Routes.signInLocation returnTo
+            let id, model = await Ignored { model with Location = signIn }
+            let model, effects = signInScreen inputs returnTo model
+            model, replace id signIn :: effects
         | Place.Account -> show (Screen.Account None) model, []
         | Place.Callback ->
             let pending, returnTo = model.Tab.Pending, model.Tab.ReturnTo
             // The pending sign-in is consumed whatever the answer, so a
             // callback can never be replayed, and code and state leave the
-            // address bar at once.
-            let model = { model with Tab = TabRecord.empty }
+            // address bar at once. The route to return to stays until the
+            // sign-in succeeds, so a failure can still lead back to it.
+            let model = { model with Tab = { TabRecord.empty with ReturnTo = returnTo } }
             let cleanId, model = await Ignored model
 
             match SignIn.callback configuration.Client pending (queryPairs query) inputs.Now with
@@ -257,7 +265,7 @@ let private tokenAnswered (inputs: Inputs) (requestedAt: DateTimeOffset) (return
         | Error refusal -> failed (Cause.Refused refusal)
         | Ok session ->
             let target = Routes.resume true returnTo
-            let model = { model with Session = Some session }
+            let model = { model with Session = Some session; Tab = TabRecord.empty }
             let id, model = await Ignored model
             let model, effects = enter inputs target "" model
             let model, timers = lifetimeCheck inputs model
@@ -270,6 +278,16 @@ let private tokenAnswered (inputs: Inputs) (requestedAt: DateTimeOffset) (return
 /// The events the page may send: a closed vocabulary (Limen rule 2.6).
 let events =
     [ "go-to-sign-in"; "sign-in"; "sign-in-again"; "try-again"; "return-to-start"; "sign-out"; "reauthenticate" ]
+
+/// Asks for the configuration file; until it answers the start-up screen shows.
+let private loadConfiguration (model: Model) =
+    let id, model = await Configuration model
+    model, [ http id HttpMethod.Get configurationUrl None (TimeSpan.FromSeconds 15.) ]
+
+/// Where a new sign-in from a problem screen returns: the current route when
+/// it is a return target, otherwise the target this tab was carrying.
+let private recoveryTarget (model: Model) =
+    ReturnTo.capture Routes.table model.Location |> Option.orElse model.Tab.ReturnTo
 
 let private navigateTo (inputs: Inputs) (location: string) (model: Model) =
     let id, model = await Ignored model
@@ -291,14 +309,20 @@ let private onEvent (inputs: Inputs) (name: string) (model: Model) =
     // The link itself navigates the whole page to the provider; the engine
     // only shows the redirecting screen meanwhile (S3).
     | "sign-in", Screen.SignIn _ -> show Screen.Redirecting model, []
-    | "sign-in-again", Screen.Problem _
-    | "try-again", Screen.Problem _ ->
-        let target = model.Tab.ReturnTo
-        navigateTo inputs (Routes.signInLocation target) model
-    | "return-to-start", Screen.Problem _
+    // On a problem screen only the recovery the projection offers is legal.
+    | _, Screen.Problem(problem, _) ->
+        let offered recovery = Recovery.forProblem problem model.Session.IsSome |> List.contains recovery
+
+        match name with
+        // The configuration never loaded: fetch it again, staying on this route.
+        | "try-again" when offered Recovery.TryAgain && model.Configuration.IsNone -> loadConfiguration (show Screen.Starting model)
+        | "sign-in-again" when offered Recovery.SignInAgain -> navigateTo inputs (Routes.signInLocation (recoveryTarget model)) model
+        | "try-again" when offered Recovery.TryAgain -> navigateTo inputs (Routes.signInLocation (recoveryTarget model)) model
+        | "return-to-start" when offered Recovery.ReturnToStart -> navigateTo inputs "/" model
+        | "sign-out" when offered Recovery.SignOut -> signOut inputs model
+        | _ -> model, []
     | "return-to-start", Screen.SignedOut _ -> navigateTo inputs "/" model
-    | "sign-out", Screen.Account _
-    | "sign-out", Screen.Problem _ -> signOut inputs model
+    | "sign-out", Screen.Account _ -> signOut inputs model
     // S13: re-authenticate now, returning to the current route (FID-UX-015).
     | "reauthenticate", Screen.Account _ ->
         let target = ReturnTo.capture Routes.table model.Location
@@ -479,8 +503,19 @@ let handle (inputs: Inputs) (model: Model) (message: BrowserToEngineMessage) : M
         | BrowserToEngineMessage.Initialize(_, location, offer) ->
             match Handshake.answer offer requirements with
             | EngineHandshake.Accepted _ as accepted ->
-                let id, next = await Configuration { model with Location = routed location; PageQuery = location.Query }
-                respond model (next, [ http id HttpMethod.Get configurationUrl None (TimeSpan.FromSeconds 15.) ]) (Some accepted)
+                let place = routed location
+                let model, load = loadConfiguration { model with Location = place; PageQuery = location.Query }
+                // A callback's code and state leave the address bar in the
+                // first response, whatever the configuration then does; the
+                // model keeps the query to complete or refuse the callback.
+                let model, clean =
+                    if location.Query.Length > 1 && Routes.place false place = Place.Callback then
+                        let id, model = await Ignored model
+                        model, [ replace id "/auth/callback" ]
+                    else
+                        model, []
+
+                respond model (model, clean @ load) (Some accepted)
             | EngineHandshake.Rejected _ as rejected -> respond model ({ model with Compatible = false }, []) (Some rejected)
         | BrowserToEngineMessage.Event semanticEvent -> respond model (onEvent inputs semanticEvent.Name model) None
         | BrowserToEngineMessage.EffectResult result -> respond model (onResult inputs result model) None

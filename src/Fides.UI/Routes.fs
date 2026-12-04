@@ -30,19 +30,33 @@ module Routes =
 
     let private routes = [ Route.create "home" "/"; signIn; callback; account ]
 
+    /// The OAuth callback's own parameters. Limen refuses credential-named
+    /// parameters (`code`, `token`, `session`...) but not `state`, which is an
+    /// ordinary word elsewhere; in Fides it carries the sign-in's binding, so
+    /// no route may declare it either (FID-UX-002).
+    let oauthParameters = set [ "code"; "state"; "error"; "error_description"; "error_uri" ]
+
+    let rec private declared (route: Route) =
+        (route.Query |> List.map _.Name) @ (route.Children |> List.collect declared)
+
+    /// Defines a table the way Limen does, then refuses any route that
+    /// declares an OAuth callback parameter.
+    let define (routes: Route list) =
+        match routes |> List.collect declared |> List.filter (fun n -> oauthParameters.Contains(n.ToLowerInvariant())) with
+        | [] ->
+            RouteTable.define routes [] { Home = "home"; SignIn = Some "sign-in"; NotFound = None }
+            |> Result.mapError (fun errors -> [ $"%A{errors}" ])
+        | names -> Error [ for n in names -> $"the route declares the OAuth callback parameter {n}" ]
+
     let table =
-        match RouteTable.define routes [] { Home = "home"; SignIn = Some "sign-in"; NotFound = None } with
+        match define routes with
         | Ok table -> table
         | Error errors -> failwith $"the Fides route table is invalid: {errors}"
 
-    /// The table with a credential-named query parameter added, which Limen
-    /// must refuse (the FID-UX-002 negative test).
+    /// The table with a credential-named query parameter added, which must be
+    /// refused (the FID-UX-002 negative test).
     let withCredentialParameter (name: string) =
-        RouteTable.define
-            [ Route.create "home" "/"
-              { signIn with Query = [ QueryParam.optional name ParamType.String ] } ]
-            []
-            { Home = "home"; SignIn = Some "sign-in"; NotFound = None }
+        define [ Route.create "home" "/"; { signIn with Query = [ QueryParam.optional name ParamType.String ] } ]
 
     /// The route inventory, `echelon.routes/v1` (ui/routes.json).
     let inventory () = Inventory.render LocationMode.Path table

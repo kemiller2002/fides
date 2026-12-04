@@ -18,7 +18,8 @@ if ! NODE_PATH="${NODE_PATH:-}" node -e 'require("playwright"); require("@axe-co
   NODE_PATH="$tools/node_modules${NODE_PATH:+:$NODE_PATH}"
   export NODE_PATH
 fi
-result="$(node "$root/tests/browser/ui-check.mjs" "$root/dist/ui" "$root/dist/ui-fixture.json")"
+# Print every check even when the run fails part-way.
+result="$(node "$root/tests/browser/ui-check.mjs" "$root/dist/ui" "$root/dist/ui-fixture.json" 2>&1)" || true
 printf '%s\n' "$result"
 case "$result" in
   *FIDES-UI-BROWSER-OK*) exit 0 ;;

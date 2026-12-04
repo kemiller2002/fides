@@ -24,6 +24,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Fides UI on Forma and Limen (WI-0031)"
+    EXE-20261204T212322022Z-c0e0e67a:
+      operations: [modified]
+      at: 2026-12-04T21:36:43.751Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Review fixes on fides#48: callback query removal, Referrer-Policy (WI-0073)"
 ---
 
 # Hosting the Fides sign-in screens
@@ -94,6 +104,7 @@ Content-Security-Policy:
   require-trusted-types-for 'script';
   trusted-types 'none'
 X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
 ```
 
 - `frame-ancestors 'none'`: the sign-in and callback screens cannot be framed
@@ -107,6 +118,9 @@ X-Content-Type-Options: nosniff
 - Trusted Types are enforced with no policy at all (`trusted-types 'none'`):
   neither the Limen kernel nor the screens write HTML from strings.
 - `connect-src` names the exchange's origin and nothing else.
+- `Referrer-Policy: no-referrer`: the callback's address carries `code` and
+  `state` until the engine replaces it, so no request the page makes in the
+  meantime (the runtime, the configuration file) may send it as `Referer`.
 
 `frame-ancestors` only works as a response header, never in a `<meta>` tag.
 The policy is the main control against script in the origin reading
@@ -120,8 +134,15 @@ Sign-in is an ordinary link to the provider's authorization address, opened
 in the same tab: no iframe, pop-up or embedded web view. The sign-in screen
 and the slow-redirect note show the provider's host (`github.com`), so the
 person can check the address bar before entering a password (FID-UX-013,
-SEC-THR-121). The callback removes `code` and `state` from the address bar
-before anything else is drawn (FID-UX-005).
+SEC-THR-121).
+
+On the callback, `code` and `state` are replaced out of the address bar and
+the history entry in the engine's first response, before the configuration
+loads and before any engine-drawn screen: only the static start-up indicator
+in `index.html` can be on screen while they are still in the address, during
+the time the WebAssembly runtime takes to load. If the runtime fails to load
+or is refused, `app.js` drops the query itself (FID-UX-005). The query never
+leaves the browser as a `Referer`, because of the `Referrer-Policy` below.
 
 ## 4. Brand
 

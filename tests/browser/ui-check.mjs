@@ -34,7 +34,9 @@ const listen = (handler, host) =>
   });
 
 // What the stand-ins do next; each scenario sets it.
-const behaviour = { provider: "approve", providerDelayMs: 0, token: "answer", tokenDelayMs: 0 };
+const behaviour = { provider: "approve", providerDelayMs: 0, token: "answer", tokenDelayMs: 0, configFailures: 0 };
+let framedRequests = 0;
+const leakedReferers = [];
 let configuration = {};
 const tokenRequests = [];
 
@@ -59,6 +61,14 @@ const csp = () =>
 
 const app = await listen((request, response) => {
   const url = new URL(request.url, "http://localhost");
+  if (request.headers["sec-fetch-dest"] === "iframe") framedRequests += 1;
+  if (/[?&](code|state|error)=/.test(request.headers.referer ?? "")) leakedReferers.push(`${url.pathname} <- ${request.headers.referer}`);
+  if (url.pathname === "/fides-ui.json" && behaviour.configFailures > 0) {
+    behaviour.configFailures -= 1;
+    response.writeHead(503, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
+    response.end("Service Unavailable");
+    return;
+  }
   if (url.pathname === "/fides-ui.json") {
     response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     response.end(JSON.stringify(configuration));
@@ -67,7 +77,7 @@ const app = await listen((request, response) => {
   const relative = decodeURIComponent(url.pathname).replace(/^\/+/, "");
   let file = path.join(site, relative);
   if (!file.startsWith(site) || !path.extname(relative) || !fs.existsSync(file)) file = path.join(site, "index.html");
-  response.writeHead(200, { "Content-Type": types[path.extname(file)] ?? "application/octet-stream", "Content-Security-Policy": csp(), "X-Content-Type-Options": "nosniff" });
+  response.writeHead(200, { "Content-Type": types[path.extname(file)] ?? "application/octet-stream", "Content-Security-Policy": csp(), "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" });
   response.end(fs.readFileSync(file));
 }, "localhost");
 const appOrigin = `http://localhost:${app.address().port}`;
@@ -230,13 +240,14 @@ const screenLog = () => {
   };
   document.addEventListener("keydown", (e) => { if (e.key === "Enter") write({ event: "enter" }); }, true);
   document.addEventListener("click", () => write({ event: "click" }), true);
+  document.addEventListener("securitypolicyviolation", (e) => write({ violation: e.violatedDirective, blocked: e.blockedURI }));
   new MutationObserver(() => {
     const main = document.querySelector("main");
     if (!main) return;
     const spinner = main.querySelector(".forma-spinner");
     const shown = main.getAttribute("data-screen");
     const last = JSON.parse(sessionStorage.getItem("ui-check-log") ?? "[]").filter((x) => x.screen).at(-1);
-    if (shown && last?.screen !== shown) write({ screen: shown, spinner: Boolean(spinner && spinner.getBoundingClientRect().height > 0), label: spinner?.textContent?.trim() ?? "" });
+    if (shown && last?.screen !== shown) write({ screen: shown, address: location.pathname + location.search, spinner: Boolean(spinner && spinner.getBoundingClientRect().height > 0), label: spinner?.textContent?.trim() ?? "" });
   }).observe(document, { subtree: true, childList: true, attributes: true });
   // The slow notes change by CSS alone, so they are sampled.
   setInterval(() => {
@@ -285,7 +296,9 @@ try {
   // A deep link that needs sign-in: the sign-in screen keeps the target.
   await page.goto(`${appOrigin}/account`);
   await screen(page, "sign-in");
-  check("FID-UX-002 a deep link leads to sign-in carrying its target", new URL(page.url()).pathname === "/account");
+  const deepLink = new URL(page.url());
+  const carried = JSON.parse(await page.evaluate(() => sessionStorage.getItem("fides.ui.tab")) ?? "{}");
+  check("FID-UX-002 a deep link leads to sign-in carrying its target", deepLink.pathname === "/sign-in" && deepLink.searchParams.get("returnTo") === "/account" && carried.returnTo === "/account", `${deepLink.pathname}${deepLink.search} ${JSON.stringify(carried.returnTo)}`);
   check("FID-UX-009 focus moves to the sign-in heading", (await focusedHeading(page)) === "Sign in to Chrona");
   check("FID-UX-009 the live region announces the sign-in screen", (await announced(page)) === "Sign in to Chrona");
   const link = page.locator('[data-requirement-id="FID-UX-005"]');
@@ -415,21 +428,56 @@ try {
   await page.waitForSelector('main[data-screen="session-expired"]', { timeout: 20000 });
   check("FID-UX-007 the session-expired screen offers sign-in again", (await page.locator("button", { hasText: "Sign in again" }).count()) === 1);
   await axe(page, "session expired");
+  check("FID-UX-015 signing in again after expiry is reachable by keyboard", await pressOn(page, "Sign in again"));
+  await screen(page, "sign-in");
+  check("FID-UX-015 signing in again after expiry carries the route", new URL(page.url()).searchParams.get("returnTo") === "/account", page.url());
+  await page.locator('[data-requirement-id="FID-UX-005"]').click();
+  await screen(page, "account");
+  check("FID-UX-015 signing in again after expiry lands on the route", new URL(page.url()).pathname === "/account" && new URL(page.url()).search === "", page.url());
+  await page.close();
+
+  // ---- The configuration fails (S8): the callback query still leaves, and try-again recovers ----
+  configure();
+  behaviour.configFailures = 1;
+  page = await newPage();
+  await page.goto(`${appOrigin}/auth/callback?code=stolen&state=forged`);
+  await screen(page, "service-unavailable");
+  check("FID-UX-005 with the configuration down, code and state still leave the address", !page.url().includes("code=") && !page.url().includes("state=") && new URL(page.url()).pathname === "/auth/callback", page.url());
+  const historyLength = await page.evaluate(() => history.length);
+  check("FID-UX-007 try-again is reachable by keyboard", await pressOn(page, "Try again"));
+  await screen(page, "sign-in-failed");
+  check("FID-UX-006 try-again loads the configuration again without navigating", (await page.evaluate(() => history.length)) === historyLength && !tokenRequests.includes("stolen"));
   await page.close();
 
   // ---- Framing and the content security policy (FID-UX-013, FID-UX-014) ----
+  // The frame's document is requested, answered, and refused by the browser:
+  // the frame ends on Chromium's error page, never on the sign-in page.
   page = await newPage({ strict: true });
-  await page.goto(`${exchangeOrigin}/frame`);
-  await page.waitForTimeout(1500);
+  const before = framedRequests;
+  await page.goto(`${exchangeOrigin}/frame`, { waitUntil: "load" });
   const framed = page.frames().find((f) => f !== page.mainFrame());
-  const framedHeading = framed ? await framed.locator("h1").count().catch(() => 0) : 0;
-  check("FID-UX-013 embedding the sign-in page in a frame is blocked", framedHeading === 0);
+  check("FID-UX-013 embedding the sign-in page in a frame is blocked", framedRequests > before && framed !== undefined && framed.url().startsWith("chrome-error://"), framed?.url());
   await page.close();
 
+  // ---- One whole flow under the enforced policy (FID-UX-014) ----
+  configure();
+  behaviour.provider = "approve";
   page = await newPage({ strict: true });
+  const strictLanding = await page.goto(`${appOrigin}/account`);
+  check("FID-UX-014 the page is served with the policy", (strictLanding.headers()["content-security-policy"] ?? "").includes("require-trusted-types-for 'script'"));
+  await screen(page, "sign-in");
+  await page.locator('[data-requirement-id="FID-UX-005"]').click();
+  await screen(page, "account");
+  check("FID-UX-014 under the policy, sign-in and the callback complete", new URL(page.url()).pathname === "/account" && (await page.locator("main strong").textContent()) === "The Octocat");
+  await page.locator("button", { hasText: "Sign out" }).click();
+  await screen(page, "signed-out");
+  const strictLog = JSON.parse(await page.evaluate(() => sessionStorage.getItem("ui-check-log")) ?? "[]");
+  const violations = strictLog.filter((x) => x.violation);
+  check("FID-UX-014 the WebAssembly engine runs the whole flow with no policy violation", strictLog.some((x) => x.screen === "callback") && violations.length === 0, JSON.stringify(violations.slice(0, 3)));
+  check("FID-UX-005 no screen was drawn while code or state was in the address", strictLog.filter((x) => x.screen && x.screen !== "starting").every((x) => !/[?&](code|state)=/.test(x.address)), JSON.stringify(strictLog.filter((x) => x.screen).map((x) => x.address)));
+
   await page.goto(`${appOrigin}/`);
   await screen(page, "landing");
-  check("FID-UX-014 the WebAssembly engine runs under the policy", true);
   const injected = await page.evaluate(async () => {
     try {
       const script = document.createElement("script");
@@ -472,6 +520,7 @@ try {
   await page.close();
 
   const unexpected = failures.filter((text) => !text.includes("Refused to frame") && !text.includes("frame-ancestors") && !text.includes("Trusted") && !text.includes("Content Security Policy") && !text.includes("Failed to load resource"));
+  check("FID-UX-005 no request carried the callback query as its Referer", leakedReferers.length === 0, leakedReferers.slice(0, 2).join(" | "));
   check("no unexpected console errors", unexpected.length === 0, unexpected.slice(0, 3).join(" | "));
 } catch (error) {
   check("the check ran to the end", false, String(error?.stack ?? error));

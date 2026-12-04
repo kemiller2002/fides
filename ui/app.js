@@ -45,7 +45,12 @@ const kernel = new BrowserKernel(new FidesTransport(), document, undefined, {
   requireHandshake: true,
 });
 
-kernel.start().then(
-  () => { if (kernel.status !== "running") startup?.setAttribute("data-forma-state", "failed"); },
-  () => startup?.setAttribute("data-forma-state", "failed"),
-);
+// A page whose engine never started keeps nothing of its address but the
+// path: on the callback, the code and state leave the address bar and the
+// history entry even when the runtime fails to load or is refused.
+const failed = () => {
+  startup?.setAttribute("data-forma-state", "failed");
+  if (location.search !== "" || location.hash !== "") history.replaceState(null, "", location.pathname);
+};
+
+kernel.start().then(() => { if (kernel.status !== "running") failed(); }, failed);
