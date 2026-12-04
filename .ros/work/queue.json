@@ -752,10 +752,10 @@
         "fides,ui,forma,limen,accessibility"
       ],
       "priority": "medium",
-      "status": "captured",
+      "status": "ready",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:19.591Z",
-      "updatedAt": "2026-11-09T14:39:19.591Z",
+      "updatedAt": "2026-12-04T20:26:39.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
