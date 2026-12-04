@@ -1,0 +1,18 @@
+# Layout of conditor.nuget-feed-lock/v1, written by hand under WI-0031, NOT by
+# Conditor. The packages beside this file are the unmodified release assets
+# named here; each SHA-256 equals the Registry digest that
+# .conditor/authority/resolved-release-set.json (echelon-current 1.43.0)
+# records for limen-fsharp 0.9.0, and SupplyChainTests checks them.
+# Conditor's own opt-in (`conditor upgrade --current` with limen-fsharp in
+# conditor.json) planned exactly these three files but could not finish in the
+# agent sandbox: its final repository verification fetches the private
+# communication-engineering source, which the sandbox cannot read. Replace
+# this file by running that opt-in where the source is reachable.
+system limen-fsharp
+version 0.9.0
+repository kemiller2002/limen
+tag v0.9.0
+release-manifest sha256:d8aec120fdaff6bb2a9dcd6e4d79b8a92d69f8cc0227de1c6b7166c6c3b8ce3a
+package EchelonFoundry.Limen.Contract 0.9.0 EchelonFoundry.Limen.Contract.0.9.0.nupkg sha256:1db1ec2c19f45331b31fc0d13a876259e12efa4de7509f6ee4939567984c2817 https://github.com/kemiller2002/limen/releases/download/v0.9.0/EchelonFoundry.Limen.Contract.0.9.0.nupkg
+package EchelonFoundry.Limen.Guest 0.9.0 EchelonFoundry.Limen.Guest.0.9.0.nupkg sha256:8d626c5c63d4695b866bcddc7893c7661fc495f307519d597f0e7199196be388 https://github.com/kemiller2002/limen/releases/download/v0.9.0/EchelonFoundry.Limen.Guest.0.9.0.nupkg
+package EchelonFoundry.Limen.Routing 0.9.0 EchelonFoundry.Limen.Routing.0.9.0.nupkg sha256:278e3f221cd98aaec3bf0b3069bc222a1554eababaf66931e8baa6c2fb7561a0 https://github.com/kemiller2002/limen/releases/download/v0.9.0/EchelonFoundry.Limen.Routing.0.9.0.nupkg
