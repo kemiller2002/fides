@@ -1,0 +1,197 @@
+<!doctype html>
+<!-- The Fides sign-in screens (WI-0031, FID-UX-002..015): structure only.
+     Every word that depends on state, every action that is legal and every
+     screen that is shown comes from the F# engine (src/Fides.UI) through
+     Limen data-* bindings. No inline script or style: the page runs under
+     the policy in docs/client/UI.md. -->
+<html lang="en" data-forma-brand="fides">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fides sign-in</title>
+    <link rel="icon" href="/fides-mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/vendor/forma/all.css">
+    <link rel="stylesheet" href="/brands/fides.css">
+    <link rel="stylesheet" href="/fides.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="forma-skip-link" href="#content">Skip to main content</a>
+
+    <!-- Before the WebAssembly engine has loaded, and while it reads its
+         configuration: the branded start-up indicator (FID-UX-006). -->
+    <div class="forma-startup fides-startup" id="fides-startup" data-forma-state="starting" data-bind-hidden="started">
+      <span class="forma-app-identity" data-forma-size="64">
+        <span class="forma-app-identity__mark">
+          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M16 1 3 6v9c0 8 5.6 13.6 13 16 7.4-2.4 13-8 13-16V6L16 1Zm-4 8h9v3h-6v3h5v3h-5v6h-3V9Z"/></svg>
+        </span>
+        <span class="forma-app-identity__name">Fides</span>
+      </span>
+      <div class="forma-startup__status" role="status">
+        <p class="forma-spinner">
+          <span class="forma-spinner__indicator" aria-hidden="true"></span>
+          <span class="forma-spinner__label">Starting sign-in</span>
+        </p>
+        <p class="forma-startup__slow">Still starting. A slow connection can take up to a minute.</p>
+      </div>
+      <div class="forma-startup__problem" role="alert">
+        <p class="forma-startup__problem-title">Sign-in could not start.</p>
+        <p>Nothing was shared. Reload the page to try again.</p>
+        <a class="forma-button" href="">Reload</a>
+      </div>
+      <p class="forma-startup__noscript">Sign-in needs JavaScript and WebAssembly. Turn them on in your browser settings, then reload this page.</p>
+    </div>
+
+    <!-- Every state change is announced here (FID-UX-009). -->
+    <p class="forma-visually-hidden" role="status" aria-live="polite" data-requirement-id="FID-UX-009" data-text="announcement"></p>
+
+    <header class="fides-header">
+      <a class="forma-app-identity" href="/" aria-label="Fides, start page">
+        <span class="forma-app-identity__mark">
+          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M16 1 3 6v9c0 8 5.6 13.6 13 16 7.4-2.4 13-8 13-16V6L16 1Zm-4 8h9v3h-6v3h5v3h-5v6h-3V9Z"/></svg>
+        </span>
+        <span class="forma-app-identity__name">Fides</span>
+      </a>
+    </header>
+
+    <main id="content" class="fides-main" tabindex="-1" data-bind-data-focus-generation="generation" data-bind-data-screen="screen">
+
+      <template data-if="onLanding">
+        <section class="forma-stack fides-panel" aria-labelledby="landing-title" data-requirement-id="FID-UX-004">
+          <h1 id="landing-title" tabindex="-1" data-focus-target="heading">Fides keeps sign-in separate from the applications you use</h1>
+          <p>Fides signs you in to Echelon applications with your GitHub account. The application never sees your GitHub password: GitHub checks who you are, and Fides hands the application a short-lived key that works only for it.</p>
+          <h2>What signing in shares</h2>
+          <ul>
+            <li>Your GitHub user name, display name and account number.</li>
+            <li>Access to the repositories the application is installed on, and nothing else.</li>
+          </ul>
+          <p>Fides keeps no copy of your data, and the application cannot change your GitHub account.</p>
+          <div class="forma-actions">
+            <button type="button" data-event="go-to-sign-in">Continue to sign in</button>
+          </div>
+          <nav aria-label="About Fides" class="fides-links">
+            <a data-bind-href="privacyUrl">Privacy</a>
+            <a data-bind-href="supportUrl">Support</a>
+          </nav>
+        </section>
+      </template>
+
+      <template data-if="onSignIn">
+        <section class="forma-stack fides-panel" aria-labelledby="sign-in-title">
+          <h1 id="sign-in-title" tabindex="-1" data-focus-target="heading">Sign in to <span data-text="applicationName"></span></h1>
+          <p><span data-text="applicationName"></span> will see your GitHub user name and display name, and may use the repositories it is installed on.</p>
+          <div class="forma-actions">
+            <a class="forma-button fides-primary" data-requirement-id="FID-UX-005" data-event="sign-in" data-bind-href="authorizeUrl">Sign in with GitHub</a>
+          </div>
+          <p class="fides-note">You will sign in on GitHub's own page, at <strong data-text="providerHost"></strong>. Check the address bar there before you enter your password.</p>
+          <nav aria-label="About Fides" class="fides-links">
+            <a data-bind-href="privacyUrl">Privacy</a>
+            <a data-bind-href="supportUrl">Support</a>
+          </nav>
+        </section>
+      </template>
+
+      <template data-if="onRedirecting">
+        <section class="forma-startup fides-wait" data-forma-extent="region" aria-labelledby="redirecting-title">
+          <h1 id="redirecting-title" class="fides-wait__title" tabindex="-1" data-focus-target="heading">Taking you to GitHub</h1>
+          <div class="forma-startup__status">
+            <p class="forma-spinner" data-requirement-id="FID-UX-006">
+              <span class="forma-spinner__indicator" aria-hidden="true"></span>
+              <span class="forma-spinner__label">Opening GitHub's sign-in page</span>
+            </p>
+            <p class="forma-startup__slow">Still waiting for GitHub. Your browser is going to <span data-text="providerAddress"></span>.</p>
+          </div>
+        </section>
+      </template>
+
+      <template data-if="onCallback">
+        <section class="forma-startup fides-wait" data-forma-extent="region" aria-labelledby="callback-title">
+          <h1 id="callback-title" class="fides-wait__title" tabindex="-1" data-focus-target="heading">Signing you in</h1>
+          <div class="forma-startup__status">
+            <p class="forma-spinner">
+              <span class="forma-spinner__indicator" aria-hidden="true"></span>
+              <span class="forma-spinner__label">Checking your sign-in with Fides</span>
+            </p>
+            <p class="forma-startup__slow">This is taking longer than usual. You do not need to do anything.</p>
+          </div>
+        </section>
+      </template>
+
+      <template data-if="onProblem">
+        <section class="forma-stack fides-panel fides-problem" aria-labelledby="problem-title" data-bind-data-failure-class="problemClass" data-requirement-id="FID-UX-010">
+          <h1 id="problem-title" tabindex="-1" data-focus-target="heading" data-text="problemTitle"></h1>
+          <p data-text="problemMessage"></p>
+          <template data-if="hasAccountRecovery">
+            <p data-text="accountRecovery"></p>
+          </template>
+          <div class="forma-recovery-actions" role="group" aria-label="What you can do">
+            <template data-if="canSignInAgain">
+              <button type="button" data-requirement-id="FID-UX-007" data-event="sign-in-again">Sign in again</button>
+            </template>
+            <template data-if="canTryAgain">
+              <button type="button" data-event="try-again">Try again</button>
+            </template>
+            <template data-if="canSignOut">
+              <button type="button" data-event="sign-out">Sign out</button>
+            </template>
+            <template data-if="canReturnToStart">
+              <button type="button" data-event="return-to-start">Go to the start page</button>
+            </template>
+          </div>
+          <template data-if="hasReference">
+            <p class="forma-fault-reference"><span>Reference</span> <code data-text="reference"></code></p>
+          </template>
+          <p class="fides-note">If this keeps happening, <a data-bind-href="supportUrl">contact support</a> and quote the reference.</p>
+        </section>
+      </template>
+
+      <template data-if="onAccount">
+        <section class="forma-stack fides-panel" aria-labelledby="account-title">
+          <template data-if="warning">
+            <aside class="forma-alert" data-tone="attention" aria-labelledby="warning-title" data-requirement-id="FID-UX-015">
+              <div class="forma-alert__icon" aria-hidden="true">!</div>
+              <div>
+                <h2 class="forma-alert__title" id="warning-title">Your session ends soon</h2>
+                <p data-text="warningText"></p>
+              </div>
+              <button type="button" data-event="reauthenticate">Sign in again now</button>
+            </aside>
+          </template>
+          <h1 id="account-title" tabindex="-1" data-focus-target="heading">You are signed in to <span data-text="applicationName"></span></h1>
+          <p>Signed in as <strong data-text="displayName"></strong> (GitHub user <span data-text="login"></span>).</p>
+          <p>This page stands in for the application's own content.</p>
+          <div class="forma-actions">
+            <button type="button" data-event="sign-out">Sign out</button>
+          </div>
+        </section>
+      </template>
+
+      <template data-if="onSigningOut">
+        <section class="forma-startup fides-wait" data-forma-extent="region" aria-labelledby="signing-out-title">
+          <h1 id="signing-out-title" class="fides-wait__title" tabindex="-1" data-focus-target="heading">Signing you out</h1>
+          <div class="forma-startup__status">
+            <p class="forma-spinner">
+              <span class="forma-spinner__indicator" aria-hidden="true"></span>
+              <span class="forma-spinner__label">Ending your session with GitHub</span>
+            </p>
+            <p class="forma-startup__slow">Still waiting for GitHub. You are already signed out of this page.</p>
+          </div>
+        </section>
+      </template>
+
+      <template data-if="onSignedOut">
+        <section class="forma-stack fides-panel" aria-labelledby="signed-out-title">
+          <h1 id="signed-out-title" tabindex="-1" data-focus-target="heading">You are signed out</h1>
+          <p>Your session in this browser has ended. You can close this page.</p>
+          <template data-if="revocationFailed">
+            <p class="forma-callout" data-forma-callout="caution">GitHub did not confirm that it ended the application's access. To be sure it has ended, revoke the application's access in your GitHub settings.</p>
+            <p class="forma-fault-reference"><span>Reference</span> <code data-text="reference"></code></p>
+          </template>
+          <div class="forma-actions">
+            <button type="button" data-event="return-to-start">Go to the start page</button>
+          </div>
+        </section>
+      </template>
+    </main>
+  </body>
+</html>

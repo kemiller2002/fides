@@ -1,0 +1,53 @@
+{
+  "home": "home",
+  "legacy": [],
+  "mode": "path",
+  "notFound": null,
+  "routes": [
+    {
+      "guards": [],
+      "name": "home",
+      "params": [],
+      "pattern": "/",
+      "requires": [],
+      "returnTarget": true
+    },
+    {
+      "guards": [],
+      "name": "sign-in",
+      "params": [
+        {
+          "default": null,
+          "in": "query",
+          "name": "returnTo",
+          "required": false,
+          "type": "string",
+          "values": null
+        }
+      ],
+      "pattern": "/sign-in",
+      "requires": [],
+      "returnTarget": false
+    },
+    {
+      "guards": [],
+      "name": "callback",
+      "params": [],
+      "pattern": "/auth/callback",
+      "requires": [],
+      "returnTarget": false
+    },
+    {
+      "guards": [
+        "signed-in"
+      ],
+      "name": "account",
+      "params": [],
+      "pattern": "/account",
+      "requires": [],
+      "returnTarget": true
+    }
+  ],
+  "schema": "echelon.routes/v1",
+  "signIn": "sign-in"
+}

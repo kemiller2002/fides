@@ -63,6 +63,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Record the v0.3.0 release evidence (WI-0060, FID-OPS-009, FID-OPS-010)"
+    EXE-20261204T202639913Z-49fbaf46:
+      operations: [modified]
+      at: 2026-12-04T21:12:37.670Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Fides UI on Forma and Limen (WI-0031)"
 ---
 
 # Fides requirement traceability matrix
@@ -104,10 +114,10 @@ satisfied by the GitHub simulator.
 | B. Authorization | 2 | 2 | 7 | 0 | 0 | 11 |
 | C. Data-layer security | 5 | 2 | 1 | 0 | 1 | 9 |
 | D. Multi-organization | 3 | 1 | 0 | 0 | 3 | 7 |
-| E. Application integration and UX | 0 | 1 | 12 | 1 | 1 | 15 |
+| E. Application integration and UX | 1 | 12 | 0 | 1 | 1 | 15 |
 | F. Operational security | 8 | 5 | 0 | 1 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 74 | 21 | 20 | 9 | 7 | 131 |
+| **Total** | 75 | 32 | 8 | 9 | 7 | 131 |
 
 ## Summary by family and priority
 
@@ -250,20 +260,20 @@ satisfied by the GitHub simulator.
 | FID-ORG-006 | P2 | Application | deferred | added | none | none | unit, live-provider |
 | FID-ORG-007 | P0 | Application | implemented-verified | added | src/Fides/Exchange.fs (tenancy, switch); src/Fides/Tenancy.fs (requested, verify); tests/Fides.Tests/TenantModelTests.fs; tests/Fides.Tes... | unit, simulated-provider | unit, simulated-provider |
 | FID-UX-001 | P1 | Fides.Client | implemented-unverified | added | src/Fides.Client/FidesClient.fs (ClientPorts); scripts/verify-wasm.sh | browser-wasm | unit, browser-wasm |
-| FID-UX-002 | P1 | Fides.Client | missing | added | none | none | browser-wasm |
-| FID-UX-003 | P1 | Fides.UI | missing | added | none | none | browser-wasm |
-| FID-UX-004 | P2 | Fides.UI | missing | added | none | none | browser-wasm, manual-accessibility |
-| FID-UX-005 | P1 | Fides.UI | missing | added | none | none | browser-wasm |
-| FID-UX-006 | P1 | Fides.UI | missing | added | none | none | browser-wasm |
-| FID-UX-007 | P1 | Fides.UI | missing | added | none | none | browser-wasm |
-| FID-UX-008 | P1 | Fides.UI | missing | added | none | none | browser-wasm, manual-accessibility |
-| FID-UX-009 | P1 | Fides.UI | missing | added | none | none | browser-wasm, manual-accessibility |
-| FID-UX-010 | P1 | Fides.UI | missing | added | none | none | unit, browser-wasm |
+| FID-UX-002 | P1 | Fides.Client | implemented-unverified | added | src/Fides.UI/Routes.fs; src/Fides.UI/Engine.fs; ui/routes.json; tests/Fides.Tests/UiEngineTests.fs; tests/browser/ui-check.mjs; scripts/v... | unit, simulated-provider, browser-wasm | browser-wasm |
+| FID-UX-003 | P1 | Fides.UI | implemented-verified | added | ui/fides.brand.json; ui/fides.css; ui/index.html; scripts/build-ui.sh; tests/Fides.Tests/UiEngineTests.fs; tests/browser/ui-check.mjs; sc... | unit, browser-wasm | browser-wasm |
+| FID-UX-004 | P2 | Fides.UI | implemented-unverified | added | ui/index.html; ui/fides-mark.svg; src/Fides.UI/Engine.fs; tests/Fides.Tests/UiEngineTests.fs; tests/browser/ui-check.mjs; scripts/verify-... | unit, browser-wasm | browser-wasm, manual-accessibility |
+| FID-UX-005 | P1 | Fides.UI | implemented-unverified | added | src/Fides.UI/Engine.fs; ui/index.html; tests/Fides.Tests/UiEngineTests.fs; tests/browser/ui-check.mjs; scripts/verify-ui-browser.sh | unit, simulated-provider, browser-wasm | browser-wasm |
+| FID-UX-006 | P1 | Fides.UI | implemented-unverified | added | ui/index.html; ui/fides.css; src/Fides.UI/Engine.fs; tests/Fides.Tests/UiEngineTests.fs; tests/browser/ui-check.mjs; scripts/verify-ui-br... | unit, browser-wasm | browser-wasm |
+| FID-UX-007 | P1 | Fides.UI | implemented-unverified | added | src/Fides.UI/Failures.fs; src/Fides.UI/Copy.fs; ui/index.html; tests/Fides.Tests/UiFailureTests.fs; tests/Fides.Tests/UiEngineTests.fs; t... | unit, browser-wasm | browser-wasm |
+| FID-UX-008 | P1 | Fides.UI | implemented-unverified | added | ui/index.html; ui/fides.css; tests/browser/ui-check.mjs; scripts/verify-ui-browser.sh | browser-wasm | browser-wasm, manual-accessibility |
+| FID-UX-009 | P1 | Fides.UI | implemented-unverified | added | src/Fides.UI/Engine.fs; ui/index.html; tests/Fides.Tests/UiEngineTests.fs; tests/browser/ui-check.mjs; scripts/verify-ui-browser.sh | unit, browser-wasm | browser-wasm, manual-accessibility |
+| FID-UX-010 | P1 | Fides.UI | implemented-unverified | added | src/Fides.UI/Failures.fs; src/Fides.UI/Copy.fs; tests/Fides.Tests/UiFailureTests.fs; tests/Fides.Tests/UiEngineTests.fs; tests/browser/ui... | unit, browser-wasm | unit, browser-wasm |
 | FID-UX-011 | P3 | Owner decision | deferred | added | none | none | document |
 | FID-UX-012 | P2 | Fides.UI | blocked | added | none | none | browser-wasm |
-| FID-UX-013 | P1 | Application | missing | added | none | none | browser-wasm |
-| FID-UX-014 | P0 | Application | missing | added | none | none | browser-wasm |
-| FID-UX-015 | P2 | Fides.UI | missing | added | none | none | browser-wasm |
+| FID-UX-013 | P1 | Application | implemented-unverified | added | docs/client/UI.md; ui/index.html; src/Fides.UI/Engine.fs; tests/Fides.Tests/UiEngineTests.fs; tests/browser/ui-check.mjs; scripts/verify-... | unit, browser-wasm | browser-wasm |
+| FID-UX-014 | P0 | Application | implemented-unverified | added | docs/client/UI.md; ui/index.html; tests/Fides.Tests/UiEngineTests.fs; tests/browser/ui-check.mjs; scripts/verify-ui-browser.sh | unit, browser-wasm | browser-wasm |
+| FID-UX-015 | P2 | Fides.UI | implemented-unverified | added | src/Fides.UI/Engine.fs; src/Fides.UI/Configuration.fs; ui/index.html; tests/Fides.Tests/UiEngineTests.fs; tests/browser/ui-check.mjs; scr... | unit, simulated-provider, browser-wasm | browser-wasm |
 | FID-OPS-001 | P0 | Fides.Hosting | implemented-verified | added | src/Fides.Hosting/SecretCache.fs; src/Fides/Configuration.fs; tests/Fides.Tests/ConfigurationTests.fs | unit | unit |
 | FID-OPS-002 | P0 | Fides.Hosting.Aws | implemented-verified | added | infrastructure/aws/fides-exchange.template.json (AccessLogSettings); tests/Fides.Hosting.Aws.Tests/OperationsTemplateTests.fs | unit | unit |
 | FID-OPS-003 | P1 | Fides.Hosting.Aws | implemented-verified | added | infrastructure/aws/fides-exchange.template.json; tests/Fides.Hosting.Aws.Tests/OperationsTemplateTests.fs; docs/runbooks/provider-inciden... | unit | unit |

@@ -1,0 +1,54 @@
+/* Fides page layout (WI-0031). Composition only: every colour, font, radius
+   and spacing value is a Forma token, so the brand manifest (or an
+   application's own) decides the look (FID-UX-003). */
+body {
+  margin: 0;
+  background: var(--forma-color-surface-primary);
+  color: var(--forma-color-text-primary);
+}
+
+.fides-header {
+  padding: var(--forma-primitive-spacing-3, 0.75rem) var(--forma-primitive-spacing-4, 1rem);
+  border-block-end: 1px solid var(--forma-color-border-subtle);
+}
+
+.fides-main {
+  box-sizing: border-box;
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: var(--forma-primitive-spacing-6, 2rem) var(--forma-primitive-spacing-4, 1rem);
+}
+
+.fides-main:focus { outline: none; }
+
+.fides-panel { gap: var(--forma-primitive-spacing-4, 1rem); }
+
+.fides-panel h1 { overflow-wrap: anywhere; }
+
+/* The wait screens explain themselves after 3 s, as the inventory requires
+   (UI-REQUIREMENTS-AND-SCREENS.md section 4). */
+.fides-wait { --forma-startup-slow-after: 3s; }
+
+.fides-wait__title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.fides-note { color: var(--forma-color-text-secondary); }
+
+.fides-note strong { overflow-wrap: anywhere; }
+
+.fides-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--forma-primitive-spacing-4, 1rem);
+}
+
+.fides-links a,
+.fides-note a {
+  display: inline-block;
+  min-block-size: 24px;
+  padding-block: 2px;
+}
+
+.forma-fault-reference code { overflow-wrap: anywhere; }

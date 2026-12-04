@@ -33,14 +33,27 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Dokimos requirement verification and Praxis requirement catalogue (WI-0034)"
+    EXE-20261204T202639913Z-49fbaf46:
+      operations: [modified]
+      at: 2026-12-04T21:12:36.781Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Fides UI on Forma and Limen (WI-0031)"
 ---
 
 # Fides UI requirements and screen inventory
 
-Fides has **no UI today**: the client is headless and each application
-would draw its own sign-in. The normative requirements are FID-UX-001..015
-in the catalogue; all are `missing`, `blocked` or `deferred` except
-FID-UX-001 (`implemented-unverified`). Before building any screen, follow
+Since WI-0031 (2026-12-04) Fides has its own sign-in screens: a pure F#
+Limen engine (`src/Fides.UI`) run in .NET WebAssembly, drawn with Forma and
+the Fides brand, and verified in Chromium by `scripts/verify-ui-browser.sh`.
+Hosting, the response policy and the configuration file are in
+[`docs/client/UI.md`](../client/UI.md). The normative requirements are
+FID-UX-001..015 in the catalogue, where each one's status and evidence are
+kept. Before building any screen, follow
 the Visual Engineering and Percepta instructions in `AGENTS.md`; this
 inventory is the input for the Percepta screen contracts.
 
@@ -79,13 +92,23 @@ announces the state.
 
 | Class | States and refusals | Wording rule |
 |---|---|---|
-| Authentication failure | `state_invalid`, `state_expired`, `provider_denied`, `code_rejected`, `malformed_request`, `invalid_code_verifier`, `identity_revoked`, `expired`, `revoked`, `refresh_rejected` | Ask the person to sign in; never say "not permitted" |
-| Authorization denial | `repository_access_denied`, `origin_not_allowed`, `redirect_uri_not_allowed`, `unknown_application`, application `NotPermitted` | Say they are signed in (when they are) and what is not allowed; never suggest signing in again as the fix |
-| Provider or service outage | `provider_unavailable`, `provider_contract_violation`, `configuration_unavailable`, `internal_error`, transport failure | Say it is temporary and not their fault; offer retry |
+| Authentication failure | `state_invalid`, `state_expired`, `provider_denied`, `code_rejected`, `malformed_request`, `invalid_code_verifier`, `identity_revoked`, `expired`, `revoked`, `refresh_rejected`, `cookie_missing`, `cookie_invalid` | Ask the person to sign in; never say "not permitted" |
+| Authorization denial | `repository_access_denied`, `organization_access_denied`, `tenant_context_invalid`, `origin_not_allowed`, `redirect_uri_not_allowed`, `unknown_application`, `grant_not_bound`, application `NotPermitted` | Say they are signed in (when they are) and what is not allowed; never suggest signing in again as the fix |
+| Provider or service outage | `provider_unavailable`, `provider_contract_violation`, `configuration_unavailable`, `internal_error`, `not_found`, `method_not_allowed`, `timeout`, transport failure, any answer outside the protocol | Say it is temporary and not their fault; offer retry |
 
 `origin_not_allowed`, `redirect_uri_not_allowed` and `unknown_application`
 are configuration errors of the application; they are shown as denial to
 the person and reported as faults to the operator.
+
+The codes added by later protocol versions are classified by the same
+wording rules (WI-0031): `cookie_missing` and `cookie_invalid` (protocol
+3.0) ask the person to sign in again; `organization_access_denied` and
+`tenant_context_invalid` (protocol 2.2) say the person is not permitted in
+that organization; `grant_not_bound` (protocol 2.0) is an application
+configuration error shown as denial; `not_found` and `method_not_allowed`
+are integration faults the person cannot fix, shown as outage. The mapping
+is `FailureClass.ofCause` in `src/Fides.UI/Failures.fs`, and
+`UiFailureTests` reads this table and fails when the two disagree.
 
 ## 4. Loading rules (FID-UX-006)
 

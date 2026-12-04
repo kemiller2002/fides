@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 70,
+  "nextSeq": 74,
   "items": [
     {
       "id": "WI-0001",
@@ -752,10 +752,10 @@
         "fides,ui,forma,limen,accessibility"
       ],
       "priority": "medium",
-      "status": "captured",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:19.591Z",
-      "updatedAt": "2026-11-09T14:39:19.591Z",
+      "updatedAt": "2026-12-04T21:13:07Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
@@ -1601,6 +1601,95 @@
       "attachments": [],
       "createdAt": "2026-11-30T21:42:26.159Z",
       "updatedAt": "2026-11-30T21:42:26.159Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0070",
+      "title": "Fides UI remainder after WI-0031: hand-recorded accessibility audit and screen-reader walkthrough of every screen (FID-UX-004, FID-UX-008, FID-UX-009); a seeded focus-not-obscured failure the browser check detects (FID-UX-008); FidesClient ClientPorts hosted through Limen packs with the client acceptance scenarios (refresh, organization switch) run through the UI engine, and the route inventory at .echelon/routes.json (FID-UX-002); a header check on each consuming deployment (FID-UX-013, FID-UX-014); the client reference test (FID-UX-001); Aegis browser fault presentation once a sink exists (FID-UX-012); hosting under a sub-path; packaging Fides.UI and trimming its WebAssembly shim",
+      "description": "WI-0031 built the screens and verified them in unit tests, against the simulated exchange and GitHub, and in Chromium (scripts/verify-ui-browser.sh). FID-UX-005, FID-UX-006, FID-UX-007, FID-UX-010 and FID-UX-015 stay implemented-unverified only because FID-TEST-014 holds every requirement in requirements/ui-catalog.json until Dokimos accepts browser observations (WI-0067); mark them verified when it does. FID-UX-004, FID-UX-008 and FID-UX-009 also need a recorded manual audit and screen-reader walkthrough. FID-UX-013 and FID-UX-014 need the header check on each consuming deployment. FID-UX-011 (Folio) stays deferred until a printable document is required.",
+      "tags": [
+        "fides",
+        "ui",
+        "accessibility"
+      ],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-04T21:07:31.755Z",
+      "updatedAt": "2026-12-04T21:14:21Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0071",
+      "title": "Install limen-fsharp 0.9.0 through Conditor instead of the hand-vendored vendor/nuget packages (WI-0031): conditor upgrade --current fails its final verify because it fetches the private communication-engineering repository; once that fetch works, opt in, let Conditor write the lock, and drop vendor/nuget/limen-fsharp.lock",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-04T21:07:32.182Z",
+      "updatedAt": "2026-12-04T21:07:32.182Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0072",
+      "title": "x",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "abandoned",
+      "attachments": [],
+      "createdAt": "2026-12-04T21:10:25.006Z",
+      "updatedAt": "2026-12-04T21:10:30Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null,
+      "abandonedReason": "Captured by mistake (a stray command while recording WI-0031 follow-ups); no work intended."
+    },
+    {
+      "id": "WI-0073",
+      "title": "Fix the review findings on fides#48 (WI-0031 screens): configuration failure retry and callback query removal, sign-in-again keeping the route after expiry and callback failure (FID-UX-015), event gating by offered recovery, strict-policy browser pass, deep-link and framing checks, Referrer-Policy guidance, state as a credential parameter (FID-UX-002, FID-UX-005, FID-UX-013, FID-UX-014)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "complete",
+      "attachments": [],
+      "createdAt": "2026-12-04T21:23:20.856Z",
+      "updatedAt": "2026-12-04T21:36:59Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

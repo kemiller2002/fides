@@ -8,6 +8,7 @@
     <ProjectReference Include="../Fides.Acceptance/Fides.Acceptance.fsproj" />
     <ProjectReference Include="../../src/Fides.Client/Fides.Client.fsproj" />
     <ProjectReference Include="../../src/Fides.Arca/Fides.Arca.fsproj" />
+    <ProjectReference Include="../../src/Fides.UI/Fides.UI.fsproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="RepositoryFiles.fs" />
@@ -64,6 +65,8 @@
     <Compile Include="RunbookTests.fs" />
     <Compile Include="RequirementVerificationTests.fs" />
     <Compile Include="AuthorizationOwnershipTests.fs" />
+    <Compile Include="UiFailureTests.fs" />
+    <Compile Include="UiEngineTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="EchelonFoundry.Arca.GitHub" Version="0.7.1" />

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Fides sign-in screens as a Limen engine (FID-UX-002..015,
+       WI-0031): pure F# state, transitions and projection, plus one stateful
+       edge that speaks the Limen wire contract. It touches no browser API:
+       the Limen kernel in the page performs every effect. Not packed yet: the
+       first slice ships as the reference application under ui/. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Fides.UI</AssemblyName>
+    <RootNamespace>Fides.UI</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Failures.fs" />
+    <Compile Include="Copy.fs" />
+    <Compile Include="Configuration.fs" />
+    <Compile Include="Routes.fs" />
+    <Compile Include="Engine.fs" />
+    <Compile Include="Dispatch.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Fides.Client/Fides.Client.fsproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="EchelonFoundry.Limen.Contract" Version="0.9.0" />
+    <PackageReference Include="EchelonFoundry.Limen.Guest" Version="0.9.0" />
+    <PackageReference Include="EchelonFoundry.Limen.Routing" Version="0.9.0" />
+  </ItemGroup>
+</Project>
