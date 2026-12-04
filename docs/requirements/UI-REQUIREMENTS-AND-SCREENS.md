@@ -33,14 +33,27 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Dokimos requirement verification and Praxis requirement catalogue (WI-0034)"
+    EXE-20261204T202639913Z-49fbaf46:
+      operations: [modified]
+      at: 2026-12-04T21:12:36.781Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Fides UI on Forma and Limen (WI-0031)"
 ---
 
 # Fides UI requirements and screen inventory
 
-Fides has **no UI today**: the client is headless and each application
-would draw its own sign-in. The normative requirements are FID-UX-001..015
-in the catalogue; all are `missing`, `blocked` or `deferred` except
-FID-UX-001 (`implemented-unverified`). Before building any screen, follow
+Since WI-0031 (2026-12-04) Fides has its own sign-in screens: a pure F#
+Limen engine (`src/Fides.UI`) run in .NET WebAssembly, drawn with Forma and
+the Fides brand, and verified in Chromium by `scripts/verify-ui-browser.sh`.
+Hosting, the response policy and the configuration file are in
+[`docs/client/UI.md`](../client/UI.md). The normative requirements are
+FID-UX-001..015 in the catalogue, where each one's status and evidence are
+kept. Before building any screen, follow
 the Visual Engineering and Percepta instructions in `AGENTS.md`; this
 inventory is the input for the Percepta screen contracts.
 

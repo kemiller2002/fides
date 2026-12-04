@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- The .NET WebAssembly host for the Fides screens' F# engine (WI-0031),
+       after Limen's guests/minimal/fsharp/Limen.Minimal.Wasm: [JSExport]
+       methods that forward one serialized Limen message and the tab record,
+       marshalling only. C# because the JSExport source generator is C#-only.
+       Outside Fides.slnx because it needs the wasm-tools workload;
+       scripts/build-ui.sh publishes it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Fides.UI.Wasm</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Untrimmed: FSharp.Core raises trim warnings (IL2104, IL2040) that
+         would have to be suppressed, and an engine trimmed with them hidden
+         could lose code it reaches by reflection. Size is the cost. -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Fides.UI/Fides.UI.fsproj" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+</Project>

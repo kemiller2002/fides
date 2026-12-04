@@ -206,3 +206,31 @@ let ``the documented install path and the deployment script both verify checksum
     Assert.Contains("checksum || fail", deploy)
     Assert.Contains("gh attestation verify", deploy)
     Assert.Contains("--signer-workflow \"$repository/.github/workflows/release.yml\"", RepositoryFiles.read "scripts/verify-release-asset.sh")
+
+[<Fact>]
+[<Trait("Verifies", "FID-OPS-009")>]
+let ``the vendored Limen packages are the release assets the Registry authority pins`` () =
+    use authority = Text.Json.JsonDocument.Parse(RepositoryFiles.read ".conditor/authority/resolved-release-set.json")
+
+    let pinned =
+        authority.RootElement.GetProperty("components").EnumerateArray()
+        |> Seq.filter (fun c -> c.GetProperty("systemId").GetString() = "limen-fsharp")
+        |> Seq.exactlyOne
+
+    let digests =
+        pinned.GetProperty("artifacts").EnumerateArray()
+        |> Seq.map (fun a -> string (a.GetProperty("name").GetString()), string (a.GetProperty("sha256").GetString()))
+        |> Map.ofSeq
+
+    let lock = RepositoryFiles.read "vendor/nuget/limen-fsharp.lock"
+    let version = pinned.GetProperty("version").GetString()
+    Assert.Contains($"version {version}", lock)
+    let vendored = Directory.GetFiles(Path.Combine(RepositoryFiles.root (), "vendor", "nuget"), "EchelonFoundry.Limen.*.nupkg")
+    Assert.Equal(3, vendored.Length)
+
+    for file in vendored do
+        let name = Path.GetFileName(file: string) |> string
+        use stream = File.OpenRead file
+        let actual = Convert.ToHexStringLower(Security.Cryptography.SHA256.HashData stream)
+        Assert.Equal(Some actual, digests.TryFind name)
+        Assert.Contains($"{name} sha256:{actual}", lock)

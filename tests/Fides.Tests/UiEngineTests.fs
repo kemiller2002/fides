@@ -277,6 +277,23 @@ let ``the warning appears before the session ends and re-authentication keeps th
     Assert.Contains("push /sign-in?returnTo=%2Faccount", navigations again)
     Assert.Equal(Some "/account", (Engine.tab reauthenticated).ReturnTo)
 
+    // Re-authenticating as someone else carries only the route: the record
+    // that crosses the navigation holds no identity, so the previous
+    // person's session and anything shown for it do not come back.
+    let carried = Engine.tab reauthenticated |> Dispatch.encodeTab
+    Assert.DoesNotContain("octocat", carried)
+    Assert.DoesNotContain("583231", carried)
+    let query = queryOf (text "authorizeUrl" again)
+    let other, code = GitHubSimulator.authorize hubot query["redirect_uri"] query["code_challenge"] world
+    let state = Uri.EscapeDataString query["state"]
+    let returned, callback = openPage (Dispatch.decodeTab carried) "/auth/callback" $"?code={code}&state={state}"
+    let token = httpEffects callback |> List.exactlyOne
+    let _, answer = exchange other token
+    let _, resumed = send at (succeed token.CorrelationId answer.Status answer.Body) returned
+    Assert.Equal("account", text "screen" resumed)
+    Assert.Equal("hubot", text "login" resumed)
+    Assert.Contains("replace /account", navigations resumed)
+
     let finalTimer = capabilityEffects Schedule.Contract.Unit warned |> List.exactlyOne
     let _, ended = send (inputsAt (epoch.AddHours 1.) 3) (fired finalTimer.CorrelationId) model
     Assert.Equal("session-expired", text "screen" ended)
@@ -319,3 +336,66 @@ let ``unknown events and stale answers change nothing, and every view has the sa
     let keys (response: EngineToBrowserMessage) = response.View |> Map.keys |> List.ofSeq
     Assert.Equal<string list>(keys landing, keys failed)
     Assert.Equal<string list>(keys landing, keys signIn)
+
+/// Writes the exchange's own answers for the real-browser check of the
+/// screens (tests/browser/ui-check.mjs): a `/v1/token` grant from the
+/// exchange core and simulated GitHub, and a denial. The file goes to
+/// `dist/ui-fixture.json`, which is not committed.
+[<Fact>]
+[<Trait("Verifies", "FID-UX-005")>]
+let ``the browser check is served the exchange's own sign-in answer`` () =
+    let world, context = signedInAtGitHub chrona octocat (initial epoch)
+
+    let body =
+        Protocol.encodeTokenRequest
+            { Application = "chrona-test"
+              Code = context.Code
+              CodeVerifier = verifier
+              RedirectUri = chrona.RedirectUris.Head }
+
+    let host: Service.HostRequest =
+        { Method = "POST"
+          Path = Protocol.TokenPath
+          Headers = [ "Content-Type", "application/json"; "Origin", "https://chrona.example" ]
+          Body = body }
+
+    let _, (answer: Service.HostResponse, _) = SimulatedHost.run true world (Service.handle ExchangeFixture.configuration host)
+    Assert.Equal(200, answer.Status)
+
+    let fixture =
+        JsonWrite.render (
+            JsonWrite.Object
+                [ "grant", JsonWrite.String answer.Body
+                  "denied", JsonWrite.String(Protocol.encodeRefusal Protocol.RepositoryAccessDenied)
+                  "outage", JsonWrite.String(Protocol.encodeRefusal Protocol.ProviderUnavailable) ]
+        )
+
+    let directory = IO.Path.Combine(RepositoryFiles.root (), "dist")
+    IO.Directory.CreateDirectory directory |> ignore
+    IO.File.WriteAllText(IO.Path.Combine(directory, "ui-fixture.json"), fixture)
+
+[<Fact>]
+[<Trait("Verifies", "FID-UX-003")>]
+let ``the screens take every colour from a brand manifest and add none of their own`` () =
+    let css = RepositoryFiles.read "ui/fides.css"
+    let page = RepositoryFiles.read "ui/index.html"
+    // Layout only: a colour literal here would bypass the manifest.
+    Assert.DoesNotMatch(@"#[0-9A-Fa-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|color-mix)\(", css)
+    Assert.Contains("""data-forma-brand="fides" """.TrimEnd(), page)
+    Assert.DoesNotMatch(@"\sstyle=", page)
+    // The manifest is Fides's own, with both themes; Forma ships no brand.
+    let manifest = RepositoryFiles.read "ui/fides.brand.json"
+    Assert.Contains("\"id\": \"fides\"", manifest)
+    Assert.Contains("\"light\"", manifest)
+    Assert.Contains("\"dark\"", manifest)
+    Assert.DoesNotContain("echelon", manifest.ToLowerInvariant())
+
+[<Fact>]
+[<Trait("Verifies", "FID-UX-014")>]
+let ``the page needs no inline script or style, so the strict policy can apply`` () =
+    let page = RepositoryFiles.read "ui/index.html"
+    for m in Text.RegularExpressions.Regex.Matches(page, @"<script\b[^>]*>") do
+        Assert.Contains("src=", m.Value)
+    Assert.DoesNotContain("<style", page)
+    Assert.DoesNotMatch(@"\son[a-z]+=", page)
+    Assert.DoesNotContain("javascript:", page)

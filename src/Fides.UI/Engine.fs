@@ -90,8 +90,8 @@ let screen (model: Model) = model.Screen
 let tab (model: Model) = model.Tab
 let isSignedIn (model: Model) = model.Session.IsSome
 
-/// The Fides configuration file, served beside the page.
-let configurationUrl = "fides-ui.json"
+/// The Fides configuration file, served at the root of the origin beside the page.
+let configurationUrl = "/fides-ui.json"
 
 /// The capabilities the engine requires: focus to move to each new screen's
 /// heading (FID-UX-009) and schedule for the session-lifetime warning

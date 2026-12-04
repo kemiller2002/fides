@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.0",
+  "id": "fides",
+  "identity": {
+    "name": "Fides",
+    "shortName": "Fides",
+    "assets": {
+      "mark": "fides-mark.svg",
+      "favicon": "fides-mark.svg"
+    }
+  },
+  "presentation": {
+    "fontFamily": {
+      "display": ["system-ui", "sans-serif"],
+      "sans": ["system-ui", "sans-serif"],
+      "mono": ["ui-monospace", "monospace"]
+    },
+    "radius": { "small": "6px", "medium": "10px", "pill": "999px" }
+  },
+  "themes": {
+    "light": {
+      "color": {
+        "text": { "primary": "#1B2430", "heading": "#0E1A2B", "secondary": "#4A5565", "on-secondary-surface": "#3B4452", "inverse": "#FFFFFF", "muted": "#5B6472" },
+        "surface": { "primary": "#FFFFFF", "secondary": "#F2F5F7", "inverse": "#12324A", "inverse-secondary": "#1C4566", "elevated": "#FFFFFF" },
+        "accent": { "primary": "#0B5E7E", "secondary": "#2F4858", "hover": "#094B65" },
+        "border": { "subtle": "#D5DCE3", "functional": "#6B7785" },
+        "focus": { "ring": "#0B5E7E", "gap": "#FFFFFF" },
+        "control": { "track": "#6B7785", "thumb": "#FFFFFF", "active": "#0B5E7E" }
+      }
+    },
+    "dark": {
+      "color": {
+        "text": { "primary": "#E6ECF1", "heading": "#F5F8FA", "secondary": "#B4C0CB", "on-secondary-surface": "#C9D3DC", "inverse": "#0E1A2B", "muted": "#9AA7B3" },
+        "surface": { "primary": "#0F1720", "secondary": "#18232F", "inverse": "#E6ECF1", "inverse-secondary": "#C9D3DC", "elevated": "#18232F" },
+        "accent": { "primary": "#5FC2E3", "secondary": "#9CC7D6", "hover": "#85D3EC" },
+        "border": { "subtle": "#2A3846", "functional": "#7D8B99" },
+        "focus": { "ring": "#5FC2E3", "gap": "#0F1720" },
+        "control": { "track": "#7D8B99", "thumb": "#E6ECF1", "active": "#5FC2E3" }
+      }
+    }
+  },
+  "terms": { "product": "Fides" }
+}
