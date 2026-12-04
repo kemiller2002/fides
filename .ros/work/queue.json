@@ -752,10 +752,10 @@
         "fides,ui,forma,limen,accessibility"
       ],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-11-09T14:39:19.591Z",
-      "updatedAt": "2026-12-04T20:26:39.000Z",
+      "updatedAt": "2026-12-04T21:13:07Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
@@ -1615,7 +1615,7 @@
     {
       "id": "WI-0070",
       "title": "Fides UI remainder after WI-0031: hand-recorded accessibility audit and screen-reader walkthrough of every screen (FID-UX-004, FID-UX-008, FID-UX-009); a seeded focus-not-obscured failure the browser check detects (FID-UX-008); FidesClient ClientPorts hosted through Limen packs with the client acceptance scenarios (refresh, organization switch) run through the UI engine, and the route inventory at .echelon/routes.json (FID-UX-002); a header check on each consuming deployment (FID-UX-013, FID-UX-014); the client reference test (FID-UX-001); Aegis browser fault presentation once a sink exists (FID-UX-012); hosting under a sub-path; packaging Fides.UI and trimming its WebAssembly shim",
-      "description": "WI-0031 built the screens and verified them in unit tests, against the simulated exchange and GitHub, and in Chromium (scripts/verify-ui-browser.sh). FID-UX-005, FID-UX-006, FID-UX-007, FID-UX-010 and FID-UX-015 stay implemented-unverified only because FID-TEST-014 holds every requirement in requirements/ui-catalog.json until Dokimos accepts browser observations (WI-0067); mark them verified when it does. FID-UX-004, FID-UX-008 and FID-UX-009 also need a recorded manual audit and screen-reader walkthrough. FID-UX-013 and FID-UX-014 need the header check on each consuming deployment.",
+      "description": "WI-0031 built the screens and verified them in unit tests, against the simulated exchange and GitHub, and in Chromium (scripts/verify-ui-browser.sh). FID-UX-005, FID-UX-006, FID-UX-007, FID-UX-010 and FID-UX-015 stay implemented-unverified only because FID-TEST-014 holds every requirement in requirements/ui-catalog.json until Dokimos accepts browser observations (WI-0067); mark them verified when it does. FID-UX-004, FID-UX-008 and FID-UX-009 also need a recorded manual audit and screen-reader walkthrough. FID-UX-013 and FID-UX-014 need the header check on each consuming deployment. FID-UX-011 (Folio) stays deferred until a printable document is required.",
       "tags": [
         "fides",
         "ui",
@@ -1625,7 +1625,7 @@
       "status": "captured",
       "attachments": [],
       "createdAt": "2026-12-04T21:07:31.755Z",
-      "updatedAt": "2026-12-04T21:10:36Z",
+      "updatedAt": "2026-12-04T21:14:21Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

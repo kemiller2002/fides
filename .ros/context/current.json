@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-12-04T20:26:39.000Z",
+  "updatedAt": "2026-12-04T21:13:07Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -1963,13 +1963,60 @@
     {
       "id": "WI-0031",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-04T20:26:39.000Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides.UI/Engine.fs"
+        },
+        {
+          "type": "implementation",
+          "path": "ui/index.html"
+        },
+        {
+          "type": "implementation",
+          "path": "docs/client/UI.md"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/UiEngineTests.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/UiFailureTests.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/browser/ui-check.mjs"
+        }
+      ],
+      "updatedAt": "2026-12-04T21:13:07Z",
       "telemetryExecutionIds": [
         "EXE-20261204T202639913Z-49fbaf46"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "ec38e327b814f592b3a7fdde",
+        "recordedAt": "2026-12-04T21:13:05Z",
+        "executionId": "EXE-20261204T202639913Z-49fbaf46",
+        "repository": "fides",
+        "branch": "claude/fides-wi-0031-ui",
+        "commit": "fb612dac3a3b3d03ee05a734307ef27429ce33d2",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/fides-wi-0031-ui",
+        "remoteCommit": "fb612dac3a3b3d03ee05a734307ef27429ce33d2",
+        "summary": "Screens built and checked: F# engine, WebAssembly host, Forma brand, 80 Chromium checks, hosting policy; remainder captured as WI-0070 and WI-0071",
+        "nextAction": "complete WI-0031",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-04T21:13:07Z",
+      "conclusion": "Delivered the Fides sign-in screens; FID-UX-003 verified, the rest implemented-unverified with reasons; remainder in WI-0070 and WI-0071."
     }
   ]
 }
