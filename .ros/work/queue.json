@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 73,
+  "nextSeq": 74,
   "items": [
     {
       "id": "WI-0001",
@@ -1679,6 +1679,27 @@
       "source": "manual",
       "sourceReference": null,
       "abandonedReason": "Captured by mistake (a stray command while recording WI-0031 follow-ups); no work intended."
+    },
+    {
+      "id": "WI-0073",
+      "title": "Fix the review findings on fides#48 (WI-0031 screens): configuration failure retry and callback query removal, sign-in-again keeping the route after expiry and callback failure (FID-UX-015), event gating by offered recovery, strict-policy browser pass, deep-link and framing checks, Referrer-Policy guidance, state as a credential parameter (FID-UX-002, FID-UX-005, FID-UX-013, FID-UX-014)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-04T21:23:20.856Z",
+      "updatedAt": "2026-12-04T21:23:21Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
     }
   ]
 }
