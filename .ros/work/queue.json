@@ -1728,10 +1728,10 @@
       "description": null,
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-08T10:31:24.248Z",
-      "updatedAt": "2026-12-08T10:31:30.000Z",
+      "updatedAt": "2026-12-08T10:43:31.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
