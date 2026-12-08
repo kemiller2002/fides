@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 74,
+  "nextSeq": 75,
   "items": [
     {
       "id": "WI-0001",
@@ -1690,6 +1690,27 @@
       "attachments": [],
       "createdAt": "2026-12-04T21:23:20.856Z",
       "updatedAt": "2026-12-04T21:36:59Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0074",
+      "title": "GitHub rate-limit 403 on repository check and token revocation is misread as access denied / contract violation instead of provider_unavailable",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-08T10:15:01.420Z",
+      "updatedAt": "2026-12-08T10:15:09Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

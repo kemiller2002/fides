@@ -103,6 +103,18 @@ module GitHub =
     /// limits with 403 or 429.
     let private failure (status: int) = status >= 500 || status = 429
 
+    /// Whether a 403 is GitHub's exceeded primary or secondary rate limit,
+    /// which it reports with a `message` naming the rate limit. Any other 403
+    /// (a missing permission, an organization policy) keeps its meaning.
+    let private rateLimited (response: ProviderResponse) =
+        response.Status = 403
+        && (JsonRead.object (JsonRead.string "message") response.Body
+            |> Option.exists (fun message -> message.Contains("rate limit", StringComparison.OrdinalIgnoreCase)))
+
+    /// An answer that says the provider is unavailable for now: an outage
+    /// status or a rate limit, whatever status carries it.
+    let private outage (response: ProviderResponse) = failure response.Status || rateLimited response
+
     /// Reads a token response. GitHub reports OAuth errors as HTTP 200 with an
     /// `error` field. A token without expiry and refresh token means the App is
     /// registered without "expire user authorization tokens", which Fides does
@@ -207,11 +219,11 @@ module GitHub =
     let readRevocation (outcome: HttpOutcome) : Result<unit, ProviderRefusal> =
         match outcome with
         | Failed _ -> Error Unavailable
+        | Responded response when outage response -> Error Unavailable
         | Responded { Status = 204 }
         | Responded { Status = 404 }
         | Responded { Status = 422 } -> Ok()
         | Responded { Status = 401 } -> Error ClientCredentialsRejected
-        | Responded response when failure response.Status -> Error Unavailable
         | Responded response -> Error(ContractViolation $"revocation answered {response.Status}")
 
     /// Only 204 confirms the grant is revoked. Unlike a single token, a 404 or
@@ -221,23 +233,25 @@ module GitHub =
     let readGrantRevocation (outcome: HttpOutcome) : Result<unit, ProviderRefusal> =
         match outcome with
         | Failed _ -> Error Unavailable
+        | Responded response when outage response -> Error Unavailable
         | Responded { Status = 204 } -> Ok()
         | Responded { Status = 404 }
         | Responded { Status = 422 } -> Error TokenRejected
         | Responded { Status = 401 } -> Error ClientCredentialsRejected
-        | Responded response when failure response.Status -> Error Unavailable
         | Responded response -> Error(ContractViolation $"grant revocation answered {response.Status}")
 
     /// 200 is readable. GitHub hides repositories a token cannot see behind
-    /// 404, and answers 403 when the App lacks the permission.
+    /// 404, and answers 403 when the App lacks the permission. A 403 that is
+    /// a rate limit is an outage (`provider_unavailable`, FID-REL-003), so a
+    /// rate-limited person is never told they lack access.
     let readRepositoryAccess (outcome: HttpOutcome) : Result<RepositoryAccessResult, ProviderRefusal> =
         match outcome with
         | Failed _ -> Error Unavailable
+        | Responded response when outage response -> Error Unavailable
         | Responded { Status = 200 } -> Ok Readable
         | Responded { Status = 404 }
         | Responded { Status = 403 } -> Ok NotReadable
         | Responded { Status = 401 } -> Error TokenRejected
-        | Responded response when failure response.Status -> Error Unavailable
         | Responded response -> Error(ContractViolation $"repository endpoint answered {response.Status}")
 
     /// GitHub through a GitHub App, at the given endpoints.

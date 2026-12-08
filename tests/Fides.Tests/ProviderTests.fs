@@ -131,6 +131,33 @@ let ``provider failures are outages`` (status: int) =
     Assert.Equal(Error Unavailable, GitHub.readRevocation (respond status ""))
     Assert.Equal(Error Unavailable, GitHub.readRepositoryAccess (respond status ""))
 
+/// GitHub answers an exceeded primary or secondary rate limit with 403 as
+/// well as 429 (the body names the rate limit). Such a 403 is an outage, not
+/// a repository the token cannot read and not a refused revocation: a
+/// rate-limited person must not be told they lack access (FID-REL-003,
+/// protocol section 3: `provider_unavailable` covers rate limits).
+[<Theory>]
+[<InlineData("""{"message":"API rate limit exceeded for user ID 583231.","documentation_url":"https://docs.github.com/rest/overview/rate-limits-for-the-rest-api"}""")>]
+[<InlineData("""{"message":"You have exceeded a secondary rate limit. Please wait a few minutes before you try again.","documentation_url":"https://docs.github.com/rest/overview/rate-limits-for-the-rest-api#about-secondary-rate-limits"}""")>]
+[<Trait("Verifies", "FID-REL-003")>]
+let ``a rate-limited 403 is an outage, never a denial`` (body: string) =
+    Assert.Equal(Error Unavailable, GitHub.readRepositoryAccess (respond 403 body))
+    Assert.Equal(Error Unavailable, GitHub.readRevocation (respond 403 body))
+    Assert.Equal(Error Unavailable, GitHub.readGrantRevocation (respond 403 body))
+    Assert.Equal(Error Unavailable, GitHub.readIdentity (respond 403 body))
+    Assert.Equal(Error Unavailable, GitHub.readMemberships (respond 403 body))
+
+/// A 403 that is not a rate limit keeps its meaning: the App lacks the
+/// permission, or an organization's policy hides the repository, so the
+/// repository is not readable (fail closed).
+[<Theory>]
+[<InlineData("""{"message":"Resource not accessible by integration","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository"}""")>]
+[<InlineData("""{"message":"Resource protected by organization SAML enforcement. You must grant your OAuth token access to this organization."}""")>]
+[<InlineData("")>]
+[<InlineData("<html>forbidden</html>")>]
+let ``a 403 that is not a rate limit still denies the repository`` (body: string) =
+    Assert.Equal(Ok NotReadable, GitHub.readRepositoryAccess (respond 403 body))
+
 [<Fact>]
 [<Trait("Verifies", "FID-REL-003")>]
 let ``transport failures are outages`` () =
