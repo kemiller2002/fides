@@ -243,3 +243,19 @@ let ``the deployment script creates the sealing key once and never prints or rep
     // The key is written to a private file from openssl and never shown: no `note` or `say` carries it.
     Assert.DoesNotMatch(@"(note|say|printf '%s\\n')[^\n]*openssl", body)
     Assert.Contains("ensure_sealing_key", source.Substring(source.IndexOf "deploy_stack() {"))
+
+/// The exchange's time budget must end before Lambda kills the function
+/// (FIDES-LAMBDA-TIMEOUT): the template declares the function's timeout to
+/// the function itself, so the function can refuse at start-up a budget that
+/// does not fit, and the default budget fits the template's timeout.
+[<Fact>]
+[<Trait("Verifies", "FID-REL-009")>]
+let ``the function is told its own timeout and the default exchange budget fits inside it`` () =
+    let fn = single "AWS::Lambda::Function"
+    let timeout = fn.GetProperty("Timeout").GetInt32()
+
+    let declared =
+        fn.GetProperty("Environment").GetProperty("Variables").GetProperty(Fides.Hosting.Aws.Function.TimeoutVariable).GetString() |> string
+
+    Assert.Equal(string timeout, declared)
+    Assert.True(ExchangeBudget.fitsHost (TimeSpan.FromSeconds(float timeout)) ExchangeBudget.defaults |> Result.isOk)

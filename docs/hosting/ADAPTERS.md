@@ -23,6 +23,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Adapter contract and conformance suite guide (WI-0010, FID-HOST-004)"
+    EXE-20261208T103131606Z-5894711f:
+      operations: [modified]
+      at: 2026-12-08T10:42:08.000Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Exchange time budget below the Lambda timeout (FIDES-LAMBDA-TIMEOUT); GitHub App permission for /user/memberships/orgs cited"
 ---
 
 # Adding a hosting adapter
@@ -39,11 +49,37 @@ HttpClient, a secret port and the clock. An adapter adds only:
    over the platform's secret store, never throwing, wrapped in
    `SecretCache.cached`.
 3. **An entry point** that reads the configuration document, refuses to
-   start if it is invalid, and logs only `Host.auditLine`.
+   start if it is invalid, and logs only `Host.auditLine`. A platform that
+   stops a request after a fixed timeout passes that timeout to
+   `Host.configurationWithin`, which refuses to start when the exchange's
+   time budget (`exchangeBudget`, below) does not end strictly before it.
+   The `Ports.SendWithin` port must honour the timeout the core gives each
+   call (`HttpPort.send client timeout` does).
 4. **Infrastructure as code** with the account, region, domain and secret as
    parameters (DF-FIDES-2026-0005).
 
 It must not change `src/Fides` (FID-HOST-004).
+
+### The exchange's time budget
+
+One request can make several provider calls in a row (code exchange,
+identity, required repository, memberships). Each request therefore runs
+under one end-to-end budget from the configuration document (optional;
+defaults shown):
+
+```json
+"exchangeBudget": { "totalMs": 12000, "revocationReserveMs": 3000, "providerCallMs": 10000 }
+```
+
+The budget starts when the exchange starts the request. Every provider call
+gets the smaller of `providerCallMs` and the time left; the provider flow
+must finish by `totalMs - revocationReserveMs`. When the flow's time runs out
+before a token was issued, the answer is `provider_unavailable` and nothing
+is revoked. When it runs out after the provider issued a token, the exchange
+revokes that token within the reserve and answers `provider_unavailable`, so
+the platform never stops a request between the provider issuing a token and
+Fides returning or revoking it. `totalMs` must be strictly less than the
+platform's own timeout, with room left for answering.
 
 ## Conformance (FID-TEST-002)
 

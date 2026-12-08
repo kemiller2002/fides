@@ -105,6 +105,16 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Sealed HttpOnly refresh cookie, wire /v2 (WI-0064)"
+    EXE-20261208T103131606Z-5894711f:
+      operations: [modified]
+      at: 2026-12-08T10:42:07.000Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
+      reason: "Exchange time budget below the Lambda timeout (FIDES-LAMBDA-TIMEOUT); GitHub App permission for /user/memberships/orgs cited"
 ---
 
 # Deploying the Fides exchange to AWS
@@ -184,6 +194,14 @@ there is one).
 | Repository permissions | **Contents: Read and write** (what Arca needs); **Metadata: Read-only** (mandatory) |
 | Organization and account permissions | None |
 | Where can this GitHub App be installed? | **Only on this account** |
+
+Applications with `tenants` read the person's organizations through
+`GET /user/memberships/orgs` with the person's own token. That needs no
+organization permission: GitHub documents the endpoint as working with
+GitHub App user access tokens and states "The fine-grained token does not
+require any permissions"
+([List organization memberships for the authenticated user](https://docs.github.com/en/rest/orgs/members#list-organization-memberships-for-the-authenticated-user),
+checked 2026-12-08).
 
 Then:
 
@@ -387,6 +405,12 @@ DF-FIDES-2026-0016 every Echelon application; applications must disclose that.
 - A Lambda function on `provided.al2023`, arm64, 256 MB, 15 s timeout, with
   its configuration in `FIDES_CONFIGURATION` (no secret, only the secret's
   ARN). An invalid configuration stops the function at start-up.
+  `FIDES_FUNCTION_TIMEOUT_SECONDS` declares the same 15 s to the function:
+  the exchange's time budget (default 12 s in all, the last 3 s kept for
+  revoking a token that will not be returned, at most 10 s per GitHub call;
+  see `exchangeBudget` in [ADAPTERS.md](ADAPTERS.md)) must end strictly
+  before it, or the function refuses to start. If you change `Timeout`,
+  change `FIDES_FUNCTION_TIMEOUT_SECONDS` with it.
 - An IAM role that can write the function's own log group and read exactly
   the one secret.
 - An HTTP API with only the ten protocol routes (`POST` and `OPTIONS` on

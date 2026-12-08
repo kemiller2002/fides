@@ -77,3 +77,4 @@
 | WI-0072 | x | abandoned |  | medium |
 | WI-0073 | Fix the review findings on fides#48 (WI-0031 screens): configuration failure retry and callback query removal, sign-in-again keeping the route after expiry and callback failure (FID-UX-015), event gating by offered recovery, strict-policy browser pass, deep-link and framing checks, Referrer-Policy guidance, state as a credential parameter (FID-UX-002, FID-UX-005, FID-UX-013, FID-UX-014) | complete |  | medium |
 | WI-0074 | GitHub rate-limit 403 on repository check and token revocation is misread as access denied / contract violation instead of provider_unavailable | complete |  | medium |
+| WI-0075 | Bound each exchange request by an end-to-end time budget below the hosting timeout, revoking an issued token within a reserved margin (FIDES-LAMBDA-TIMEOUT); correct AWS.md GitHub App organization permission for tenanted apps | ready |  | medium |

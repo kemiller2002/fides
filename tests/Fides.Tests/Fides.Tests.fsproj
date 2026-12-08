@@ -28,6 +28,7 @@
     <Compile Include="Acceptance/ExchangeAcceptanceTests.fs" />
     <Compile Include="ConfigurationTests.fs" />
     <Compile Include="ExchangeSecurityTests.fs" />
+    <Compile Include="ExchangeBudgetTests.fs" />
     <Compile Include="ApplicationBindingTests.fs" />
     <Compile Include="BindingKeyTests.fs" />
     <Compile Include="CookieSealTests.fs" />

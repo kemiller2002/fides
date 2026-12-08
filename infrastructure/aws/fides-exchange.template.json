@@ -241,6 +241,7 @@
         },
         "Environment": {
           "Variables": {
+            "FIDES_FUNCTION_TIMEOUT_SECONDS": "15",
             "FIDES_CONFIGURATION": {
               "Fn::Sub": "{\"bindingKey\":\"${BindingKeySecretArn}\",\"sealingKey\":\"${SealingKeySecretArn}\",\"exchangeOrigin\":\"https://${DomainName}\",\"providers\":{\"github\":{\"clientId\":\"${GitHubClientId}\",\"clientSecret\":\"${ClientSecretArn}\"}},\"applications\":${ApplicationsJson}}"
             }

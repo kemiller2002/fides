@@ -15,6 +15,7 @@
     <Compile Include="SecretsTests.fs" />
     <Compile Include="HttpPortTests.fs" />
     <Compile Include="TemplateTests.fs" />
+    <Compile Include="BudgetHostingTests.fs" />
     <Compile Include="OperationsTemplateTests.fs" />
     <Compile Include="RuntimeEmulationTests.fs" />
     <Compile Include="ConformanceTests.fs" />

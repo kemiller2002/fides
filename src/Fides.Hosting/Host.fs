@@ -17,6 +17,21 @@ module Host =
         | Some "" -> Error [ "no configuration document was supplied" ]
         | Some document -> Configuration.parse catalog document
 
+    /// Reads the configuration document for a host that stops a request after
+    /// `hostTimeout`, when it declares one: the exchange's time budget must end
+    /// strictly before that, so the host never stops a sign-in between the
+    /// provider issuing a token and Fides returning or revoking it
+    /// (FIDES-LAMBDA-TIMEOUT).
+    let configurationWithin (hostTimeout: TimeSpan option) (document: string option) =
+        configuration document
+        |> Result.bind (fun configuration ->
+            match hostTimeout with
+            | None -> Ok configuration
+            | Some timeout ->
+                ExchangeBudget.fitsHost timeout configuration.Budget
+                |> Result.map (fun () -> configuration)
+                |> Result.mapError List.singleton)
+
     /// The response header that returns the correlation identifier.
     [<Literal>]
     let CorrelationHeader = "X-Fides-Request-Id"
