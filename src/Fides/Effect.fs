@@ -13,6 +13,10 @@ type SecretReference = SecretReference of string
 type Effect<'a> =
     | Done of 'a
     | Send of ProviderRequest * (HttpOutcome -> Effect<'a>)
+    /// As `Send`, within a timeout the core chose: the smaller of the
+    /// per-call timeout and what is left of the request's time budget. The
+    /// host must answer `Failed TimedOut` once the timeout has passed.
+    | SendWithin of ProviderRequest * TimeSpan * (HttpOutcome -> Effect<'a>)
     | ReadSecret of SecretReference * (Result<ClientSecret, unit> -> Effect<'a>)
     | Now of (DateTimeOffset -> Effect<'a>)
     /// Cryptographically secure random bytes (a cookie seal's nonce, WI-0064).
@@ -23,6 +27,7 @@ module Effect =
         match effect with
         | Done value -> f value
         | Send(request, next) -> Send(request, next >> bind f)
+        | SendWithin(request, timeout, next) -> SendWithin(request, timeout, next >> bind f)
         | ReadSecret(reference, next) -> ReadSecret(reference, next >> bind f)
         | Now next -> Now(next >> bind f)
         | Entropy(count, next) -> Entropy(count, next >> bind f)
@@ -30,6 +35,7 @@ module Effect =
     let map (f: 'a -> 'b) effect = bind (f >> Done) effect
 
     let send request = Send(request, Done)
+    let sendWithin timeout request = SendWithin(request, timeout, Done)
     let readSecret reference = ReadSecret(reference, Done)
     let now = Now Done
     let random count = Entropy(count, Done)
@@ -50,10 +56,10 @@ module Effect =
     /// `effect { ... }` composes effects.
     let effect = Builder()
 
-    /// Runs an effect with pure handlers, threading a state through them.
-    /// Tests use it to drive the core with a simulated provider.
-    let rec runWith
-        (send: 's -> ProviderRequest -> 's * HttpOutcome)
+    /// Runs an effect with pure handlers, threading a state through them. The
+    /// send handler is told each request's timeout (`None` when unbudgeted).
+    let rec runTimed
+        (send: 's -> TimeSpan option -> ProviderRequest -> 's * HttpOutcome)
         (secret: 's -> SecretReference -> Result<ClientSecret, unit>)
         (clock: 's -> DateTimeOffset)
         (state: 's)
@@ -62,8 +68,23 @@ module Effect =
         match effect with
         | Done value -> state, value
         | Send(request, next) ->
-            let state, outcome = send state request
-            runWith send secret clock state (next outcome)
-        | ReadSecret(reference, next) -> runWith send secret clock state (next (secret state reference))
-        | Now next -> runWith send secret clock state (next (clock state))
-        | Entropy(count, next) -> runWith send secret clock state (next (System.Security.Cryptography.RandomNumberGenerator.GetBytes count))
+            let state, outcome = send state None request
+            runTimed send secret clock state (next outcome)
+        | SendWithin(request, timeout, next) ->
+            let state, outcome = send state (Some timeout) request
+            runTimed send secret clock state (next outcome)
+        | ReadSecret(reference, next) -> runTimed send secret clock state (next (secret state reference))
+        | Now next -> runTimed send secret clock state (next (clock state))
+        | Entropy(count, next) -> runTimed send secret clock state (next (System.Security.Cryptography.RandomNumberGenerator.GetBytes count))
+
+    /// Runs an effect with pure handlers, threading a state through them.
+    /// Tests use it to drive the core with a simulated provider that answers
+    /// instantly, so a timeout never applies.
+    let runWith
+        (send: 's -> ProviderRequest -> 's * HttpOutcome)
+        (secret: 's -> SecretReference -> Result<ClientSecret, unit>)
+        (clock: 's -> DateTimeOffset)
+        (state: 's)
+        (effect: Effect<'a>)
+        : 's * 'a =
+        runTimed (fun state _ request -> send state request) secret clock state effect

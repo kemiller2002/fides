@@ -105,24 +105,39 @@ module Exchange =
                     | Ok keys -> return! next keys { ClientId = client.ClientId; ClientSecret = secret }
         }
 
+    /// A provider, and the deadline its calls must meet in this request
+    /// (FIDES-LAMBDA-TIMEOUT). The provider flow's calls share the budget less
+    /// the revocation reserve; a revocation may use the reserve too, so a
+    /// token issued just before the flow's time ran out is still revoked
+    /// before the host could stop the request.
+    type private Link = { Provider: IdentityProvider; Deadline: Deadline }
+
+    let private exchangeCode link = Provider.exchangeCodeVia (Deadline.flow link.Deadline) link.Provider
+    let private refresh link = Provider.refreshVia (Deadline.flow link.Deadline) link.Provider
+    let private identify link = Provider.identifyVia (Deadline.flow link.Deadline) link.Provider
+    let private repositoryAccess link = Provider.repositoryAccessVia (Deadline.flow link.Deadline) link.Provider
+    let private memberships link = Provider.membershipsVia (Deadline.flow link.Deadline) link.Provider
+    let private revoke link = Provider.revokeVia (Deadline.revocation link.Deadline) link.Provider
+    let private revokeGrant link = Provider.revokeGrantVia (Deadline.revocation link.Deadline) link.Provider
+
     /// Revokes a token the exchange will not return, then refuses. A token that
     /// is not handed out must not stay usable. Revocation is best effort: its
     /// own failure does not change the refusal.
-    let private discard provider credentials token refusal =
-        Provider.revoke provider credentials token |> map (fun _ -> Error refusal)
+    let private discard link credentials token refusal =
+        revoke link credentials token |> map (fun _ -> Error refusal)
 
     /// Accepts a token only while it can read the application's required
     /// repository, checked with the user's token alone (FID-TB-004,
     /// FID-DATA-008). A token that is refused is revoked, not returned.
-    let private requireRepository (application: Application) provider credentials (grant: TokenGrant) (accepted: Result<'a, Refusal>) =
+    let private requireRepository (application: Application) link credentials (grant: TokenGrant) (accepted: Result<'a, Refusal>) =
         effect {
             match application.RequiredRepository with
             | None -> return accepted
             | Some repository ->
-                match! Provider.repositoryAccess provider grant.AccessToken repository with
+                match! repositoryAccess link grant.AccessToken repository with
                 | Ok Readable -> return accepted
-                | Ok NotReadable -> return! discard provider credentials grant.AccessToken RepositoryAccessDenied
-                | Error refusal -> return! discard provider credentials grant.AccessToken (refusalFor RepositoryStep refusal)
+                | Ok NotReadable -> return! discard link credentials grant.AccessToken RepositoryAccessDenied
+                | Error refusal -> return! discard link credentials grant.AccessToken (refusalFor RepositoryStep refusal)
         }
 
     /// What a caller wants of the person's tenancy.
@@ -141,13 +156,13 @@ module Exchange =
     /// memberships; failing either denies (FID-ORG-007, FID-DATA-003). No
     /// repository of any organization is contacted. An application without
     /// tenants has no tenancy.
-    let private tenancy (application: Application) provider keys credentials (token: AccessToken) (principal: Principal option) (want: Want) =
+    let private tenancy (application: Application) link keys credentials (token: AccessToken) (principal: Principal option) (want: Want) =
         match application.Tenants, principal with
         | [], _ -> Done(Ok None)
         | _, None -> Done(Error ProviderContractViolation)
         | _, Some principal ->
             effect {
-                match! Provider.memberships provider token with
+                match! memberships link token with
                 | Error refusal -> return Error(refusalFor MembershipStep refusal)
                 | Ok reported ->
                     let eligible = Tenancy.eligible application reported
@@ -176,32 +191,32 @@ module Exchange =
 
     /// The person's principal, resolved again only when the application has
     /// tenants to bind a context to.
-    let private principalFor (application: Application) provider (token: AccessToken) =
+    let private principalFor (application: Application) link (token: AccessToken) =
         match application.Tenants with
         | [] -> Done(Ok None)
-        | _ -> Provider.identify provider token |> map (Result.map Identity.principal)
+        | _ -> identify link token |> map (Result.map Identity.principal)
 
     /// Accepts a token only while it can read the required repository and the
     /// person still belongs to an organization the application serves. A
     /// token that is refused is revoked, not returned.
-    let private admitted (application: Application) provider keys credentials (grant: TokenGrant) principal (want: Want) (build: TenantView option -> 'a) =
+    let private admitted (application: Application) link keys credentials (grant: TokenGrant) principal (want: Want) (build: TenantView option -> 'a) =
         effect {
-            match! requireRepository application provider credentials grant (Ok()) with
+            match! requireRepository application link credentials grant (Ok()) with
             | Error refusal -> return Error refusal
             | Ok() ->
-                match! tenancy application provider keys credentials grant.AccessToken principal want with
+                match! tenancy application link keys credentials grant.AccessToken principal want with
                 | Ok view -> return Ok(build view)
-                | Error refusal -> return! discard provider credentials grant.AccessToken refusal
+                | Error refusal -> return! discard link credentials grant.AccessToken refusal
         }
 
-    let private signIn (application: Application) provider keys credentials (request: TokenRequest) verifier =
+    let private signIn (application: Application) link keys credentials (request: TokenRequest) verifier =
         effect {
-            match! Provider.exchangeCode provider credentials (Secret.create request.Code) verifier request.RedirectUri with
+            match! exchangeCode link credentials (Secret.create request.Code) verifier request.RedirectUri with
             | Error refusal -> return anonymous (Error(refusalFor CodeStep refusal))
             | Ok grant ->
-                match! Provider.identify provider grant.AccessToken with
+                match! identify link grant.AccessToken with
                 | Error refusal ->
-                    return! withPrincipal None (discard provider credentials grant.AccessToken (refusalFor IdentityStep refusal))
+                    return! withPrincipal None (discard link credentials grant.AccessToken (refusalFor IdentityStep refusal))
                 | Ok identity ->
                     let bound = GrantBinding.bind keys credentials application.Id grant
                     let principal = Identity.principal identity
@@ -209,38 +224,38 @@ module Exchange =
                     return!
                         withPrincipal
                             principal
-                            (admitted application provider keys credentials grant principal Default (fun view -> SignedIn(bound, identity, view)))
+                            (admitted application link keys credentials grant principal Default (fun view -> SignedIn(bound, identity, view)))
         }
 
     /// Refreshes a grant only through the application that issued it
     /// (FID-AUZ-009), and keeps it only while it can still read the required
     /// repository (FID-AUZ-008). A token not bound to the application is
     /// refused as `refresh_rejected` before the provider is called.
-    let private renew (configuration: Configuration) (application: Application) provider keys credentials (request: RefreshRequest) =
+    let private renew (configuration: Configuration) (application: Application) link keys credentials (request: RefreshRequest) =
         match GrantBinding.refreshable configuration.UnboundGrants keys credentials application.Id request.RefreshToken with
         | None -> Done(anonymous (Error Refusal.RefreshRejected))
         | Some refreshToken ->
             effect {
-                match! Provider.refresh provider credentials refreshToken with
+                match! refresh link credentials refreshToken with
                 | Error refusal -> return anonymous (Error(refusalFor RefreshStep refusal))
                 | Ok grant ->
                     let bound = GrantBinding.bind keys credentials application.Id grant
 
-                    match! principalFor application provider grant.AccessToken with
+                    match! principalFor application link grant.AccessToken with
                     | Error refusal ->
-                        return! withPrincipal None (discard provider credentials grant.AccessToken (refusalFor IdentityStep refusal))
+                        return! withPrincipal None (discard link credentials grant.AccessToken (refusalFor IdentityStep refusal))
                     | Ok principal ->
                         return!
                             withPrincipal
                                 principal
-                                (admitted application provider keys credentials grant principal (Keep request.Tenant) (fun view -> Refreshed(bound, view)))
+                                (admitted application link keys credentials grant principal (Keep request.Tenant) (fun view -> Refreshed(bound, view)))
             }
 
     /// Revokes an access token only for the application it was issued
     /// through (FID-AUZ-009).
-    let private revokeBound (configuration: Configuration) (application: Application) provider keys credentials (request: RevokeRequest) =
+    let private revokeBound (configuration: Configuration) (application: Application) link keys credentials (request: RevokeRequest) =
         if GrantBinding.revocable configuration.UnboundGrants keys credentials application.Id request.AccessToken request.RefreshToken then
-            Provider.revoke provider credentials (Secret.create request.AccessToken)
+            revoke link credentials (Secret.create request.AccessToken)
             |> map (Result.map (fun () -> Revoked) >> Result.mapError (refusalFor RevocationStep))
             |> withPrincipal None
         else
@@ -252,11 +267,11 @@ module Exchange =
     /// with a bound access token and refresh token pair this application
     /// issued: anything else is refused as `grant_not_bound` before the
     /// provider is called. Stateless: nothing is recorded here.
-    let private revokeWholeGrant (application: Application) provider keys credentials (request: RevokeRequest) =
+    let private revokeWholeGrant (application: Application) link keys credentials (request: RevokeRequest) =
         match request.RefreshToken with
         | Some refreshToken when GrantBinding.owns keys credentials application.Id request.AccessToken refreshToken ->
-            if provider.Capabilities.Contains GrantRevocation then
-                Provider.revokeGrant provider credentials (Secret.create request.AccessToken)
+            if link.Provider.Capabilities.Contains GrantRevocation then
+                revokeGrant link credentials (Secret.create request.AccessToken)
                 |> map (Result.map (fun () -> GrantRevoked) >> Result.mapError (refusalFor GrantStep))
                 |> withPrincipal None
             else
@@ -268,7 +283,7 @@ module Exchange =
     /// belong to this application's grant; an organization the person is not a
     /// member of, or the application does not serve, is denied without any
     /// repository being contacted (FID-ORG-003, FID-ORG-007).
-    let private switch (configuration: Configuration) (application: Application) provider keys credentials (request: SwitchRequest) =
+    let private switch (configuration: Configuration) (application: Application) link keys credentials (request: SwitchRequest) =
         match OrganizationKey.parse request.Organization with
         | _ when application.Tenants.IsEmpty -> Done(anonymous (Error OrganizationAccessDenied))
         | _ when not (GrantBinding.revocable configuration.UnboundGrants keys credentials application.Id request.AccessToken request.RefreshToken) ->
@@ -279,20 +294,21 @@ module Exchange =
             let token = Secret.create request.AccessToken
 
             effect {
-                match! Provider.identify provider token with
+                match! identify link token with
                 | Error refusal -> return anonymous (Error(refusalFor IdentityStep refusal))
                 | Ok identity ->
                     let principal = Identity.principal identity
 
-                    match! tenancy application provider keys credentials token principal (Switch organization) with
+                    match! tenancy application link keys credentials token principal (Switch organization) with
                     | Ok(Some view) -> return { Result = Ok(Switched view); Principal = principal }
                     | Ok None -> return { Result = Error OrganizationAccessDenied; Principal = principal }
                     | Error refusal -> return { Result = Error refusal; Principal = principal }
             }
 
-    /// Runs one operation and says whom it concerned. `origin` is the
-    /// request's `Origin` header.
-    let runAudited (configuration: Configuration) (origin: string option) (operation: Operation) : Effect<Audited> =
+    /// Runs one operation whose provider calls must meet `deadline`.
+    let private runBy (deadline: Deadline) (configuration: Configuration) (origin: string option) (operation: Operation) : Effect<Audited> =
+        let link provider = { Provider = provider; Deadline = deadline }
+
         match operation with
         | ExchangeCode request ->
             let prepared =
@@ -305,27 +321,33 @@ module Exchange =
             match prepared with
             | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client, verifier) ->
-                withCredentials configuration client (fun keys credentials -> signIn application provider keys credentials request verifier)
+                withCredentials configuration client (fun keys credentials -> signIn application (link provider) keys credentials request verifier)
         | RefreshTokens request ->
             match validated configuration origin request.Application with
             | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
-                withCredentials configuration client (fun keys credentials -> renew configuration application provider keys credentials request)
+                withCredentials configuration client (fun keys credentials -> renew configuration application (link provider) keys credentials request)
         | RevokeToken request ->
             match validated configuration origin request.Application with
             | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
-                withCredentials configuration client (fun keys credentials -> revokeBound configuration application provider keys credentials request)
+                withCredentials configuration client (fun keys credentials -> revokeBound configuration application (link provider) keys credentials request)
         | SwitchOrganization request ->
             match validated configuration origin request.Application with
             | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
-                withCredentials configuration client (fun keys credentials -> switch configuration application provider keys credentials request)
+                withCredentials configuration client (fun keys credentials -> switch configuration application (link provider) keys credentials request)
         | RevokeGrant request ->
             match validated configuration origin request.Application with
             | Error refusal -> Done(anonymous (Error refusal))
             | Ok(application, provider, client) ->
-                withCredentials configuration client (fun keys credentials -> revokeWholeGrant application provider keys credentials request)
+                withCredentials configuration client (fun keys credentials -> revokeWholeGrant application (link provider) keys credentials request)
+
+    /// Runs one operation and says whom it concerned. `origin` is the
+    /// request's `Origin` header. The request's time budget starts now and
+    /// bounds every provider call it makes (FIDES-LAMBDA-TIMEOUT).
+    let runAudited (configuration: Configuration) (origin: string option) (operation: Operation) : Effect<Audited> =
+        Effect.now |> Effect.bind (fun started -> runBy (Deadline.start configuration.Budget started) configuration origin operation)
 
     /// Runs one operation. `origin` is the request's `Origin` header.
     let run (configuration: Configuration) (origin: string option) (operation: Operation) : Effect<Result<Outcome, Refusal>> =

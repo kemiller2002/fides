@@ -1,0 +1,264 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="b5ab9538-be88-4ecd-a854-72f526732a9a" name="@vm 2026-12-08 10:39:04" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-08T10:39:04.5725466+00:00" queuing="2026-12-08T10:39:04.5725466+00:00" start="2026-12-08T10:39:02.0622674+00:00" finish="2026-12-08T10:39:04.7283392+00:00" />
+  <TestSettings name="default" id="1081c72d-849e-4115-9d2c-669cd704fbef">
+    <Deployment runDeploymentRoot="_vm_2026-12-08_10_39_04" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="e696d2c3-1bb1-4dd0-8ead-36eb3bec8e47" testId="a761488a-e662-8032-8ee7-cad459afd912" testName="Fides.Tests.ExchangeBudgetTests.a budget must be strictly below the hosting timeout(total: 14999, host: 15, fits: True)" computerName="vm" duration="00:00:00.0045796" startTime="2026-12-08T10:39:04.5104751+00:00" endTime="2026-12-08T10:39:04.5104751+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e696d2c3-1bb1-4dd0-8ead-36eb3bec8e47" />
+    <UnitTestResult executionId="d8cd680c-0d90-4577-8e9d-03efd36ef26b" testId="33e51391-d435-207b-d657-a25308c4ae30" testName="Fides.Tests.ExchangeBudgetTests.a budget must be strictly below the hosting timeout(total: 20000, host: 15, fits: False)" computerName="vm" duration="00:00:00.0000076" startTime="2026-12-08T10:39:04.5105343+00:00" endTime="2026-12-08T10:39:04.5105344+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d8cd680c-0d90-4577-8e9d-03efd36ef26b" />
+    <UnitTestResult executionId="b57d3f38-1a2e-4619-a82d-8401473d6cc4" testId="3e22f994-48b7-acac-1ef7-82b441557e36" testName="Fides.Tests.ExchangeBudgetTests.a configuration without exchangeBudget gets the safe default" computerName="vm" duration="00:00:00.0004975" startTime="2026-12-08T10:39:04.4583239+00:00" endTime="2026-12-08T10:39:04.4583240+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b57d3f38-1a2e-4619-a82d-8401473d6cc4" />
+    <UnitTestResult executionId="60712c0e-0663-4048-910d-5469e5d5e121" testId="d7c78d73-0e5a-2b30-67f7-4bcfc41816a7" testName="Fides.Tests.ExchangeBudgetTests.a slow call after the token was issued is cut off at the budget and the token is revoked" computerName="vm" duration="00:00:00.0052400" startTime="2026-12-08T10:39:04.5109293+00:00" endTime="2026-12-08T10:39:04.5109294+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="60712c0e-0663-4048-910d-5469e5d5e121">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Values differ
+Expected: Some(provider_unavailable)
+Actual:   null</Message>
+          <StackTrace>   at Fides.Tests.ExchangeBudgetTests.a slow call after the token was issued is cut off at the budget and the token is revoked() in /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs:line 130
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="5db52bdd-b11a-4d73-89b0-ce76594124f8" testId="39f81942-4065-1846-1016-ee634e0dd77c" testName="Fides.Tests.ExchangeBudgetTests.a budget must be strictly below the hosting timeout(total: 12000, host: 15, fits: True)" computerName="vm" duration="00:00:00.0003263" startTime="2026-12-08T10:39:04.5105035+00:00" endTime="2026-12-08T10:39:04.5105035+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5db52bdd-b11a-4d73-89b0-ce76594124f8" />
+    <UnitTestResult executionId="5b128501-f83a-41e2-ba50-2a1f3b3ba142" testId="55e2f8f1-d869-face-8a2a-0ac11f7735fd" testName="Fides.Tests.ExchangeBudgetTests.a budget spent before any provider call answers provider_unavailable and calls nothing" computerName="vm" duration="00:00:00.1117741" startTime="2026-12-08T10:39:04.4524379+00:00" endTime="2026-12-08T10:39:04.4524380+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5b128501-f83a-41e2-ba50-2a1f3b3ba142">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Values differ
+Expected: 503
+Actual:   200</Message>
+          <StackTrace>   at Fides.Tests.ExchangeBudgetTests.a budget spent before any provider call answers provider_unavailable and calls nothing() in /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs:line 92
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="2f85f6ad-683e-4f2f-b525-15fb72e50497" testId="a9f62143-79c2-5e98-a87e-57bbeb79ddb8" testName="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: 12000, reserve: 0, perCall: 10000, reason: &quot;revocationReserveMs&quot;)" computerName="vm" duration="00:00:00.0005713" startTime="2026-12-08T10:39:04.3417848+00:00" endTime="2026-12-08T10:39:04.3417848+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2f85f6ad-683e-4f2f-b525-15fb72e50497" />
+    <UnitTestResult executionId="9408daf6-94c1-4f32-81c6-f92027d53c28" testId="7c9e61d8-6d5f-3a03-0613-a9373662193d" testName="Fides.Tests.ExchangeBudgetTests.a budget spent before a token was issued answers provider_unavailable and revokes nothing" computerName="vm" duration="00:00:00.0052201" startTime="2026-12-08T10:39:04.4582512+00:00" endTime="2026-12-08T10:39:04.4582513+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9408daf6-94c1-4f32-81c6-f92027d53c28">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Values differ
+Expected: Some(provider_unavailable)
+Actual:   null</Message>
+          <StackTrace>   at Fides.Tests.ExchangeBudgetTests.a budget spent before a token was issued answers provider_unavailable and revokes nothing() in /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs:line 101
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="86d57f21-54e8-4c49-b4bb-8b4b9b83a55d" testId="c0c09f38-eb64-e452-408e-3a2da5139c2c" testName="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: 3000, reserve: 3000, perCall: 10000, reason: &quot;revocationReserveMs&quot;)" computerName="vm" duration="00:00:00.0000761" startTime="2026-12-08T10:39:04.3423860+00:00" endTime="2026-12-08T10:39:04.3423861+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="86d57f21-54e8-4c49-b4bb-8b4b9b83a55d" />
+    <UnitTestResult executionId="9dcc079f-251d-4cbb-8665-1620a2451703" testId="13b7f0ad-11c0-211a-dd3c-7fc0ec363c9e" testName="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: -1, reserve: 3000, perCall: 10000, reason: &quot;totalMs&quot;)" computerName="vm" duration="00:00:00.0000747" startTime="2026-12-08T10:39:04.3423621+00:00" endTime="2026-12-08T10:39:04.3423621+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9dcc079f-251d-4cbb-8665-1620a2451703" />
+    <UnitTestResult executionId="35eaaa33-1cae-4ed2-9afa-50b32961702a" testId="8d62672f-ecac-6815-e040-14e2ed79c0a7" testName="Fides.Tests.ExchangeBudgetTests.a budget spent after a token was issued revokes the token within the reserve and answers provider_unavailable" computerName="vm" duration="00:00:00.0009328" startTime="2026-12-08T10:39:04.5112191+00:00" endTime="2026-12-08T10:39:04.5112192+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="35eaaa33-1cae-4ed2-9afa-50b32961702a">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Values differ
+Expected: Some(provider_unavailable)
+Actual:   null</Message>
+          <StackTrace>   at Fides.Tests.ExchangeBudgetTests.a budget spent after a token was issued revokes the token within the reserve and answers provider_unavailable() in /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs:line 115
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="629b5079-eb1e-4a5c-a3ea-0e654ec80686" testId="aef75844-eda5-cd18-d95d-09a051e2e491" testName="Fides.Tests.ExchangeBudgetTests.the per-call timeout caps a call when the budget leaves more" computerName="vm" duration="00:00:00.0013996" startTime="2026-12-08T10:39:04.5106005+00:00" endTime="2026-12-08T10:39:04.5106006+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="629b5079-eb1e-4a5c-a3ea-0e654ec80686" />
+    <UnitTestResult executionId="23e26277-6ecd-4436-a664-d0de14f53432" testId="029eb181-4c90-8666-8639-cd66f7d461ad" testName="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: 3000, reserve: 4000, perCall: 10000, reason: &quot;revocationReserveMs&quot;)" computerName="vm" duration="00:00:00.1199264" startTime="2026-12-08T10:39:04.3230358+00:00" endTime="2026-12-08T10:39:04.3230524+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="23e26277-6ecd-4436-a664-d0de14f53432" />
+    <UnitTestResult executionId="cb379149-2d2f-4e46-96b6-367824f82433" testId="6a810d1e-5c28-f2a7-16cc-3d029440d43f" testName="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: 12000, reserve: 3000, perCall: 0, reason: &quot;providerCallMs&quot;)" computerName="vm" duration="00:00:00.0000977" startTime="2026-12-08T10:39:04.3423245+00:00" endTime="2026-12-08T10:39:04.3423246+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cb379149-2d2f-4e46-96b6-367824f82433" />
+    <UnitTestResult executionId="dd54f806-db91-414f-91ff-77a305fec193" testId="53fec0f2-87db-4c69-ea16-62d989d76f9c" testName="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: 0, reserve: 0, perCall: 10000, reason: &quot;totalMs&quot;)" computerName="vm" duration="00:00:00.0000761" startTime="2026-12-08T10:39:04.3424135+00:00" endTime="2026-12-08T10:39:04.3424135+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dd54f806-db91-414f-91ff-77a305fec193" />
+    <UnitTestResult executionId="2e05d912-8ed0-497a-826a-088b0e9f8739" testId="5743e1d6-f912-9ca8-f9c2-60500957bb71" testName="Fides.Tests.ExchangeBudgetTests.each provider call receives the smaller of the per-call timeout and the budget left" computerName="vm" duration="00:00:00.0103991" startTime="2026-12-08T10:39:04.5103961+00:00" endTime="2026-12-08T10:39:04.5103962+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2e05d912-8ed0-497a-826a-088b0e9f8739">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Collections differ
+Expected: [Some(00:00:09), Some(00:00:07), Some(00:00:05)]
+Actual:   [null, null, null]</Message>
+          <StackTrace>   at Fides.Tests.ExchangeBudgetTests.each provider call receives the smaller of the per-call timeout and the budget left() in /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs:line 144
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="a37b41db-6e1e-4d68-9d87-e4591307158f" testId="9164f49d-5c41-acaa-1ed4-70ac99877d78" testName="Fides.Tests.ExchangeBudgetTests.a sign-in within the budget succeeds with every call bounded" computerName="vm" duration="00:00:00.0009250" startTime="2026-12-08T10:39:04.5115009+00:00" endTime="2026-12-08T10:39:04.5115010+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a37b41db-6e1e-4d68-9d87-e4591307158f">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Collections differ
+Expected: [Some(00:00:09), Some(00:00:08)]
+Actual:   [null, null]</Message>
+          <StackTrace>   at Fides.Tests.ExchangeBudgetTests.a sign-in within the budget succeeds with every call bounded() in /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs:line 152
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="ab61a853-ad66-4802-a2b3-b7806820b331" testId="69863552-2da0-36ad-fe04-37ec64bd1aa1" testName="Fides.Tests.ExchangeBudgetTests.a budget must be strictly below the hosting timeout(total: 15000, host: 15, fits: False)" computerName="vm" duration="00:00:00.0000024" startTime="2026-12-08T10:39:04.5105666+00:00" endTime="2026-12-08T10:39:04.5105667+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ab61a853-ad66-4802-a2b3-b7806820b331" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.a budget must be strictly below the hosting timeout(total: 15000, host: 15, fits: False)" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="69863552-2da0-36ad-fe04-37ec64bd1aa1">
+      <Execution id="ab61a853-ad66-4802-a2b3-b7806820b331" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="a budget must be strictly below the hosting timeout" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: 3000, reserve: 4000, perCall: 10000, reason: &quot;revocationReserveMs&quot;)" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="029eb181-4c90-8666-8639-cd66f7d461ad">
+      <Execution id="23e26277-6ecd-4436-a664-d0de14f53432" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="an unusable exchangeBudget is refused with a reason" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.a budget must be strictly below the hosting timeout(total: 20000, host: 15, fits: False)" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="33e51391-d435-207b-d657-a25308c4ae30">
+      <Execution id="d8cd680c-0d90-4577-8e9d-03efd36ef26b" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="a budget must be strictly below the hosting timeout" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.a budget spent after a token was issued revokes the token within the reserve and answers provider_unavailable" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="8d62672f-ecac-6815-e040-14e2ed79c0a7">
+      <Execution id="35eaaa33-1cae-4ed2-9afa-50b32961702a" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="a budget spent after a token was issued revokes the token within the reserve and answers provider_unavailable" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.a budget spent before a token was issued answers provider_unavailable and revokes nothing" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="7c9e61d8-6d5f-3a03-0613-a9373662193d">
+      <Execution id="9408daf6-94c1-4f32-81c6-f92027d53c28" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="a budget spent before a token was issued answers provider_unavailable and revokes nothing" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.a slow call after the token was issued is cut off at the budget and the token is revoked" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="d7c78d73-0e5a-2b30-67f7-4bcfc41816a7">
+      <Execution id="60712c0e-0663-4048-910d-5469e5d5e121" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="a slow call after the token was issued is cut off at the budget and the token is revoked" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.a budget must be strictly below the hosting timeout(total: 14999, host: 15, fits: True)" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="a761488a-e662-8032-8ee7-cad459afd912">
+      <Execution id="e696d2c3-1bb1-4dd0-8ead-36eb3bec8e47" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="a budget must be strictly below the hosting timeout" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.a sign-in within the budget succeeds with every call bounded" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="9164f49d-5c41-acaa-1ed4-70ac99877d78">
+      <Execution id="a37b41db-6e1e-4d68-9d87-e4591307158f" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="a sign-in within the budget succeeds with every call bounded" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.a budget must be strictly below the hosting timeout(total: 12000, host: 15, fits: True)" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="39f81942-4065-1846-1016-ee634e0dd77c">
+      <Execution id="5db52bdd-b11a-4d73-89b0-ce76594124f8" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="a budget must be strictly below the hosting timeout" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: -1, reserve: 3000, perCall: 10000, reason: &quot;totalMs&quot;)" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="13b7f0ad-11c0-211a-dd3c-7fc0ec363c9e">
+      <Execution id="9dcc079f-251d-4cbb-8665-1620a2451703" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="an unusable exchangeBudget is refused with a reason" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.a budget spent before any provider call answers provider_unavailable and calls nothing" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="55e2f8f1-d869-face-8a2a-0ac11f7735fd">
+      <Execution id="5b128501-f83a-41e2-ba50-2a1f3b3ba142" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="a budget spent before any provider call answers provider_unavailable and calls nothing" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.the per-call timeout caps a call when the budget leaves more" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="aef75844-eda5-cd18-d95d-09a051e2e491">
+      <Execution id="629b5079-eb1e-4a5c-a3ea-0e654ec80686" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="the per-call timeout caps a call when the budget leaves more" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: 3000, reserve: 3000, perCall: 10000, reason: &quot;revocationReserveMs&quot;)" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="c0c09f38-eb64-e452-408e-3a2da5139c2c">
+      <Execution id="86d57f21-54e8-4c49-b4bb-8b4b9b83a55d" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="an unusable exchangeBudget is refused with a reason" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.a configuration without exchangeBudget gets the safe default" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="3e22f994-48b7-acac-1ef7-82b441557e36">
+      <Execution id="b57d3f38-1a2e-4619-a82d-8401473d6cc4" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="a configuration without exchangeBudget gets the safe default" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.each provider call receives the smaller of the per-call timeout and the budget left" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="5743e1d6-f912-9ca8-f9c2-60500957bb71">
+      <Execution id="2e05d912-8ed0-497a-826a-088b0e9f8739" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="each provider call receives the smaller of the per-call timeout and the budget left" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: 12000, reserve: 3000, perCall: 0, reason: &quot;providerCallMs&quot;)" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="6a810d1e-5c28-f2a7-16cc-3d029440d43f">
+      <Execution id="cb379149-2d2f-4e46-96b6-367824f82433" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="an unusable exchangeBudget is refused with a reason" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: 0, reserve: 0, perCall: 10000, reason: &quot;totalMs&quot;)" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="53fec0f2-87db-4c69-ea16-62d989d76f9c">
+      <Execution id="dd54f806-db91-414f-91ff-77a305fec193" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="an unusable exchangeBudget is refused with a reason" />
+    </UnitTest>
+    <UnitTest name="Fides.Tests.ExchangeBudgetTests.an unusable exchangeBudget is refused with a reason(total: 12000, reserve: 0, perCall: 10000, reason: &quot;revocationReserveMs&quot;)" storage="/home/user/fides/tests/fides.tests/bin/release/net10.0/fides.tests.dll" id="a9f62143-79c2-5e98-a87e-57bbeb79ddb8">
+      <Execution id="2f85f6ad-683e-4f2f-b525-15fb72e50497" />
+      <TestMethod codeBase="/home/user/fides/tests/Fides.Tests/bin/Release/net10.0/Fides.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Fides.Tests.ExchangeBudgetTests" name="an unusable exchangeBudget is refused with a reason" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="a761488a-e662-8032-8ee7-cad459afd912" executionId="e696d2c3-1bb1-4dd0-8ead-36eb3bec8e47" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="33e51391-d435-207b-d657-a25308c4ae30" executionId="d8cd680c-0d90-4577-8e9d-03efd36ef26b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3e22f994-48b7-acac-1ef7-82b441557e36" executionId="b57d3f38-1a2e-4619-a82d-8401473d6cc4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d7c78d73-0e5a-2b30-67f7-4bcfc41816a7" executionId="60712c0e-0663-4048-910d-5469e5d5e121" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="39f81942-4065-1846-1016-ee634e0dd77c" executionId="5db52bdd-b11a-4d73-89b0-ce76594124f8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="55e2f8f1-d869-face-8a2a-0ac11f7735fd" executionId="5b128501-f83a-41e2-ba50-2a1f3b3ba142" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a9f62143-79c2-5e98-a87e-57bbeb79ddb8" executionId="2f85f6ad-683e-4f2f-b525-15fb72e50497" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7c9e61d8-6d5f-3a03-0613-a9373662193d" executionId="9408daf6-94c1-4f32-81c6-f92027d53c28" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c0c09f38-eb64-e452-408e-3a2da5139c2c" executionId="86d57f21-54e8-4c49-b4bb-8b4b9b83a55d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="13b7f0ad-11c0-211a-dd3c-7fc0ec363c9e" executionId="9dcc079f-251d-4cbb-8665-1620a2451703" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8d62672f-ecac-6815-e040-14e2ed79c0a7" executionId="35eaaa33-1cae-4ed2-9afa-50b32961702a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="aef75844-eda5-cd18-d95d-09a051e2e491" executionId="629b5079-eb1e-4a5c-a3ea-0e654ec80686" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="029eb181-4c90-8666-8639-cd66f7d461ad" executionId="23e26277-6ecd-4436-a664-d0de14f53432" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6a810d1e-5c28-f2a7-16cc-3d029440d43f" executionId="cb379149-2d2f-4e46-96b6-367824f82433" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="53fec0f2-87db-4c69-ea16-62d989d76f9c" executionId="dd54f806-db91-414f-91ff-77a305fec193" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5743e1d6-f912-9ca8-f9c2-60500957bb71" executionId="2e05d912-8ed0-497a-826a-088b0e9f8739" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9164f49d-5c41-acaa-1ed4-70ac99877d78" executionId="a37b41db-6e1e-4d68-9d87-e4591307158f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="69863552-2da0-36ad-fe04-37ec64bd1aa1" executionId="ab61a853-ad66-4802-a2b3-b7806820b331" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="18" executed="18" passed="12" failed="6" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.18]   Discovering: Fides.Tests
+[xUnit.net 00:00:01.14]   Discovered:  Fides.Tests
+[xUnit.net 00:00:01.17]   Starting:    Fides.Tests
+[xUnit.net 00:00:01.53]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:01.53]       Expected: 503
+[xUnit.net 00:00:01.53]       Actual:   200
+[xUnit.net 00:00:01.53]       Stack Trace:
+[xUnit.net 00:00:01.53]         /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs(92,0): at Fides.Tests.ExchangeBudgetTests.a budget spent before any provider call answers provider_unavailable and calls nothing()
+[xUnit.net 00:00:01.53]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:01.53]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:01.53]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:01.53]       Expected: Some(provider_unavailable)
+[xUnit.net 00:00:01.53]       Actual:   null
+[xUnit.net 00:00:01.53]       Stack Trace:
+[xUnit.net 00:00:01.53]         /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs(101,0): at Fides.Tests.ExchangeBudgetTests.a budget spent before a token was issued answers provider_unavailable and revokes nothing()
+[xUnit.net 00:00:01.53]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:01.53]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:01.59]       Assert.Equal() Failure: Collections differ
+[xUnit.net 00:00:01.59]       Expected: [Some(00:00:09), Some(00:00:07), Some(00:00:05)]
+[xUnit.net 00:00:01.59]       Actual:   [null, null, null]
+[xUnit.net 00:00:01.59]       Stack Trace:
+[xUnit.net 00:00:01.59]         /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs(144,0): at Fides.Tests.ExchangeBudgetTests.each provider call receives the smaller of the per-call timeout and the budget left()
+[xUnit.net 00:00:01.59]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:01.59]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:01.59]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:01.59]       Expected: Some(provider_unavailable)
+[xUnit.net 00:00:01.59]       Actual:   null
+[xUnit.net 00:00:01.59]       Stack Trace:
+[xUnit.net 00:00:01.59]         /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs(130,0): at Fides.Tests.ExchangeBudgetTests.a slow call after the token was issued is cut off at the budget and the token is revoked()
+[xUnit.net 00:00:01.59]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:01.59]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:01.59]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:01.59]       Expected: Some(provider_unavailable)
+[xUnit.net 00:00:01.59]       Actual:   null
+[xUnit.net 00:00:01.59]       Stack Trace:
+[xUnit.net 00:00:01.59]         /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs(115,0): at Fides.Tests.ExchangeBudgetTests.a budget spent after a token was issued revokes the token within the reserve and answers provider_unavailable()
+[xUnit.net 00:00:01.59]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:01.59]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:01.59]       Assert.Equal() Failure: Collections differ
+[xUnit.net 00:00:01.59]       Expected: [Some(00:00:09), Some(00:00:08)]
+[xUnit.net 00:00:01.59]       Actual:   [null, null]
+[xUnit.net 00:00:01.59]       Stack Trace:
+[xUnit.net 00:00:01.59]         /home/user/fides/tests/Fides.Tests/ExchangeBudgetTests.fs(152,0): at Fides.Tests.ExchangeBudgetTests.a sign-in within the budget succeeds with every call bounded()
+[xUnit.net 00:00:01.59]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:01.59]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:01.59]   Finished:    Fides.Tests
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="vm" outcome="Error" timestamp="2026-12-08T10:39:04.4541980+00:00">
+        <Text>[xUnit.net 00:00:01.52]     Fides.Tests.ExchangeBudgetTests.a budget spent before any provider call answers provider_unavailable and calls nothing [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="vm" outcome="Error" timestamp="2026-12-08T10:39:04.4623103+00:00">
+        <Text>[xUnit.net 00:00:01.53]     Fides.Tests.ExchangeBudgetTests.a budget spent before a token was issued answers provider_unavailable and revokes nothing [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="vm" outcome="Error" timestamp="2026-12-08T10:39:04.5945666+00:00">
+        <Text>[xUnit.net 00:00:01.58]     Fides.Tests.ExchangeBudgetTests.each provider call receives the smaller of the per-call timeout and the budget left [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="vm" outcome="Error" timestamp="2026-12-08T10:39:04.5946157+00:00">
+        <Text>[xUnit.net 00:00:01.59]     Fides.Tests.ExchangeBudgetTests.a slow call after the token was issued is cut off at the budget and the token is revoked [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="vm" outcome="Error" timestamp="2026-12-08T10:39:04.5946894+00:00">
+        <Text>[xUnit.net 00:00:01.59]     Fides.Tests.ExchangeBudgetTests.a budget spent after a token was issued revokes the token within the reserve and answers provider_unavailable [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="vm" outcome="Error" timestamp="2026-12-08T10:39:04.5947235+00:00">
+        <Text>[xUnit.net 00:00:01.59]     Fides.Tests.ExchangeBudgetTests.a sign-in within the budget succeeds with every call bounded [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

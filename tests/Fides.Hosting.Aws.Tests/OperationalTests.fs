@@ -28,7 +28,10 @@ type private Answer =
       Events: string list }
 
 let private ports (handler: SimulatorHttpHandler) secretAvailable =
-    { Send = HttpPort.send (new HttpClient(handler)) (TimeSpan.FromSeconds 5.)
+    let client = new HttpClient(handler)
+
+    { Send = HttpPort.send client (TimeSpan.FromSeconds 5.)
+      SendWithin = fun timeout -> HttpPort.send client (min timeout (TimeSpan.FromSeconds 5.))
       ReadSecret = fun (SecretReference reference) -> Task.FromResult(if secretAvailable then Ok(Secret.create (fixtureSecretFor reference)) else Error())
       Now = fun () -> handler.World.Now }
 

@@ -12,6 +12,7 @@
     <Compile Include="Secrets.fs" />
     <Compile Include="Http.fs" />
     <Compile Include="Effect.fs" />
+    <Compile Include="Budget.fs" />
     <Compile Include="JsonRead.fs" />
     <Compile Include="JsonWrite.fs" />
     <Compile Include="Pkce.fs" />

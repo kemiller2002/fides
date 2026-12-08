@@ -29,6 +29,7 @@ let private simulated (world: World) secretAvailable =
 
     handler,
     { Send = HttpPort.send client (TimeSpan.FromSeconds 5.)
+      SendWithin = fun timeout -> HttpPort.send client (min timeout (TimeSpan.FromSeconds 5.))
       ReadSecret = fun (SecretReference reference) -> Task.FromResult(if secretAvailable then Ok(Secret.create (fixtureSecretFor reference)) else Error())
       Now = fun () -> handler.World.Now }
 

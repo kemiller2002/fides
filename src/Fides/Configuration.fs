@@ -70,6 +70,10 @@ type Configuration =
       BindingKey: SecretReference
       /// The sealed refresh cookie, when the deployment serves `/v2`.
       Cookies: CookieConfiguration option
+      /// How long one exchange request may take, end to end
+      /// (FIDES-LAMBDA-TIMEOUT). `ExchangeBudget.defaults` when the document
+      /// gives none.
+      Budget: ExchangeBudget
       Catalog: ProviderCatalog }
 
 /// Reads and validates the operator's configuration document.
@@ -329,7 +333,12 @@ module Configuration =
     /// sign grant bindings (`GrantBinding.BindingKeys`). `sealingKey` and
     /// `exchangeOrigin` are optional and given together: they switch on wire
     /// `/v2`, the sealed refresh cookie (`CookieSeal.SealingKeys`), for the
-    /// applications on the exchange's own site.
+    /// applications on the exchange's own site. `exchangeBudget` is optional
+    /// (`{"totalMs": 12000, "revocationReserveMs": 3000, "providerCallMs":
+    /// 10000}`, each member defaulting to `ExchangeBudget.defaults`): one
+    /// request's whole time, the end of it kept for revoking an issued token,
+    /// and the longest single provider call. The host checks `totalMs`
+    /// against its own timeout.
     let parse (catalog: ProviderCatalog) (document: string) : Result<Configuration, string list> =
         let read root =
             let allowLoopback = JsonRead.bool "allowLoopback" root |> Option.defaultValue false
@@ -356,12 +365,36 @@ module Configuration =
                 | _ ->
                     Error [ "sealingKey (a secret-store reference to the cookie sealing keys) and exchangeOrigin (the exchange's own https origin) are given together, or neither" ]
 
-            match collect (fromProviders @ fromClients), unbound, bindingKey, cookies with
-            | Error e, _, _, _
-            | _, Error e, _, _
-            | _, _, Error e, _
-            | _, _, _, Error e -> Some(Error e)
-            | Ok clients, Ok unbound, Ok bindingKey, Ok cookies ->
+            let budget =
+                let defaults = ExchangeBudget.defaults
+
+                match JsonRead.child "exchangeBudget" root with
+                | None when JsonRead.has "exchangeBudget" root -> Error [ "exchangeBudget must be an object" ]
+                | None -> Ok defaults
+                | Some element ->
+                    let millis name (fallback: TimeSpan) =
+                        match JsonRead.int64 name element with
+                        | Some value -> Ok(TimeSpan.FromMilliseconds(float value))
+                        | None when JsonRead.has name element -> Error [ $"exchangeBudget.{name} must be a whole number of milliseconds" ]
+                        | None -> Ok fallback
+
+                    match millis "totalMs" defaults.Total, millis "revocationReserveMs" defaults.RevocationReserve, millis "providerCallMs" defaults.PerCall with
+                    | Ok total, Ok reserve, Ok perCall ->
+                        let budget = { Total = total; RevocationReserve = reserve; PerCall = perCall }
+
+                        match ExchangeBudget.problems budget with
+                        | [] -> Ok budget
+                        | problems -> Error problems
+                    | total, reserve, perCall ->
+                        Error([ total; reserve; perCall ] |> List.collect (function Error e -> e | Ok _ -> []))
+
+            match collect (fromProviders @ fromClients), unbound, bindingKey, cookies, budget with
+            | Error e, _, _, _, _
+            | _, Error e, _, _, _
+            | _, _, Error e, _, _
+            | _, _, _, Error e, _
+            | _, _, _, _, Error e -> Some(Error e)
+            | Ok clients, Ok unbound, Ok bindingKey, Ok cookies, Ok budget ->
                 let twice =
                     clients |> List.countBy fst |> List.filter (fun (_, n) -> n > 1) |> List.map (fun (name, _) -> $"client '{name}' is defined twice")
 
@@ -393,6 +426,7 @@ module Configuration =
                                   UnboundGrants = unbound
                                   BindingKey = bindingKey
                                   Cookies = cookies
+                                  Budget = budget
                                   Catalog = catalog }
                         )
                     | problems -> Some(Error problems)

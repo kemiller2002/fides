@@ -9,12 +9,21 @@ open Amazon.Lambda.Serialization.SystemTextJson
 open Amazon.SecretsManager
 open Fides.Hosting
 
-/// Starts the Lambda runtime loop. An invalid configuration stops the function
-/// at initialisation with the problems on standard error, so a bad deployment
-/// fails visibly instead of answering requests.
+/// Starts the Lambda runtime loop. An invalid configuration, including an
+/// exchange time budget that does not end before the function's declared
+/// timeout, stops the function at initialisation with the problems on
+/// standard error, so a bad deployment fails visibly instead of answering
+/// requests.
 [<EntryPoint>]
 let main _ =
-    match Host.configuration (Environment.GetEnvironmentVariable Function.ConfigurationVariable |> Option.ofObj) with
+    let variable name = Environment.GetEnvironmentVariable name |> Option.ofObj
+
+    let configuration =
+        Function.hostTimeout (variable Function.TimeoutVariable)
+        |> Result.mapError List.singleton
+        |> Result.bind (fun timeout -> Host.configurationWithin timeout (variable Function.ConfigurationVariable))
+
+    match configuration with
     | Error problems ->
         eprintfn "Fides configuration is invalid: %s" (String.concat "; " problems)
         1

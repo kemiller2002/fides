@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 75,
+  "nextSeq": 76,
   "items": [
     {
       "id": "WI-0001",
@@ -1711,6 +1711,27 @@
       "attachments": [],
       "createdAt": "2026-12-08T10:15:01.420Z",
       "updatedAt": "2026-12-08T10:17:58Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0075",
+      "title": "Bound each exchange request by an end-to-end time budget below the hosting timeout, revoking an issued token within a reserved margin (FIDES-LAMBDA-TIMEOUT); correct AWS.md GitHub App organization permission for tenanted apps",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "complete",
+      "attachments": [],
+      "createdAt": "2026-12-08T10:31:24.248Z",
+      "updatedAt": "2026-12-08T10:43:31.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

@@ -46,6 +46,7 @@ let private realExchange (request: Service.HostRequest) : Answer =
 
     let ports =
         { Send = fun _ -> Task.FromResult(HttpOutcome.Failed TransportFailure.Unreachable)
+          SendWithin = fun _ _ -> Task.FromResult(HttpOutcome.Failed TransportFailure.Unreachable)
           ReadSecret = fun (SecretReference reference) -> Task.FromResult(Ok(Secret.create (fixtureSecretFor reference)))
           Now = fun () -> epoch }
 

@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-12-08T10:17:58Z",
+  "updatedAt": "2026-12-08T10:43:31.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -2112,6 +2112,68 @@
         }
       },
       "completedAt": "2026-12-08T10:17:58Z"
+    },
+    {
+      "id": "WI-0075",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides/Budget.fs"
+        },
+        {
+          "type": "implementation",
+          "path": "src/Fides/Exchange.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/ExchangeBudgetTests.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Hosting.Aws.Tests/BudgetHostingTests.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/results/WI-0075/after-fides.tests.trx"
+        },
+        {
+          "type": "tests",
+          "path": "tests/results/WI-0075/after-fides.hosting.aws.tests.trx"
+        },
+        {
+          "type": "tests",
+          "path": "tests/results/WI-0075/before-red-phase.trx"
+        }
+      ],
+      "updatedAt": "2026-12-08T10:43:31.000Z",
+      "telemetryExecutionIds": [
+        "EXE-20261208T103131606Z-5894711f"
+      ],
+      "latestCheckpoint": {
+        "id": "d504345a6fd9750e086cc758",
+        "recordedAt": "2026-12-08T10:43:29.000Z",
+        "executionId": "EXE-20261208T103131606Z-5894711f",
+        "repository": "fides",
+        "branch": "claude/fides-exchange-time-budget",
+        "commit": "bae141a7701c84f2afca8599c54c8f1c3e4e7a95",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides.git"
+        },
+        "remoteBranch": "claude/fides-exchange-time-budget",
+        "remoteCommit": "bae141a7701c84f2afca8599c54c8f1c3e4e7a95",
+        "summary": "Exchange time budget implemented and tested (783/783 pass); AWS doc permission note cited",
+        "nextAction": "Complete WI-0075, registry build, validate, open draft PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-08T10:43:31.000Z",
+      "conclusion": "Each exchange request runs under one end-to-end budget below the hosting timeout; issued tokens are revoked within a reserve when the budget runs out."
     }
   ]
 }

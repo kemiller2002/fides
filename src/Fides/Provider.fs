@@ -211,45 +211,59 @@ type IdentityProvider =
       MembershipsRequest: AccessToken -> ProviderRequest
       ReadMemberships: HttpOutcome -> Result<Membership list, ProviderRefusal> }
 
-/// Provider operations as effects, the same for every provider.
+/// How a provider request is sent: `Effect.send`, or within a time budget
+/// (`Deadline.flow`, `Deadline.revocation`).
+type Transport = ProviderRequest -> Effect<HttpOutcome>
+
+/// Provider operations as effects, the same for every provider. Each has a
+/// `Via` form that sends through a given transport, such as one bounded by
+/// the request's time budget (FIDES-LAMBDA-TIMEOUT).
 module Provider =
     open Effect
 
-    let private withNow (read: DateTimeOffset -> HttpOutcome -> 'a) request =
+    let private withNow (transport: Transport) (read: DateTimeOffset -> HttpOutcome -> 'a) request =
         effect {
-            let! outcome = send request
+            let! outcome = transport request
             let! now = now
             return read now outcome
         }
 
     /// Exchange an authorization code for tokens.
-    let exchangeCode (provider: IdentityProvider) credentials code verifier redirectUri =
-        provider.CodeExchange credentials code verifier redirectUri |> withNow provider.ReadTokenGrant
+    let exchangeCodeVia (transport: Transport) (provider: IdentityProvider) credentials code verifier redirectUri =
+        provider.CodeExchange credentials code verifier redirectUri |> withNow transport provider.ReadTokenGrant
 
     /// Exchange a refresh token for a new pair.
-    let refresh (provider: IdentityProvider) credentials refreshToken =
-        provider.Refresh credentials refreshToken |> withNow provider.ReadTokenGrant
+    let refreshVia (transport: Transport) (provider: IdentityProvider) credentials refreshToken =
+        provider.Refresh credentials refreshToken |> withNow transport provider.ReadTokenGrant
 
     /// Resolve who the token belongs to.
-    let identify (provider: IdentityProvider) accessToken =
-        provider.IdentityRequest accessToken |> send |> map provider.ReadIdentity
+    let identifyVia (transport: Transport) (provider: IdentityProvider) accessToken =
+        provider.IdentityRequest accessToken |> transport |> map provider.ReadIdentity
 
     /// Revoke a token at the provider.
-    let revoke (provider: IdentityProvider) credentials accessToken =
-        provider.Revocation credentials accessToken |> send |> map provider.ReadRevocation
+    let revokeVia (transport: Transport) (provider: IdentityProvider) credentials accessToken =
+        provider.Revocation credentials accessToken |> transport |> map provider.ReadRevocation
 
     /// Revoke the whole grant the token belongs to at the provider.
-    let revokeGrant (provider: IdentityProvider) credentials accessToken =
-        provider.GrantRevocationRequest credentials accessToken |> send |> map provider.ReadGrantRevocation
+    let revokeGrantVia (transport: Transport) (provider: IdentityProvider) credentials accessToken =
+        provider.GrantRevocationRequest credentials accessToken |> transport |> map provider.ReadGrantRevocation
 
     /// Whether the token can read a repository.
-    let repositoryAccess (provider: IdentityProvider) accessToken repository =
-        provider.RepositoryAccessRequest accessToken repository |> send |> map provider.ReadRepositoryAccess
+    let repositoryAccessVia (transport: Transport) (provider: IdentityProvider) accessToken repository =
+        provider.RepositoryAccessRequest accessToken repository |> transport |> map provider.ReadRepositoryAccess
 
     /// The organizations the token's person belongs to, asked of the provider
     /// with the person's own token alone (FID-ORG-002, FID-DATA-008).
-    let memberships (provider: IdentityProvider) accessToken =
-        provider.MembershipsRequest accessToken |> send |> map provider.ReadMemberships
+    let membershipsVia (transport: Transport) (provider: IdentityProvider) accessToken =
+        provider.MembershipsRequest accessToken |> transport |> map provider.ReadMemberships
+
+    let exchangeCode provider = exchangeCodeVia send provider
+    let refresh provider = refreshVia send provider
+    let identify provider = identifyVia send provider
+    let revoke provider = revokeVia send provider
+    let revokeGrant provider = revokeGrantVia send provider
+    let repositoryAccess provider = repositoryAccessVia send provider
+    let memberships provider = membershipsVia send provider
 
 /// The providers an exchange or client can use, by id. Adding a provider adds
 /// an entry here and changes nothing in the applications (FID-PRV-004).
