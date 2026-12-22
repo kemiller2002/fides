@@ -1,7 +1,7 @@
 {
   "schema": "praxis.inbox-claim/1",
   "claimId": "INPUT-c841d5e2973613ed",
-  "state": "claimed",
+  "state": "completed",
   "source": {
     "path": ".praxis/inbox/documents/2026-12-22-centralized-fides-launch-priority.md",
     "fileName": "2026-12-22-centralized-fides-launch-priority.md",
@@ -52,7 +52,7 @@
     }
   ],
   "noDerivationReason": null,
-  "closedAt": null,
+  "closedAt": "2026-12-22T17:05:22.176Z",
   "releaseReason": null,
   "rejectionReason": null
 }
