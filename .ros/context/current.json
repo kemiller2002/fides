@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-12-22T16:25:28.000Z",
+  "updatedAt": "2026-12-22T17:16:45.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -2178,10 +2178,27 @@
     {
       "id": "WI-0076",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-22T16:25:28.000Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides.Authority/Authority.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/results/WI-0076/fides.tests.trx"
+        },
+        {
+          "type": "tests",
+          "path": "tests/results/WI-0076/fides.hosting.aws.tests.trx"
+        },
+        {
+          "type": "tests",
+          "path": "tests/results/WI-0076/central-browser-chromium.trx"
+        }
+      ],
+      "updatedAt": "2026-12-22T17:16:45.000Z",
       "telemetryExecutionIds": [
         "EXE-20261222T162529379Z-f06412c2"
       ],
@@ -2204,7 +2221,8 @@
           "status": "verified",
           "mechanism": "git-remote-observation"
         }
-      }
+      },
+      "completedAt": "2026-12-22T17:16:45.000Z"
     }
   ]
 }
