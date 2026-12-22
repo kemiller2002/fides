@@ -83,3 +83,4 @@
 | WI-0078 | Real-browser WebAssembly verification of central sign-in, SSO and sign-out (FID-CEN-020) | captured |  | medium |
 | WI-0079 | Multi-organisation onboarding and tenant claims for the central authority (FID-CEN-021) | captured |  | medium |
 | WI-0080 | Migrate direct-exchange applications to the central authority and retire legacy grants (FID-CEN-022) | captured |  | medium |
+| WI-0081 | Let the release workflow send an already-released version to nuget.org | ready |  | medium |
