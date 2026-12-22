@@ -78,4 +78,8 @@
 | WI-0073 | Fix the review findings on fides#48 (WI-0031 screens): configuration failure retry and callback query removal, sign-in-again keeping the route after expiry and callback failure (FID-UX-015), event gating by offered recovery, strict-policy browser pass, deep-link and framing checks, Referrer-Policy guidance, state as a credential parameter (FID-UX-002, FID-UX-005, FID-UX-013, FID-UX-014) | complete |  | medium |
 | WI-0074 | GitHub rate-limit 403 on repository check and token revocation is misread as access denied / contract violation instead of provider_unavailable | complete |  | medium |
 | WI-0075 | Bound each exchange request by an end-to-end time budget below the hosting timeout, revoking an issued token within a reserved margin (FIDES-LAMBDA-TIMEOUT); correct AWS.md GitHub App organization permission for tenanted apps | complete |  | medium |
-| WI-0076 | Centralized Fides authority: one GitHub App and callback, central sessions, OIDC, client registration, server-side GitHub custody, Arca gateway, Chrona integration (issue #51, intake 2026-12-22) | ready |  | medium |
+| WI-0076 | Centralized Fides authority: one GitHub App and callback, central sessions, OIDC, client registration, server-side GitHub custody, Arca gateway, Chrona integration (issue #51, intake 2026-12-22) | active |  | medium |
+| WI-0077 | Live verification of the central authority against a real test GitHub App and AWS stack, with owner approval (FID-CEN-019, FID-DATA-009) | captured |  | medium |
+| WI-0078 | Real-browser WebAssembly verification of central sign-in, SSO and sign-out (FID-CEN-020) | captured |  | medium |
+| WI-0079 | Multi-organisation onboarding and tenant claims for the central authority (FID-CEN-021) | captured |  | medium |
+| WI-0080 | Migrate direct-exchange applications to the central authority and retire legacy grants (FID-CEN-022) | captured |  | medium |

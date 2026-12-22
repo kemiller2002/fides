@@ -22,6 +22,7 @@
     <Compile Include="DiagnosticsTests.fs" />
     <Compile Include="OperationalTests.fs" />
     <Compile Include="SmokeTestScriptTests.fs" />
+    <Compile Include="CentralAwsTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Amazon.Lambda.TestUtilities" Version="4.2.0" />

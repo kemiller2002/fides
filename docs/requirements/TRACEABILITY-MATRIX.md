@@ -117,7 +117,8 @@ satisfied by the GitHub simulator.
 | E. Application integration and UX | 1 | 12 | 0 | 1 | 1 | 15 |
 | F. Operational security | 8 | 5 | 0 | 1 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| **Total** | 75 | 32 | 8 | 9 | 7 | 131 |
+| H. Central authority | 18 | 1 | 2 | 1 | 0 | 22 |
+| **Total** | 93 | 33 | 10 | 10 | 7 | 153 |
 
 ## Summary by family and priority
 
@@ -139,7 +140,8 @@ satisfied by the GitHub simulator.
 | E. Application integration and UX | 1 | 10 | 3 | 1 | 15 |
 | F. Operational security | 3 | 10 | 1 | 0 | 14 |
 | G. Reliability and performance | 4 | 4 | 2 | 0 | 10 |
-| **Total** | 55 | 55 | 16 | 5 | 131 |
+| H. Central authority | 19 | 3 | 0 | 0 | 22 |
+| **Total** | 74 | 58 | 16 | 5 | 153 |
 
 ## Summary by change
 
@@ -161,7 +163,8 @@ satisfied by the GitHub simulator.
 | E. Application integration and UX | 0 | 0 | 15 | 15 |
 | F. Operational security | 0 | 0 | 14 | 14 |
 | G. Reliability and performance | 0 | 0 | 10 | 10 |
-| **Total** | 25 | 4 | 102 | 131 |
+| H. Central authority | 0 | 0 | 22 | 22 |
+| **Total** | 25 | 4 | 124 | 153 |
 
 ## Requirement to implementation to test
 
@@ -298,4 +301,26 @@ satisfied by the GitHub simulator.
 | FID-REL-008 | P1 | Fides.Client | implemented-verified | added | src/Fides.Client/SignIn.fs; tests/Fides.Tests/ClientTests.fs | unit | unit |
 | FID-REL-009 | P1 | Fides.Hosting | implemented-unverified | added | src/Fides.Hosting.Aws/Function.fs; infrastructure/aws/fides-exchange.template.json | none | unit, emulated-host |
 | FID-REL-010 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/FidesClient.fs; src/Fides.Client/Tokens.fs (afterUnauthorized); tests/Fides.Acceptance/Scenarios.fs (`expired-session-ou... | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-001 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Oidc.fs (authorize, callback); src/Fides.Authority/Registry.fs (callback); tests/Fides.Tests/Central/CentralOidcTests... | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-002 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Registry.fs (parseWith, clientOfOrigin); src/Fides.Authority/Oidc.fs; tests/Fides.Tests/Central/CentralOidcTests.fs (... | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-003 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Oidc.fs (discovery, authorize, token'); src/Fides.Authority/Web.fs (pairs); tests/Fides.Tests/Central/CentralOidcTest... | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-004 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Jose.fs; tests/Fides.Tests/Central/CentralOidcTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-005 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Sessions.fs; src/Fides.Authority/Oidc.fs (authorize); tests/Fides.Tests/Central/CentralSessionTests.fs; tests/Fides.T... | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-006 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Oidc.fs (callback); src/Fides.Authority/Sessions.fs (start); tests/Fides.Tests/Central/CentralSessionTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-007 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Records.fs (sealGrant, openGrant, digest); tests/Fides.Tests/Central/CentralOidcTests.fs; tests/Fides.Tests/Central/C... | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-008 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Sessions.fs (grant); tests/Fides.Tests/Central/CentralGatewayTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-009 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Oidc.fs (token'); src/Fides.Authority/Sessions.fs; tests/Fides.Tests/Central/CentralSessionTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-010 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Oidc.fs (logout, revoke); tests/Fides.Tests/Central/CentralSessionTests.fs; tests/Fides.Tests/Central/CentralGatewayT... | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-011 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Gateway.fs; tests/Fides.Tests/Central/CentralGatewayTests.fs; tests/Fides.Tests/Central/CentralClientTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-012 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Gateway.fs; src/Fides.Authority/Registry.fs (allowed); tests/Fides.Tests/Central/CentralGatewayTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-013 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Gateway.fs; tests/Fides.Tests/Central/CentralGatewayTests.fs; tests/Fides.Tests/Central/CentralSessionTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-014 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Gateway.fs (target); tests/Fides.Tests/Central/CentralGatewayTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-015 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Sessions.fs; src/Fides.Hosting.Aws/DynamoStore.fs; tests/Fides.Tests/Central/CentralSessionTests.fs; tests/Fides.Host... | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-016 | P1 | Fides.Hosting.Aws | implemented-verified | added | src/Fides.Hosting.Aws/Function.fs (startup, handleCentral); src/Fides.Hosting.Aws/DynamoStore.fs; src/Fides.Hosting.Aws/Translation.fs; t... | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-017 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/CentralClient.fs; tests/Fides.Tests/Central/CentralClientTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-018 | P0 | Fides.Hosting.Aws | implemented-verified | added | infrastructure/aws/fides-authority.template.json; tests/Fides.Hosting.Aws.Tests/CentralAwsTests.fs (WI-0076) | unit | unit |
+| FID-CEN-019 | P0 | Operator | blocked | added | none | none | live-provider |
+| FID-CEN-020 | P0 | Fides.Client | implemented-unverified | added | src/Fides.Client/CentralClient.fs; in-process harness only (tests/Fides.Tests/Central) | unit, simulated-provider | browser-wasm |
+| FID-CEN-021 | P1 | Fides.Authority | missing | added | none | none | unit, simulated-provider, live-provider |
+| FID-CEN-022 | P1 | Fides.Governance | missing | added | none | none | document, live-provider |
 <!-- matrix:end -->
