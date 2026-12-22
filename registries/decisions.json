@@ -1002,5 +1002,55 @@
     "title": "Sealed HttpOnly refresh cookie is wire /v2 (protocol 3.0.0); the owner's four questions are answered by timed-out defaults and the build is WI-0064",
     "updated": "2026-11-30",
     "version": "1.1.0"
+  },
+  {
+    "created": "2026-12-22",
+    "id": "DF-FIDES-2026-0020",
+    "owners": [
+      "fides"
+    ],
+    "path": "research/decisions/DF-FIDES-2026-0020--central-authority.md",
+    "provenance": {
+      "contributions": {
+        "EXE-20261222T162529379Z-f06412c2": {
+          "actor": {
+            "id": "anthropic/claude-code",
+            "kind": "agent",
+            "model": "unknown",
+            "provider": "anthropic",
+            "runtime": "claude-code"
+          },
+          "at": "2026-12-22T17:04:55.000Z",
+          "operations": [
+            "created"
+          ]
+        }
+      }
+    },
+    "related_documents": [
+      "research/decisions/DF-FIDES-2026-0004--stateless-exchange.md",
+      "research/decisions/DF-FIDES-2026-0010--authorization-ownership.md",
+      "research/decisions/DF-FIDES-2026-0016--shared-echelon-github-app-until-external-users.md",
+      "research/decisions/DF-FIDES-2026-0019--sealed-refresh-cookie-design.md",
+      "docs/architecture/CENTRAL-AUTHORITY.md",
+      "docs/requirements/FIDES-REQUIREMENTS.md",
+      "docs/hosting/AWS-AUTHORITY.md"
+    ],
+    "review_cycle": "on-trigger",
+    "status": "accepted",
+    "superseded_by": [],
+    "supersedes": [],
+    "tags": [
+      "architecture",
+      "sso",
+      "oidc",
+      "sessions",
+      "github-app",
+      "arca",
+      "security"
+    ],
+    "title": "A central Fides authority with one GitHub App per environment, central sessions, OpenID Connect for applications, server-held GitHub credentials and an Arca gateway",
+    "updated": "2026-12-22",
+    "version": "1.0.0"
   }
 ]

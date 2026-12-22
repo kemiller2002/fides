@@ -166,6 +166,15 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Fides UI on Forma and Limen (WI-0031)"
+    EXE-20261222T162529379Z-f06412c2:
+      operations: [modified]
+      at: 2026-12-22T17:04:57.000Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
 ---
 
 # Fides single sign-on requirements
@@ -2700,7 +2709,7 @@ Added by WI-0076 from the centralized launch priority (LAUNCH-01 to LAUNCH-13, i
 - Acceptance: A browser run signs in to two origins and signs out of both.
 - Positive test: Second origin signs in without a GitHub prompt.
 - Negative test: Script cannot read the session cookie; a cross-origin token request from an unregistered origin fails.
-- Evidence: src/Fides.Client/CentralClient.fs; in-process harness only (tests/Fides.Tests/Central)
+- Evidence: src/Fides.Client/CentralClient.fs; tests/Fides.Tests/Central (in-process). scripts/verify-central-browser.sh passed in Chromium on 2026-12-22 with JavaScript clients through request routing: cookies, cross-site sign-on, isolation and logout, but not the WebAssembly client and not the browser's CORS enforcement
 - Levels achieved: unit, simulated-provider
 - Levels required: browser-wasm
 

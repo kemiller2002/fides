@@ -31,7 +31,7 @@
     },
     "CodeBucket": {
       "Type": "String",
-      "Description": "The S3 bucket holding the function package (fides-authority-linux-arm64.zip)."
+      "Description": "The S3 bucket holding the function package (fides-exchange-linux-arm64.zip; the same package runs as the authority when given the authority configuration)."
     },
     "CodeKey": {
       "Type": "String",

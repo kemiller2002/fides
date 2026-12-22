@@ -320,7 +320,7 @@ satisfied by the GitHub simulator.
 | FID-CEN-017 | P0 | Fides.Client | implemented-verified | added | src/Fides.Client/CentralClient.fs; tests/Fides.Tests/Central/CentralClientTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
 | FID-CEN-018 | P0 | Fides.Hosting.Aws | implemented-verified | added | infrastructure/aws/fides-authority.template.json; tests/Fides.Hosting.Aws.Tests/CentralAwsTests.fs (WI-0076) | unit | unit |
 | FID-CEN-019 | P0 | Operator | blocked | added | none | none | live-provider |
-| FID-CEN-020 | P0 | Fides.Client | implemented-unverified | added | src/Fides.Client/CentralClient.fs; in-process harness only (tests/Fides.Tests/Central) | unit, simulated-provider | browser-wasm |
+| FID-CEN-020 | P0 | Fides.Client | implemented-unverified | added | src/Fides.Client/CentralClient.fs; tests/Fides.Tests/Central (in-process). scripts/verify-central-browser.sh passed in Chromium on 2026-1... | unit, simulated-provider | browser-wasm |
 | FID-CEN-021 | P1 | Fides.Authority | missing | added | none | none | unit, simulated-provider, live-provider |
 | FID-CEN-022 | P1 | Fides.Governance | missing | added | none | none | document, live-provider |
 <!-- matrix:end -->

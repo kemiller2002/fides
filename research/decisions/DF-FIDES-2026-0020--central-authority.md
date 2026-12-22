@@ -19,6 +19,17 @@ related_documents:
   - docs/requirements/FIDES-REQUIREMENTS.md
   - docs/hosting/AWS-AUTHORITY.md
 tags: [architecture, sso, oidc, sessions, github-app, arca, security]
+provenance:
+  contributions:
+    EXE-20261222T162529379Z-f06412c2:
+      operations: [created]
+      at: 2026-12-22T17:04:55.000Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
 ---
 
 # DF-FIDES-2026-0020: Central authority
