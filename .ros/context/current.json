@@ -2233,7 +2233,27 @@
       "updatedAt": "2026-12-22T20:16:57.000Z",
       "telemetryExecutionIds": [
         "EXE-20261222T201657782Z-53028e75"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "992cf3a36d9b0de24379321d",
+        "recordedAt": "2026-12-22T21:13:46.000Z",
+        "executionId": "EXE-20261222T201657782Z-53028e75",
+        "repository": "fides",
+        "branch": "claude/ecstatic-ritchie-r9uuxq",
+        "commit": "c3098dd8e73725f4146721b8f7dd7eb1f82d8500",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/ecstatic-ritchie-r9uuxq",
+        "remoteCommit": "c3098dd8e73725f4146721b8f7dd7eb1f82d8500",
+        "summary": "Release workflow sends published assets to nuget.org, also for an already-released version; CI green on c3098dd; nuget.org path not exercised",
+        "nextAction": "Owner: Trusted Publishing policy and NUGET_USER, then run the workflow from main",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      }
     }
   ]
 }
