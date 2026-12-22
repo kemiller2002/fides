@@ -166,6 +166,15 @@ provenance:
         model: unknown
         runtime: claude-code
       reason: "Fides UI on Forma and Limen (WI-0031)"
+    EXE-20261222T162529379Z-f06412c2:
+      operations: [modified]
+      at: 2026-12-22T17:04:57.000Z
+      actor:
+        kind: agent
+        id: anthropic/claude-code
+        provider: anthropic
+        model: unknown
+        runtime: claude-code
 ---
 
 # Fides single sign-on requirements
@@ -2363,3 +2372,375 @@ These requirements are detailed, with the screen inventory, in
 - Evidence: src/Fides.Client/FidesClient.fs; src/Fides.Client/Tokens.fs (afterUnauthorized); tests/Fides.Acceptance/Scenarios.fs (`expired-session-outage`, `unauthorized-outage`); tests/Fides.Tests/ClientCorrectnessTests.fs; tests/Fides.Tests/ClientEndToEndTests.fs
 - Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
+
+## 18. Central authority (FID-CEN)
+
+Added by WI-0076 from the centralized launch priority (LAUNCH-01 to LAUNCH-13, intake INPUT-c841d5e2973613ed) and DF-FIDES-2026-0020. FID-CEN-001 to 018 are verified against the GitHub simulator and an in-memory or faked store only. Nothing here has run against real GitHub, real AWS or a real browser; FID-CEN-019 to 022 hold that gap, and FID-DATA-009 stays in force until FID-CEN-019 is met and the owner approves.
+
+| Launch requirement | Requirements |
+|---|---|
+| LAUNCH-01 | FID-CEN-001, FID-CEN-002 |
+| LAUNCH-02 | FID-CEN-003, FID-CEN-004 |
+| LAUNCH-03 | FID-CEN-005, FID-CEN-006, FID-CEN-009 |
+| LAUNCH-04 | FID-CEN-007, FID-CEN-008, FID-CEN-018 |
+| LAUNCH-05 | FID-CEN-011, FID-CEN-013 |
+| LAUNCH-06 | FID-CEN-012, FID-CEN-014 |
+| LAUNCH-07 | FID-CEN-021 |
+| LAUNCH-08 | FID-CEN-011, FID-CEN-014 |
+| LAUNCH-09 | FID-CEN-008, FID-CEN-009, FID-CEN-010, FID-CEN-013 |
+| LAUNCH-10 | FID-CEN-015, FID-CEN-016, FID-CEN-018 |
+| LAUNCH-11 | FID-CEN-019, FID-CEN-020 |
+| LAUNCH-12 | FID-CEN-017 |
+| LAUNCH-13 | FID-CEN-022 |
+
+**FID-CEN-001** Each environment MUST have exactly one Fides authority with one GitHub App and one upstream callback, `<issuer>/oauth2/callback`; registering a downstream application MUST NOT require a GitHub App, a GitHub callback or a GitHub secret of its own.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-01; DF-FIDES-2026-0020
+- Rationale: GitHub allows ten callbacks per App; per-application Apps do not scale past that and scatter credentials.
+- Depends on: FID-PRV-002
+- Acceptance: Every authorization request sent to GitHub carries the one callback, whichever application began it.
+- Positive test: Thirteen registered applications sign in through the same callback.
+- Negative test: A GitHub callback for a sign-in this authority did not begin is refused.
+- Evidence: src/Fides.Authority/Oidc.fs (authorize, callback); src/Fides.Authority/Registry.fs (callback); tests/Fides.Tests/Central/CentralOidcTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-002** The authority MUST serve only registered applications: a client is identified by an exact `client_id` and exact redirect URIs, and a registration that is malformed, duplicates an id, uses a non-HTTPS origin or shares an origin with another client MUST be refused at start-up.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-01, LAUNCH-06; DF-FIDES-2026-0020
+- Rationale: An open redirector or a shared origin lets one application take another's codes and tokens.
+- Depends on: FID-CEN-001
+- Acceptance: An unknown client or redirect gets an error page, never a redirect.
+- Positive test: A registered client with its exact redirect proceeds.
+- Negative test: An unregistered client, an inexact redirect, a duplicate id and a shared origin are each refused.
+- Evidence: src/Fides.Authority/Registry.fs (parseWith, clientOfOrigin); src/Fides.Authority/Oidc.fs; tests/Fides.Tests/Central/CentralOidcTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-003** The authority MUST implement the OpenID Connect authorization code flow for public clients with PKCE S256 only: discovery at `/.well-known/openid-configuration`, no implicit or hybrid response types, no client secret, single-use codes bound to client, redirect and verifier that expire within 60 seconds, and refusal of any duplicated parameter.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-02; DF-FIDES-2026-0020
+- Rationale: A standard protocol lets applications use the flow without Fides-specific trust decisions; every downgrade is a known attack.
+- Depends on: FID-CEN-002
+- Acceptance: Discovery, authorize and token endpoints behave as the cited specifications require for the supported profile.
+- Positive test: A code is redeemed once with its verifier.
+- Negative test: Missing or plain PKCE, `response_type=token`, a replayed code, a wrong verifier, another client, an expired code and a duplicated parameter are each refused.
+- Evidence: src/Fides.Authority/Oidc.fs (discovery, authorize, token'); src/Fides.Authority/Web.fs (pairs); tests/Fides.Tests/Central/CentralOidcTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-004** Tokens the authority issues MUST be RS256 JWTs signed with keys of at least 2048 bits whose public halves alone are published at the JWKS endpoint, and every token presented to the authority MUST be verified for signature, issuer, audience, type and expiry.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-02, LAUNCH-04; DF-FIDES-2026-0020
+- Rationale: An unverified or mis-scoped token is a forged identity.
+- Depends on: FID-CEN-003
+- Acceptance: ID tokens carry `aud = client_id`; access tokens carry the gateway audience, `client_id` and `sid` and live five minutes.
+- Positive test: The published keys verify an issued token.
+- Negative test: A forged, altered, `alg=none`, wrong-type, wrong-audience, wrong-issuer or expired token is refused; the JWKS holds no private parameter.
+- Evidence: src/Fides.Authority/Jose.fs; tests/Fides.Tests/Central/CentralOidcTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-005** A person signed in to the authority MUST be able to sign in to any other registered application, on any registered origin, without a further GitHub prompt, by top-level redirect only; the central session cookie MUST be host-only (`__Host-`), `HttpOnly`, `Secure` and `SameSite=Lax`.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-03; DF-FIDES-2026-0020
+- Rationale: Single sign-on across domains cannot rely on third-party cookies; the cookie is the only browser-held session credential.
+- Depends on: FID-CEN-003
+- Acceptance: A second application completes sign-in with no request to GitHub.
+- Positive test: A second application on another registrable domain signs in with one redirect.
+- Negative test: Without the session cookie the second application is sent to GitHub; the cookie is never readable by script or sent to another host.
+- Evidence: src/Fides.Authority/Sessions.fs; src/Fides.Authority/Oidc.fs (authorize); tests/Fides.Tests/Central/CentralSessionTests.fs; tests/Fides.Tests/Central/CentralClientTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-006** The upstream sign-in MUST be bound to the browser that began it and usable once, and a session identifier MUST be created only after GitHub has authenticated the person.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-03; DF-FIDES-2026-0020
+- Rationale: Defends login CSRF and session fixation.
+- Depends on: FID-CEN-005
+- Acceptance: The upstream `state` is honoured only with the matching flow cookie, once.
+- Positive test: The browser that began sign-in completes it.
+- Negative test: Another browser's callback, a replayed callback and a pre-set session cookie are each refused or ignored.
+- Evidence: src/Fides.Authority/Oidc.fs (callback); src/Fides.Authority/Sessions.fs (start); tests/Fides.Tests/Central/CentralSessionTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-007** GitHub access and refresh tokens and the App's client secret MUST stay on the server: the GitHub grant MUST be stored sealed (AES-256-GCM, bound to its session), the store MUST be keyed by digests of secrets rather than the secrets, and no response to a browser or application MUST contain a GitHub credential.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-04; DF-FIDES-2026-0020
+- Rationale: The reason for the central authority: application browser code never holds a GitHub credential.
+- Depends on: FID-CEN-005
+- Acceptance: Every response of a full sign-in and gateway call is searched for the GitHub tokens.
+- Positive test: Sign-in and data access work with only Fides tokens in the browser.
+- Negative test: No GitHub token appears in any response body, header or redirect; a store dump holds no plaintext GitHub token or session key.
+- Evidence: src/Fides.Authority/Records.fs (sealGrant, openGrant, digest); tests/Fides.Tests/Central/CentralOidcTests.fs; tests/Fides.Tests/Central/CentralGatewayTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-008** The authority MUST renew the GitHub user token on the server before it expires, spending each rotating GitHub refresh token at most once under concurrency.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-04, LAUNCH-09; DF-FIDES-2026-0020
+- Rationale: GitHub refresh tokens are single-use; a double spend ends the grant.
+- Depends on: FID-CEN-007
+- Acceptance: Concurrent requests near expiry produce one renewal.
+- Positive test: A gateway call after the GitHub token expires succeeds without the application noticing.
+- Negative test: A second concurrent renewal waits and answers 503 with `Retry-After` rather than spending the refresh token again.
+- Evidence: src/Fides.Authority/Sessions.fs (grant); tests/Fides.Tests/Central/CentralGatewayTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-009** Application credentials MUST be short-lived and bounded by the central session: refresh tokens rotate on every use, belong to one client, and reuse of a spent token MUST end its family; sessions MUST end at an idle limit and an absolute limit; `max_age` and `prompt=login` MUST force re-authentication at GitHub.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-03, LAUNCH-09; DF-FIDES-2026-0020
+- Rationale: Bounds the damage of a stolen application credential.
+- Depends on: FID-CEN-005
+- Acceptance: Lifetimes come from the registration document with safe defaults (access 5 min, idle 8 h, absolute 24 h).
+- Positive test: A refresh returns new tokens and a new refresh token.
+- Negative test: A replayed refresh token ends the family; another client's refresh token is refused; idle and absolute expiry refuse refresh and gateway calls.
+- Evidence: src/Fides.Authority/Oidc.fs (token'); src/Fides.Authority/Sessions.fs; tests/Fides.Tests/Central/CentralSessionTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-010** Logout MUST end the central session and every application credential derived from it at once, including unexpired access tokens; local sign-out MUST end one application's credentials only; revoking upstream consent MUST withdraw the grant at GitHub; a GitHub grant that cannot be renewed MUST end the session.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-09; DF-FIDES-2026-0020
+- Rationale: Access tokens are checked against the live session on every gateway call, so revocation is immediate rather than bounded by token lifetime.
+- Depends on: FID-CEN-009
+- Acceptance: RP-initiated logout requires an `id_token_hint`; RFC 7009 revocation is served.
+- Positive test: Logout in one application signs the person out of the other.
+- Negative test: An unexpired access token is refused after logout; logout without a valid hint does not end a session.
+- Evidence: src/Fides.Authority/Oidc.fs (logout, revoke); tests/Fides.Tests/Central/CentralSessionTests.fs; tests/Fides.Tests/Central/CentralGatewayTests.fs; tests/Fides.Tests/Central/CentralClientTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-011** Repository operations MUST go through the Arca gateway at `<issuer>/arca`, which MUST call GitHub with the signed-in person's user token, never an installation token, and MUST NOT disclose that token to the caller.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-05, LAUNCH-08; DF-FIDES-2026-0020; DF-FIDES-2026-0019
+- Rationale: GitHub remains the authority for what the person may do; Arca keeps its interface by pointing its API base at the gateway.
+- Depends on: FID-CEN-007
+- Acceptance: Arca's GitHub adapter works unchanged with `ApiBase = <issuer>/arca` and a Fides access token.
+- Positive test: An application reads and writes its repository.
+- Negative test: The response carries no GitHub credential; a request without a valid Fides access token is refused 401.
+- Evidence: src/Fides.Authority/Gateway.fs; tests/Fides.Tests/Central/CentralGatewayTests.fs; tests/Fides.Tests/Central/CentralClientTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-012** The gateway MUST enforce application isolation on every operation: the token's registered client decides the repositories and actions (read or write) allowed, whatever the person may do at GitHub, and a token MUST be refused when presented from an origin that is not its client's.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-06; DF-FIDES-2026-0020; supersedes the mechanism of FID-DATA-009 once live-verified
+- Rationale: With one shared App the person's GitHub token reaches every repository they can; isolation must therefore be enforced by the server on each call.
+- Depends on: FID-CEN-011
+- Acceptance: Policy is the intersection of the registration and GitHub's own answer.
+- Positive test: An application with write access writes to its own repository.
+- Negative test: Another application's repository, a write by a read-only client and a cross-origin use of a token are each refused 403 before GitHub is called.
+- Evidence: src/Fides.Authority/Gateway.fs; src/Fides.Authority/Registry.fs (allowed); tests/Fides.Tests/Central/CentralGatewayTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-013** GitHub's refusals MUST stand: when GitHub denies the person or the grant has been withdrawn, the gateway MUST deny the operation and MUST NOT substitute other authority.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-05, LAUNCH-09; DF-FIDES-2026-0019
+- Rationale: Membership and repository access change at GitHub and take effect on the next call.
+- Depends on: FID-CEN-011
+- Acceptance: GitHub 401/403/404 reach the application as denials.
+- Positive test: A permitted person succeeds.
+- Negative test: A person without write or read access, and a person whose authorization was withdrawn, are denied.
+- Evidence: src/Fides.Authority/Gateway.fs; tests/Fides.Tests/Central/CentralGatewayTests.fs; tests/Fides.Tests/Central/CentralSessionTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-014** The gateway MUST forward only an allowlist of repository data operations (contents, git data, branches, commits, compare, rules, repository metadata and the caller's `/user`) with literal path segments, and MUST refuse everything else.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-06, LAUNCH-08; DF-FIDES-2026-0020
+- Rationale: A generic proxy would expose administration, secrets and other repositories through path tricks.
+- Depends on: FID-CEN-012
+- Acceptance: Unlisted families, encoded separators, dot segments and absolute URLs are refused.
+- Positive test: A contents read is forwarded.
+- Negative test: Collaborator, hook, secret and organisation endpoints, `..` and `%2f` paths are refused without calling GitHub.
+- Evidence: src/Fides.Authority/Gateway.fs (target); tests/Fides.Tests/Central/CentralGatewayTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-015** The authority MUST fail closed: when its session store or GitHub cannot be reached, no protected operation proceeds, no token is issued and no session is assumed.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-10; FID-REL-010
+- Rationale: An outage must not become access.
+- Depends on: FID-CEN-009
+- Acceptance: Store failure answers 503; GitHub failure answers 502; neither consumes a credential.
+- Positive test: Service resumes when the dependency returns, with the same refresh token.
+- Negative test: During a store or GitHub outage sign-in, refresh and gateway calls are refused.
+- Evidence: src/Fides.Authority/Sessions.fs; src/Fides.Hosting.Aws/DynamoStore.fs; tests/Fides.Tests/Central/CentralSessionTests.fs; tests/Fides.Hosting.Aws.Tests/CentralAwsTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-016** The AWS Lambda host MUST run the authority only when given both a registration document and a session table, and MUST keep session state in DynamoDB with conditional creation, atomic single-use take and expiry.
+
+- Priority: P1
+- Owner: Fides.Hosting.Aws
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-10; DF-FIDES-2026-0020
+- Rationale: Reuses the existing Lambda and API Gateway host; DynamoDB is the smallest managed state that gives atomic single use.
+- Depends on: FID-CEN-015
+- Acceptance: A sign-in and a repository call run through the Lambda function, the store adapter and GitHub over HTTP.
+- Positive test: The function serves discovery, sign-in and a gateway call.
+- Negative test: A half-configured function refuses to start as an authority; an expired or already-taken record is missing.
+- Evidence: src/Fides.Hosting.Aws/Function.fs (startup, handleCentral); src/Fides.Hosting.Aws/DynamoStore.fs; src/Fides.Hosting.Aws/Translation.fs; tests/Fides.Hosting.Aws.Tests/CentralAwsTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-017** The client library MUST offer a central client with the same interface as the exchange client that signs in through the authority, verifies the ID token's issuer, audience, nonce and expiry, keeps its session in tab storage only, renews before expiry once, and signs out through the authority.
+
+- Priority: P0
+- Owner: Fides.Client
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-12; DF-FIDES-2026-0020
+- Rationale: Applications adopt the authority by changing configuration and one constructor.
+- Depends on: FID-CEN-003, FID-CLI-001
+- Acceptance: `CentralClient.create` yields a `FidesClient`.
+- Positive test: An application signs in and reaches its data through the gateway; a second signs in with no GitHub prompt.
+- Negative test: A callback with another state, and an ID token for another client, issuer or nonce, are refused.
+- Evidence: src/Fides.Client/CentralClient.fs; tests/Fides.Tests/Central/CentralClientTests.fs (WI-0076)
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider
+
+**FID-CEN-018** The authority's AWS template MUST grant the function only its own table and its own secrets, route only the authority's paths, and embed no secret value.
+
+- Priority: P0
+- Owner: Fides.Hosting.Aws
+- Status: implemented-verified
+- Change: added
+- Source: LAUNCH-04, LAUNCH-10
+- Rationale: Least privilege for the component that holds every GitHub grant.
+- Depends on: FID-CEN-016
+- Acceptance: IAM statements name the table and three secret parameters; no wildcard resource.
+- Positive test: The template declares the table with TTL and encryption.
+- Negative test: A wildcard resource, an extra route or an inline secret fails the test.
+- Evidence: infrastructure/aws/fides-authority.template.json; tests/Fides.Hosting.Aws.Tests/CentralAwsTests.fs (WI-0076)
+- Levels achieved: unit
+- Levels required: unit
+
+**FID-CEN-019** Before the central authority serves any person other than the owner, FID-CEN-001 to 018 MUST be verified live: a real isolated test GitHub App with the single callback, the deployed AWS stack, two registered applications, cross-application isolation, logout, GitHub token renewal and withdrawal of authorization, with the evidence recorded and the owner's approval.
+
+- Priority: P0
+- Owner: Operator
+- Status: blocked
+- Change: added
+- Source: LAUNCH-11; DF-FIDES-2026-0016; DF-FIDES-2026-0020
+- Rationale: A property of real GitHub or real AWS is never verified by simulation. No test GitHub App, AWS account, domain or credentials were available to WI-0076.
+- Depends on: FID-CEN-018
+- Acceptance: docs/hosting/AWS-AUTHORITY.md live checklist completed with recorded evidence; owner approval recorded as a decision.
+- Positive test: Two applications sign in through one live App and reach their own repositories.
+- Negative test: Live: one application's token is refused on the other's repository; a logged-out token is refused; a withdrawn authorization is refused.
+- Evidence: none
+- Levels achieved: none
+- Levels required: live-provider
+
+**FID-CEN-020** The central sign-in, cross-application SSO and sign-out MUST be verified in a real browser with the client running as WebAssembly, including the cookie attributes the browser actually enforces.
+
+- Priority: P0
+- Owner: Fides.Client
+- Status: implemented-unverified
+- Change: added
+- Source: LAUNCH-11, LAUNCH-12
+- Rationale: Cookie prefixes, SameSite and cross-origin form posts are enforced by browsers, not by the simulator harness.
+- Depends on: FID-CEN-017
+- Acceptance: A browser run signs in to two origins and signs out of both.
+- Positive test: Second origin signs in without a GitHub prompt.
+- Negative test: Script cannot read the session cookie; a cross-origin token request from an unregistered origin fails.
+- Evidence: src/Fides.Client/CentralClient.fs; tests/Fides.Tests/Central (in-process). scripts/verify-central-browser.sh passed in Chromium on 2026-12-22 with JavaScript clients through request routing: cookies, cross-site sign-on, isolation and logout, but not the WebAssembly client and not the browser's CORS enforcement
+- Levels achieved: unit, simulated-provider
+- Levels required: browser-wasm
+
+**FID-CEN-021** Onboarding a customer organisation MUST use a separate installation of the shared App on selected repositories, and the authority MUST validate the installation-to-organisation mapping and carry the tenant in issued tokens before any customer organisation is served.
+
+- Priority: P1
+- Owner: Fides.Authority
+- Status: missing
+- Change: added
+- Source: LAUNCH-07; FID-ORG
+- Rationale: The first release enforces repository policy per application and relies on GitHub for per-person access; it carries no tenant claim and validates no installation mapping.
+- Depends on: FID-CEN-012
+- Acceptance: A tenant-qualified policy and its tests exist; two organisations are isolated live.
+- Positive test: A member of organisation A reaches A's repository.
+- Negative test: A member of A is refused on B's repository through the same application.
+- Evidence: none
+- Levels achieved: none
+- Levels required: unit, simulated-provider, live-provider
+
+**FID-CEN-022** Applications using the direct exchange MUST be migrated to the central authority by a versioned plan that preserves their repositories and state, revokes legacy grants, and retires the per-application exchange once no application depends on it.
+
+- Priority: P1
+- Owner: Fides.Governance
+- Status: missing
+- Change: added
+- Source: LAUNCH-13
+- Rationale: The exchange and the authority coexist in this release; only Chrona is integrated.
+- Depends on: FID-CEN-019
+- Acceptance: A migration plan is recorded and each application's cut-over is evidenced.
+- Positive test: A migrated application keeps its data.
+- Negative test: A legacy refresh token is refused after cut-over.
+- Evidence: none
+- Levels achieved: none
+- Levels required: document, live-provider

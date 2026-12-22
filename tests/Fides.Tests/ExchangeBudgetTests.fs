@@ -49,6 +49,7 @@ let rec private drive (latency: Latency) (world: World, sent: Sent list) (effect
         drive latency ({ world with Now = world.Now + latency.Secret }, sent) (next (Ok(Secret.create (fixtureSecretFor reference))))
     | Now next -> drive latency (world, sent) (next world.Now)
     | Entropy(count, next) -> drive latency (world, sent) (next (Security.Cryptography.RandomNumberGenerator.GetBytes count))
+    | Store(_, next) -> drive latency (world, sent) (next StoreFailed)
 
 let private seconds (value: float) = TimeSpan.FromSeconds value
 

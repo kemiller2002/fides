@@ -1,0 +1,782 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Fides central authority: one GitHub App callback, central sessions, OpenID Connect for registered applications and the Arca repository gateway. One stack per environment.",
+  "Parameters": {
+    "EnvironmentName": {
+      "Type": "String",
+      "AllowedValues": [
+        "test",
+        "staging",
+        "production"
+      ],
+      "Description": "The environment this stack serves. Each environment has its own GitHub App registration."
+    },
+    "DomainName": {
+      "Type": "String",
+      "AllowedPattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
+      "Description": "The exchange's host name, for example auth.example.com. Point a DNS CNAME or alias at the RegionalDomainName output."
+    },
+    "CertificateArn": {
+      "Type": "String",
+      "AllowedPattern": "^arn:aws[a-z-]*:acm:[a-z0-9-]+:[0-9]{12}:certificate/.+$",
+      "Description": "An issued ACM certificate for DomainName, in the stack's region."
+    },
+    "ClientSecretArn": {
+      "Type": "String",
+      "Description": "Secrets Manager ARN of the shared GitHub App's client secret for this environment."
+    },
+    "SealingKeySecretArn": {
+      "Type": "String",
+      "Description": "Secrets Manager ARN of the key document that seals GitHub credentials at rest: {\"current\":\"...\",\"previous\":\"...\"}."
+    },
+    "CodeBucket": {
+      "Type": "String",
+      "Description": "The S3 bucket holding the function package (fides-exchange-linux-arm64.zip; the same package runs as the authority when given the authority configuration)."
+    },
+    "CodeKey": {
+      "Type": "String",
+      "Description": "The S3 key of the function package."
+    },
+    "ThrottleRatePerSecond": {
+      "Type": "Number",
+      "Default": 20,
+      "MinValue": 1,
+      "Description": "Steady-state requests per second the API accepts."
+    },
+    "ThrottleBurst": {
+      "Type": "Number",
+      "Default": 40,
+      "MinValue": 1,
+      "Description": "Burst requests the API accepts."
+    },
+    "LogRetentionDays": {
+      "Type": "Number",
+      "Default": 30,
+      "AllowedValues": [
+        1,
+        3,
+        5,
+        7,
+        14,
+        30,
+        60,
+        90,
+        120,
+        150,
+        180,
+        365,
+        400,
+        545,
+        731,
+        1096,
+        1827,
+        2192,
+        2557,
+        2922,
+        3288,
+        3653
+      ],
+      "Description": "How long function and access logs are kept."
+    },
+    "AlarmEmail": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^[^@\\s]+@[^@\\s]+$",
+      "Description": "An address that receives the operator alarms (configuration unavailable, provider contract violation, unexpected failure). Empty creates the alarms and their topic without a subscriber; subscribe the topic yourself, for example to a pager."
+    },
+    "AuthorityConfigurationJson": {
+      "Type": "String",
+      "Description": "The authority's configuration document (issuer, upstream GitHub App client id and secret reference, signing and sealing key references, session limits, registered clients). It holds references to secrets, never secrets. See docs/hosting/AWS-AUTHORITY.md."
+    },
+    "SigningKeySecretArns": {
+      "Type": "CommaDelimitedList",
+      "Description": "Secrets Manager ARNs of the RSA signing keys (PEM), the signing key first. A retired key stays listed until the tokens it signed have expired."
+    }
+  },
+  "Conditions": {
+    "HasAlarmEmail": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AlarmEmail"
+            },
+            ""
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "FunctionLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/fides-authority-${EnvironmentName}"
+        },
+        "RetentionInDays": {
+          "Ref": "LogRetentionDays"
+        }
+      }
+    },
+    "AccessLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/apigateway/fides-authority-${EnvironmentName}"
+        },
+        "RetentionInDays": {
+          "Ref": "LogRetentionDays"
+        }
+      }
+    },
+    "FunctionRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "fides-authority",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "WriteOwnLogs",
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "${FunctionLogGroup.Arn}"
+                  }
+                },
+                {
+                  "Sid": "ReadClientSecretOnly",
+                  "Effect": "Allow",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "Resource": {
+                    "Ref": "ClientSecretArn"
+                  }
+                },
+                {
+                  "Sid": "ReadSealingKeySecretOnly",
+                  "Effect": "Allow",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "Resource": {
+                    "Ref": "SealingKeySecretArn"
+                  }
+                },
+                {
+                  "Sid": "ReadSigningKeySecretsOnly",
+                  "Effect": "Allow",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "Resource": {
+                    "Ref": "SigningKeySecretArns"
+                  }
+                },
+                {
+                  "Sid": "SessionStore",
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:GetItem",
+                    "dynamodb:PutItem",
+                    "dynamodb:DeleteItem"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "SessionTable",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Function": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "fides-authority-${EnvironmentName}"
+        },
+        "Description": "Fides central authority (OpenID Connect, central sessions, Arca gateway).",
+        "Runtime": "provided.al2023",
+        "Handler": "bootstrap",
+        "Architectures": [
+          "arm64"
+        ],
+        "MemorySize": 1024,
+        "Timeout": 15,
+        "Code": {
+          "S3Bucket": {
+            "Ref": "CodeBucket"
+          },
+          "S3Key": {
+            "Ref": "CodeKey"
+          }
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "FunctionRole",
+            "Arn"
+          ]
+        },
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "FunctionLogGroup"
+          },
+          "LogFormat": "Text"
+        },
+        "Environment": {
+          "Variables": {
+            "FIDES_FUNCTION_TIMEOUT_SECONDS": "15",
+            "FIDES_AUTHORITY_CONFIGURATION": {
+              "Ref": "AuthorityConfigurationJson"
+            },
+            "FIDES_AUTHORITY_TABLE": {
+              "Ref": "SessionTable"
+            }
+          }
+        },
+        "Tags": [
+          {
+            "Key": "system",
+            "Value": "fides"
+          },
+          {
+            "Key": "environment",
+            "Value": {
+              "Ref": "EnvironmentName"
+            }
+          }
+        ]
+      }
+    },
+    "HttpApi": {
+      "Type": "AWS::ApiGatewayV2::Api",
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "fides-authority-${EnvironmentName}"
+        },
+        "ProtocolType": "HTTP",
+        "DisableExecuteApiEndpoint": true,
+        "Tags": {
+          "system": "fides",
+          "environment": {
+            "Ref": "EnvironmentName"
+          }
+        }
+      }
+    },
+    "Integration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "Function",
+            "Arn"
+          ]
+        },
+        "PayloadFormatVersion": "2.0",
+        "TimeoutInMillis": 20000
+      }
+    },
+    "Stage": {
+      "Type": "AWS::ApiGatewayV2::Stage",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "StageName": "$default",
+        "AutoDeploy": true,
+        "DefaultRouteSettings": {
+          "ThrottlingRateLimit": {
+            "Ref": "ThrottleRatePerSecond"
+          },
+          "ThrottlingBurstLimit": {
+            "Ref": "ThrottleBurst"
+          }
+        },
+        "AccessLogSettings": {
+          "DestinationArn": {
+            "Fn::GetAtt": [
+              "AccessLogGroup",
+              "Arn"
+            ]
+          },
+          "Format": "{\"requestId\":\"$context.requestId\",\"routeKey\":\"$context.routeKey\",\"status\":\"$context.status\",\"latency\":\"$context.responseLatency\",\"integrationStatus\":\"$context.integrationStatus\"}"
+        }
+      }
+    },
+    "InvokePermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Function"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*"
+        }
+      }
+    },
+    "CustomDomain": {
+      "Type": "AWS::ApiGatewayV2::DomainName",
+      "Properties": {
+        "DomainName": {
+          "Ref": "DomainName"
+        },
+        "DomainNameConfigurations": [
+          {
+            "CertificateArn": {
+              "Ref": "CertificateArn"
+            },
+            "EndpointType": "REGIONAL",
+            "SecurityPolicy": "TLS_1_2"
+          }
+        ]
+      }
+    },
+    "ApiMapping": {
+      "Type": "AWS::ApiGatewayV2::ApiMapping",
+      "DependsOn": "Stage",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "DomainName": {
+          "Ref": "CustomDomain"
+        },
+        "Stage": "$default"
+      }
+    },
+    "AlarmTopic": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": {
+        "TopicName": {
+          "Fn::Sub": "fides-authority-${EnvironmentName}-alarms"
+        },
+        "DisplayName": "Fides authority alarms",
+        "Tags": [
+          {
+            "Key": "system",
+            "Value": "fides"
+          },
+          {
+            "Key": "environment",
+            "Value": {
+              "Ref": "EnvironmentName"
+            }
+          }
+        ]
+      }
+    },
+    "AlarmEmailSubscription": {
+      "Type": "AWS::SNS::Subscription",
+      "Condition": "HasAlarmEmail",
+      "Properties": {
+        "TopicArn": {
+          "Ref": "AlarmTopic"
+        },
+        "Protocol": "email",
+        "Endpoint": {
+          "Ref": "AlarmEmail"
+        }
+      }
+    },
+    "ConfigurationUnavailableFilter": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "FunctionLogGroup"
+        },
+        "FilterPattern": "\"FIDES.CONFIGURATION.UNAVAILABLE\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Fn::Sub": "Fides/${EnvironmentName}"
+            },
+            "MetricName": "ConfigurationUnavailable",
+            "MetricValue": "1",
+            "DefaultValue": 0
+          }
+        ]
+      }
+    },
+    "ConfigurationUnavailableAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "fides-authority-${EnvironmentName}-ConfigurationUnavailable"
+        },
+        "AlarmDescription": "The exchange could not read or use its client secret: sign-in is down for everyone. See docs/runbooks/client-secret-compromise.md and docs/runbooks/provider-incident.md (FID-OPS-003).",
+        "Namespace": {
+          "Fn::Sub": "Fides/${EnvironmentName}"
+        },
+        "MetricName": "ConfigurationUnavailable",
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    },
+    "ProviderContractViolationFilter": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "FunctionLogGroup"
+        },
+        "FilterPattern": "\"FIDES.PROVIDER.CONTRACT_VIOLATION\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Fn::Sub": "Fides/${EnvironmentName}"
+            },
+            "MetricName": "ProviderContractViolation",
+            "MetricValue": "1",
+            "DefaultValue": 0
+          }
+        ]
+      }
+    },
+    "ProviderContractViolationAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "fides-authority-${EnvironmentName}-ProviderContractViolation"
+        },
+        "AlarmDescription": "GitHub answered in a way Fides does not accept. See docs/runbooks/provider-incident.md (FID-OPS-003).",
+        "Namespace": {
+          "Fn::Sub": "Fides/${EnvironmentName}"
+        },
+        "MetricName": "ProviderContractViolation",
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    },
+    "UnexpectedFailureFilter": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "FunctionLogGroup"
+        },
+        "FilterPattern": "\"FIDES.HOST.UNEXPECTED\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Fn::Sub": "Fides/${EnvironmentName}"
+            },
+            "MetricName": "UnexpectedFailure",
+            "MetricValue": "1",
+            "DefaultValue": 0
+          }
+        ]
+      }
+    },
+    "UnexpectedFailureAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "fides-authority-${EnvironmentName}-UnexpectedFailure"
+        },
+        "AlarmDescription": "An exception escaped the exchange and a person was answered with internal_error. Search the function log group for the correlation id (FID-OPS-004).",
+        "Namespace": {
+          "Fn::Sub": "Fides/${EnvironmentName}"
+        },
+        "MetricName": "UnexpectedFailure",
+        "Statistic": "Sum",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    },
+    "ProviderUnavailableFilter": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "FunctionLogGroup"
+        },
+        "FilterPattern": "\"FIDES.PROVIDER.UNAVAILABLE\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Fn::Sub": "Fides/${EnvironmentName}"
+            },
+            "MetricName": "ProviderUnavailable",
+            "MetricValue": "1",
+            "DefaultValue": 0
+          }
+        ]
+      }
+    },
+    "ProviderUnavailableAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "fides-authority-${EnvironmentName}-ProviderUnavailable"
+        },
+        "AlarmDescription": "GitHub was unreachable or failing for five or more sign-ins within five minutes. Check GitHub's status page, then docs/runbooks/provider-incident.md.",
+        "Namespace": {
+          "Fn::Sub": "Fides/${EnvironmentName}"
+        },
+        "MetricName": "ProviderUnavailable",
+        "Statistic": "Sum",
+        "Period": 300,
+        "EvaluationPeriods": 1,
+        "Threshold": 5,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    },
+    "DiscoveryRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "GET /.well-known/openid-configuration",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "OidcGetRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "GET /oauth2/{proxy+}",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "OidcPostRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "POST /oauth2/{proxy+}",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "OidcOptionsRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "OPTIONS /oauth2/{proxy+}",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "GatewayRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "HttpApi"
+        },
+        "RouteKey": "ANY /arca/{proxy+}",
+        "Target": {
+          "Fn::Sub": "integrations/${Integration}"
+        }
+      }
+    },
+    "SessionTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "DeletionPolicy": "Delete",
+      "UpdateReplacePolicy": "Delete",
+      "Properties": {
+        "TableName": {
+          "Fn::Sub": "fides-authority-${EnvironmentName}"
+        },
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "pk",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "pk",
+            "KeyType": "HASH"
+          }
+        ],
+        "TimeToLiveSpecification": {
+          "AttributeName": "expires",
+          "Enabled": true
+        },
+        "SSESpecification": {
+          "SSEEnabled": true
+        },
+        "Tags": [
+          {
+            "Key": "system",
+            "Value": "fides"
+          },
+          {
+            "Key": "environment",
+            "Value": {
+              "Ref": "EnvironmentName"
+            }
+          }
+        ]
+      }
+    },
+    "AuthorityUnavailableFilter": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "FunctionLogGroup"
+        },
+        "FilterPattern": "\"unavailable\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Fn::Sub": "Fides/${EnvironmentName}"
+            },
+            "MetricName": "AuthorityUnavailable",
+            "MetricValue": "1",
+            "DefaultValue": 0
+          }
+        ]
+      }
+    },
+    "AuthorityUnavailableAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": {
+          "Fn::Sub": "fides-authority-${EnvironmentName}-AuthorityUnavailable"
+        },
+        "AlarmDescription": "The authority refused five or more requests in five minutes because its session store, its keys or GitHub did not answer. It fails closed: sign-in and repository access are down. See docs/hosting/AWS-AUTHORITY.md.",
+        "Namespace": {
+          "Fn::Sub": "Fides/${EnvironmentName}"
+        },
+        "MetricName": "AuthorityUnavailable",
+        "Statistic": "Sum",
+        "Period": 300,
+        "EvaluationPeriods": 1,
+        "Threshold": 5,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "RegionalDomainName": {
+      "Description": "Point DomainName's DNS record (CNAME, or Route 53 alias) here.",
+      "Value": {
+        "Fn::GetAtt": [
+          "CustomDomain",
+          "RegionalDomainName"
+        ]
+      }
+    },
+    "RegionalHostedZoneId": {
+      "Description": "The hosted zone ID for a Route 53 alias record.",
+      "Value": {
+        "Fn::GetAtt": [
+          "CustomDomain",
+          "RegionalHostedZoneId"
+        ]
+      }
+    },
+    "FunctionName": {
+      "Value": {
+        "Ref": "Function"
+      }
+    },
+    "AlarmTopicArn": {
+      "Description": "Subscribe a pager or channel to this topic to receive the operator alarms.",
+      "Value": {
+        "Ref": "AlarmTopic"
+      }
+    },
+    "IssuerUrl": {
+      "Description": "The issuer: what applications configure as the Fides authority.",
+      "Value": {
+        "Fn::Sub": "https://${DomainName}"
+      }
+    },
+    "GitHubCallbackUrl": {
+      "Description": "The one callback URL to register on this environment's GitHub App.",
+      "Value": {
+        "Fn::Sub": "https://${DomainName}/oauth2/callback"
+      }
+    },
+    "ArcaGatewayUrl": {
+      "Description": "The API base applications give Arca's GitHub adapter.",
+      "Value": {
+        "Fn::Sub": "https://${DomainName}/arca"
+      }
+    },
+    "SessionTableName": {
+      "Value": {
+        "Ref": "SessionTable"
+      }
+    }
+  }
+}

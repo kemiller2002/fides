@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-12-08T10:43:31.000Z",
+  "updatedAt": "2026-12-22T17:16:45.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -2174,6 +2174,55 @@
       },
       "completedAt": "2026-12-08T10:43:31.000Z",
       "conclusion": "Each exchange request runs under one end-to-end budget below the hosting timeout; issued tokens are revoked within a reserve when the budget runs out."
+    },
+    {
+      "id": "WI-0076",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides.Authority/Authority.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/results/WI-0076/fides.tests.trx"
+        },
+        {
+          "type": "tests",
+          "path": "tests/results/WI-0076/fides.hosting.aws.tests.trx"
+        },
+        {
+          "type": "tests",
+          "path": "tests/results/WI-0076/central-browser-chromium.trx"
+        }
+      ],
+      "updatedAt": "2026-12-22T17:16:45.000Z",
+      "telemetryExecutionIds": [
+        "EXE-20261222T162529379Z-f06412c2"
+      ],
+      "latestCheckpoint": {
+        "id": "3eacb9b01459366aac7ffd05",
+        "recordedAt": "2026-12-22T17:16:25.000Z",
+        "executionId": "EXE-20261222T162529379Z-f06412c2",
+        "repository": "fides",
+        "branch": "claude/ecstatic-ritchie-r9uuxq",
+        "commit": "e454612c220b54d1c967caa0f0fca6f664eaa4b0",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/ecstatic-ritchie-r9uuxq",
+        "remoteCommit": "e454612c220b54d1c967caa0f0fca6f664eaa4b0",
+        "summary": "Central authority implemented, tested against simulator and Chromium; PR 52 open; Chrona PR 143 open",
+        "nextAction": "Owner review; live verification under WI-0077",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-22T17:16:45.000Z"
     }
   ]
 }

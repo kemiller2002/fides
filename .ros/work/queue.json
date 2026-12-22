@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 76,
+  "nextSeq": 81,
   "items": [
     {
       "id": "WI-0001",
@@ -1732,6 +1732,111 @@
       "attachments": [],
       "createdAt": "2026-12-08T10:31:24.248Z",
       "updatedAt": "2026-12-08T10:43:31.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0076",
+      "title": "Centralized Fides authority: one GitHub App and callback, central sessions, OIDC, client registration, server-side GitHub custody, Arca gateway, Chrona integration (issue #51, intake 2026-12-22)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "complete",
+      "attachments": [],
+      "createdAt": "2026-12-22T16:25:17.759Z",
+      "updatedAt": "2026-12-22T17:16:45.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0077",
+      "title": "Live verification of the central authority against a real test GitHub App and AWS stack, with owner approval (FID-CEN-019, FID-DATA-009)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-22T16:54:31.000Z",
+      "updatedAt": "2026-12-22T16:54:31.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0078",
+      "title": "Real-browser WebAssembly verification of central sign-in, SSO and sign-out (FID-CEN-020)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-22T16:54:32.000Z",
+      "updatedAt": "2026-12-22T16:54:32.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0079",
+      "title": "Multi-organisation onboarding and tenant claims for the central authority (FID-CEN-021)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-22T16:54:33.000Z",
+      "updatedAt": "2026-12-22T16:54:33.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0080",
+      "title": "Migrate direct-exchange applications to the central authority and retire legacy grants (FID-CEN-022)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-22T16:54:34.000Z",
+      "updatedAt": "2026-12-22T16:54:34.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

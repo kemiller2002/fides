@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.4.0 (2026-12-22)
+
+Adds the central authority (DF-FIDES-2026-0020, FID-CEN): one GitHub App and
+one GitHub callback per environment, with applications registered at Fides
+instead of at GitHub. Additive: the exchange, its protocol and its client are
+unchanged. Verified against the GitHub simulator, a faked DynamoDB and a real
+Chromium only. It has not run against real GitHub or AWS, so the owner-only
+restriction of DF-FIDES-2026-0016 stays in force (FID-CEN-019).
+
+### Added
+
+- `EchelonFoundry.Fides.Authority`, a new package: an OpenID Connect provider
+  for public clients (authorization code with PKCE S256, discovery, JWKS,
+  RS256, rotating refresh tokens with reuse detection, RP-initiated logout,
+  revocation), central sessions in a host-only HttpOnly cookie, GitHub
+  credentials sealed on the server and renewed there, and the Arca gateway at
+  `<issuer>/arca`, which confines each application to the repositories and
+  actions its registration lists and calls GitHub as the signed-in person.
+- `Fides.Client`: `CentralClient.create`, the same `FidesClient` interface
+  over the authority. Its host posts form-encoded requests to the issuer.
+- `Fides.Hosting`: `Host.handleCentral`; `Effect` gains a `Store` operation
+  that hosts without an authority answer with `StoreFailed`.
+- `Fides.Hosting.Aws`: the function runs as the authority when
+  `FIDES_AUTHORITY_CONFIGURATION` and `FIDES_AUTHORITY_TABLE` are set, with
+  session state in DynamoDB. Template
+  `infrastructure/aws/fides-authority.template.json`; instructions in
+  `docs/hosting/AWS-AUTHORITY.md`.
+- `scripts/verify-central-browser.sh`: cross-site sign-on, isolation and
+  logout in a real Chromium.
+
+### Upgrade notes
+
+- Nothing changes for an application that stays on the exchange.
+- To move an application: register it in the authority's configuration, use
+  `CentralClient.create`, and set Arca's GitHub `ApiBase` to `<issuer>/arca`.
+  See `docs/architecture/CENTRAL-AUTHORITY.md`.
+
+### Not done
+
+- Live verification (FID-CEN-019), the WebAssembly client in a browser
+  (FID-CEN-020), organisation tenancy (FID-CEN-021) and migration of the
+  remaining applications (FID-CEN-022).
+
 ## 0.3.0 (2026-12-03)
 
 The first release since 0.2.0 (protocol 1.2.0). It carries the exchange and

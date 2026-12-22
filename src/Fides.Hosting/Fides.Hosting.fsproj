@@ -17,6 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Fides/Fides.fsproj" />
+    <ProjectReference Include="../Fides.Authority/Fides.Authority.fsproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Aegis 2.0.2 needs FSharp.Core 10.1.400 or later (SDK 10.0.4xx). -->

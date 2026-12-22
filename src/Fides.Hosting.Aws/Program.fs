@@ -18,22 +18,23 @@ open Fides.Hosting
 let main _ =
     let variable name = Environment.GetEnvironmentVariable name |> Option.ofObj
 
-    let configuration =
-        Function.hostTimeout (variable Function.TimeoutVariable)
-        |> Result.mapError List.singleton
-        |> Result.bind (fun timeout -> Host.configurationWithin timeout (variable Function.ConfigurationVariable))
-
-    match configuration with
+    match Function.startup variable with
     | Error problems ->
         eprintfn "Fides configuration is invalid: %s" (String.concat "; " problems)
         1
-    | Ok configuration ->
+    | Ok startup ->
         let ports = Function.livePorts (SecretsManagerPort.live (new AmazonSecretsManagerClient()))
         let aegis = Function.liveAegis ()
 
+        let answer =
+            match startup with
+            | Function.Exchange configuration -> Function.handle aegis configuration ports
+            | Function.Central(exchange, authority, table) ->
+                let store = DynamoStore.live' (new Amazon.DynamoDBv2.AmazonDynamoDBClient()) table
+                Function.handleCentral aegis exchange { Configuration = authority; Store = store } ports
+
         let handler =
-            Func<APIGatewayHttpApiV2ProxyRequest, ILambdaContext, Task<APIGatewayHttpApiV2ProxyResponse>>(fun request context ->
-                Function.handle aegis configuration ports request context)
+            Func<APIGatewayHttpApiV2ProxyRequest, ILambdaContext, Task<APIGatewayHttpApiV2ProxyResponse>>(fun request context -> answer request context)
 
         use bootstrap = LambdaBootstrapBuilder.Create<APIGatewayHttpApiV2ProxyRequest, APIGatewayHttpApiV2ProxyResponse>(handler, DefaultLambdaJsonSerializer()).Build()
         bootstrap.RunAsync().GetAwaiter().GetResult()

@@ -26,6 +26,7 @@
     <Compile Include="SignOut.fs" />
     <Compile Include="SingleFlight.fs" />
     <Compile Include="FidesClient.fs" />
+    <Compile Include="CentralClient.fs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Fides/Fides.fsproj" />

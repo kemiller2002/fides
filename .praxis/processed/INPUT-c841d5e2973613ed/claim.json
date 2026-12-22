@@ -1,0 +1,58 @@
+{
+  "schema": "praxis.inbox-claim/1",
+  "claimId": "INPUT-c841d5e2973613ed",
+  "state": "completed",
+  "source": {
+    "path": ".praxis/inbox/documents/2026-12-22-centralized-fides-launch-priority.md",
+    "fileName": "2026-12-22-centralized-fides-launch-priority.md",
+    "sha256": "c38b6d2c5bb63425fc1bdc36684ac93d6b7b24e49bf07bf8d8f64aacffbb74dc",
+    "size": 14762
+  },
+  "claimedAt": "2026-12-22T16:25:30.255Z",
+  "claimant": {
+    "kind": "agent",
+    "id": "anthropic/claude-code",
+    "provider": "anthropic",
+    "model": "unknown",
+    "runtime": "claude-code"
+  },
+  "executionId": "EXE-20261222T162529379Z-f06412c2",
+  "derivations": [
+    {
+      "kind": "decision",
+      "targetKind": "path",
+      "target": "research/decisions/DF-FIDES-2026-0020--central-authority.md",
+      "summary": "Central authority",
+      "locator": null,
+      "recordedAt": "2026-12-22T17:05:02.471Z",
+      "actor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "executionId": "EXE-20261222T162529379Z-f06412c2"
+    },
+    {
+      "kind": "requirement",
+      "targetKind": "path",
+      "target": "docs/requirements/FIDES-REQUIREMENTS.md",
+      "summary": "FID-CEN-001..022 from LAUNCH-01..13",
+      "locator": null,
+      "recordedAt": "2026-12-22T17:05:11.110Z",
+      "actor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "executionId": "EXE-20261222T162529379Z-f06412c2"
+    }
+  ],
+  "noDerivationReason": null,
+  "closedAt": "2026-12-22T17:05:22.176Z",
+  "releaseReason": null,
+  "rejectionReason": null
+}

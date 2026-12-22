@@ -42,6 +42,7 @@ let owners =
         [ "Fides.Core"
           "Fides.Client"
           "Fides.Hosting"
+          "Fides.Authority"
           "Fides.Hosting.Aws"
           "Fides.Arca"
           "Fides.UI"
@@ -65,7 +66,7 @@ let levels =
 
 /// Requirement families whose P0 requirements need an adversarial test.
 let securityFamilies =
-    set [ "TB"; "EXC"; "IDN"; "SES"; "AUZ"; "DATA"; "ORG"; "OPS"; "SVC" ]
+    set [ "TB"; "EXC"; "IDN"; "SES"; "AUZ"; "DATA"; "ORG"; "OPS"; "SVC"; "CEN" ]
 
 type Requirement =
     { Id: string
@@ -257,11 +258,12 @@ let private familyNames =
           "ORG", "D. Multi-organization"
           "UX", "E. Application integration and UX"
           "OPS", "F. Operational security"
-          "REL", "G. Reliability and performance" ]
+          "REL", "G. Reliability and performance"
+          "CEN", "H. Central authority" ]
 
 /// The order families appear in the matrix.
 let familyOrder =
-    [ "CTX"; "TB"; "PRV"; "EXC"; "HOST"; "CLI"; "TEST"; "IDN"; "SES"; "SVC"; "AUZ"; "DATA"; "ORG"; "UX"; "OPS"; "REL" ]
+    [ "CTX"; "TB"; "PRV"; "EXC"; "HOST"; "CLI"; "TEST"; "IDN"; "SES"; "SVC"; "AUZ"; "DATA"; "ORG"; "UX"; "OPS"; "REL"; "CEN" ]
 
 let private familyRank family =
     familyOrder |> List.tryFindIndex ((=) family) |> Option.defaultValue familyOrder.Length

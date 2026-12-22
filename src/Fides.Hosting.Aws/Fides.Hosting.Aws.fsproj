@@ -15,6 +15,7 @@
   <ItemGroup>
     <Compile Include="Translation.fs" />
     <Compile Include="SecretsManagerPort.fs" />
+    <Compile Include="DynamoStore.fs" />
     <Compile Include="Function.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
@@ -27,5 +28,6 @@
     <PackageReference Include="Amazon.Lambda.Serialization.SystemTextJson" Version="3.0.1" />
     <PackageReference Include="Amazon.Lambda.RuntimeSupport" Version="2.2.2" />
     <PackageReference Include="AWSSDK.SecretsManager" Version="4.0.100.14" />
+    <PackageReference Include="AWSSDK.DynamoDBv2" Version="4.0.110.3" />
   </ItemGroup>
 </Project>

@@ -56,8 +56,19 @@ module Translation =
             | cookies when cookies.Length = 0 -> []
             | cookies -> [ "Cookie", String.Join("; ", cookies) ]
 
+        let requestPath = path (string request.RawPath) stage
+
+        // The authority reads its parameters from the query string, which
+        // API Gateway gives apart, still encoded as the browser sent it.
+        let requestPath =
+            match request.RawQueryString with
+            | null
+            | "" -> requestPath
+            | query when Fides.Authority.Authority.serves requestPath -> requestPath + "?" + query
+            | _ -> requestPath
+
         { Method = httpMethod
-          Path = path (string request.RawPath) stage
+          Path = requestPath
           Headers = headers @ cookies
           Body = body request }
 
