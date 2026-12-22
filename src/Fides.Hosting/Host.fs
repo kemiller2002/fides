@@ -82,29 +82,23 @@ module Host =
                 @ [ CorrelationHeader, correlation ]
                 @ (if cors then [ "Access-Control-Expose-Headers", CorrelationHeader ] else []) }
 
-    /// Answers a request and returns the response with its log line. An
-    /// exception that escapes the exchange is captured and classified through
-    /// Aegis and answered with `internal_error`; a provider or configuration
-    /// failure is reported to Aegis as well (FID-EXC-005). Neither changes
-    /// what the caller receives for an answered request, except that every
-    /// response carries `X-Fides-Request-Id` (FID-OPS-004). `platform` is the
-    /// hosting platform's request id.
-    let handleCorrelated
+    /// Runs an effect for one request: an escaping exception is captured and
+    /// classified through Aegis and answered with `internal_error`, and every
+    /// response carries the correlation identifier.
+    let private answered
         (aegis: Aegis.AegisConfig)
-        (configuration: Configuration)
-        (ports: Ports)
+        (run: Effect<Service.HostResponse * Service.AuditRecord> -> Threading.Tasks.Task<Service.HostResponse * Service.AuditRecord>)
         (platform: string option)
-        (request: Service.HostRequest)
+        (operation: string)
+        (effect: Effect<Service.HostResponse * Service.AuditRecord>)
         =
         task {
             let clock = Stopwatch.StartNew()
             let correlation = correlationId (platform |> Option.bind (fun id -> platformId id))
-            let operation = Service.operationName request.Path
             let scope = Diagnostics.scope aegis correlation operation
 
             let! result =
-                Aegis.Aegis.captureAsync aegis scope (Diagnostics.classify aegis) (fun () ->
-                    Runtime.run ports (Service.handle configuration request) |> Async.AwaitTask)
+                Aegis.Aegis.captureAsync aegis scope (Diagnostics.classify aegis) (fun () -> run effect |> Async.AwaitTask)
                 |> Async.StartAsTask
 
             match result with
@@ -123,6 +117,62 @@ module Host =
 
                 return withCorrelation correlation Service.internalError, auditLine correlation audit clock.Elapsed
         }
+
+    /// Answers a request and returns the response with its log line. An
+    /// exception that escapes the exchange is captured and classified through
+    /// Aegis and answered with `internal_error`; a provider or configuration
+    /// failure is reported to Aegis as well (FID-EXC-005). Neither changes
+    /// what the caller receives for an answered request, except that every
+    /// response carries `X-Fides-Request-Id` (FID-OPS-004). `platform` is the
+    /// hosting platform's request id.
+    let handleCorrelated
+        (aegis: Aegis.AegisConfig)
+        (configuration: Configuration)
+        (ports: Ports)
+        (platform: string option)
+        (request: Service.HostRequest)
+        =
+        answered aegis (Runtime.run ports) platform (Service.operationName request.Path) (Service.handle configuration request)
+
+    /// The central authority as a host runs it: its configuration and the
+    /// store that holds its sessions (DF-FIDES-2026-0020).
+    type CentralAuthority =
+        { Configuration: Fides.Authority.AuthorityConfiguration
+          Store: StoreOp -> Threading.Tasks.Task<StoreResult> }
+
+    /// Reads the authority's configuration document; the problems name no secret.
+    let authorityConfiguration (document: string option) =
+        match document with
+        | None
+        | Some "" -> Error [ "no authority configuration document was supplied" ]
+        | Some document -> Fides.Authority.Registry.parse document
+
+    /// Answers a request for a host that runs the central authority, and the
+    /// stateless exchange beside it while `exchange` is still configured
+    /// (FID-CEN-016). A path that is neither's is not found. Failures are
+    /// captured and classified exactly as `handleCorrelated` does.
+    let handleCentral
+        (aegis: Aegis.AegisConfig)
+        (exchange: Configuration option)
+        (authority: CentralAuthority)
+        (ports: Ports)
+        (platform: string option)
+        (request: Service.HostRequest)
+        =
+        if Fides.Authority.Authority.serves request.Path then
+            let path = (Fides.Authority.Web.split request.Path |> fst)
+            let operation = if path.StartsWith "/arca" then "gateway" else path.TrimStart('/').Replace('/', '.')
+            answered aegis (Runtime.runStored authority.Store ports) platform operation (Fides.Authority.Authority.handle authority.Configuration request)
+        else
+            match exchange with
+            | Some configuration -> handleCorrelated aegis configuration ports platform request
+            | None ->
+                answered
+                    aegis
+                    (Runtime.run ports)
+                    platform
+                    "unknown"
+                    (Done(Fides.Authority.Web.oauthError 404 [] "not_found", Fides.Authority.Web.audit "unknown" None None "not_found"))
 
     /// As `handleCorrelated`, with an identifier the host generates because
     /// the platform supplied none.

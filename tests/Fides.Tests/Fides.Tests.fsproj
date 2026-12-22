@@ -65,6 +65,7 @@
     <Compile Include="Central/CentralOidcTests.fs" />
     <Compile Include="Central/CentralSessionTests.fs" />
     <Compile Include="Central/CentralGatewayTests.fs" />
+    <Compile Include="Central/CentralClientTests.fs" />
     <Compile Include="SupplyChainTests.fs" />
     <Compile Include="RetentionGuidanceTests.fs" />
     <Compile Include="ServiceIdentityTests.fs" />

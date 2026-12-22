@@ -117,9 +117,22 @@ module Gateway =
                                 // GitHub did not answer: nothing is assumed (fail closed).
                                 | Failed _ -> return refuse cors 502 "provider_unavailable" client principal
                                 | Responded response ->
+                                    // GitHub's headers do not travel, so a rate
+                                    // limit is restated in the headers Arca
+                                    // reads: it is an outage, not a denial.
+                                    let limited =
+                                        (response.Status = 403 || response.Status = 429)
+                                        && response.Body.Contains("rate limit", StringComparison.OrdinalIgnoreCase)
+
+                                    let limit =
+                                        if limited then
+                                            [ "Retry-After", "60"; "x-ratelimit-remaining", "0"; "Access-Control-Expose-Headers", "Retry-After, x-ratelimit-remaining" ]
+                                        else
+                                            []
+
                                     return
                                         { Status = response.Status
-                                          Headers = Web.baseHeaders @ [ "Content-Type", "application/json; charset=utf-8" ] @ cors
+                                          Headers = Web.baseHeaders @ [ "Content-Type", "application/json; charset=utf-8" ] @ cors @ limit
                                           Body = response.Body },
                                         Web.audit "gateway" client principal (if response.Status < 400 then "forwarded" else $"provider_{response.Status}")
             }
