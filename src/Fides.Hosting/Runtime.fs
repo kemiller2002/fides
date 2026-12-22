@@ -18,19 +18,27 @@ type Ports =
 
 /// Runs the pure core's effects against real ports.
 module Runtime =
-    let rec run (ports: Ports) (effect: Effect<'a>) : Task<'a> =
+    /// Runs an effect against real ports and a state store. `store` must not
+    /// throw: an unreachable store is `StoreFailed`.
+    let rec runStored (store: StoreOp -> Task<StoreResult>) (ports: Ports) (effect: Effect<'a>) : Task<'a> =
         task {
             match effect with
             | Done value -> return value
             | Send(request, next) ->
                 let! outcome = ports.Send request
-                return! run ports (next outcome)
+                return! runStored store ports (next outcome)
             | SendWithin(request, timeout, next) ->
                 let! outcome = ports.SendWithin timeout request
-                return! run ports (next outcome)
+                return! runStored store ports (next outcome)
             | ReadSecret(reference, next) ->
                 let! secret = ports.ReadSecret reference
-                return! run ports (next secret)
-            | Now next -> return! run ports (next (ports.Now()))
-            | Entropy(count, next) -> return! run ports (next (System.Security.Cryptography.RandomNumberGenerator.GetBytes count))
+                return! runStored store ports (next secret)
+            | Now next -> return! runStored store ports (next (ports.Now()))
+            | Entropy(count, next) -> return! runStored store ports (next (System.Security.Cryptography.RandomNumberGenerator.GetBytes count))
+            | Store(op, next) ->
+                let! result = store op
+                return! runStored store ports (next result)
         }
+
+    /// Runs an effect with no state store: a store operation fails closed.
+    let run (ports: Ports) (effect: Effect<'a>) : Task<'a> = runStored (fun _ -> Task.FromResult StoreFailed) ports effect

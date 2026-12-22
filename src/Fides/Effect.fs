@@ -10,6 +10,30 @@ type SecretReference = SecretReference of string
 /// effect, with the continuation that takes its result. Running it is the
 /// host's job (FID-EXC-002); the core only describes it, so every function
 /// that returns an `Effect` is pure.
+/// One operation on the authority's server-side state (DF-FIDES-2026-0020).
+/// Keys and values are text; a value that holds a credential is sealed
+/// before it is stored. Every record carries the instant it stops existing.
+type StoreOp =
+    | StoreGet of key: string
+    /// Writes the record whether or not one exists.
+    | StorePut of key: string * value: string * expiresAt: DateTimeOffset
+    /// Writes the record only when none exists.
+    | StoreCreate of key: string * value: string * expiresAt: DateTimeOffset
+    /// Reads and deletes the record as one atomic step: of two concurrent
+    /// takes, exactly one finds it.
+    | StoreTake of key: string
+    | StoreDelete of key: string
+
+/// What the store answered.
+type StoreResult =
+    | Found of string
+    | Missing
+    | Stored
+    /// `StoreCreate` found a record already there.
+    | Conflict
+    /// The store could not be reached: protected actions fail closed.
+    | StoreFailed
+
 type Effect<'a> =
     | Done of 'a
     | Send of ProviderRequest * (HttpOutcome -> Effect<'a>)
@@ -21,6 +45,9 @@ type Effect<'a> =
     | Now of (DateTimeOffset -> Effect<'a>)
     /// Cryptographically secure random bytes (a cookie seal's nonce, WI-0064).
     | Entropy of int * (byte array -> Effect<'a>)
+    /// Reads or changes the authority's server-side state. The stateless
+    /// exchange never asks for it.
+    | Store of StoreOp * (StoreResult -> Effect<'a>)
 
 module Effect =
     let rec bind (f: 'a -> Effect<'b>) (effect: Effect<'a>) : Effect<'b> =
@@ -31,6 +58,7 @@ module Effect =
         | ReadSecret(reference, next) -> ReadSecret(reference, next >> bind f)
         | Now next -> Now(next >> bind f)
         | Entropy(count, next) -> Entropy(count, next >> bind f)
+        | Store(op, next) -> Store(op, next >> bind f)
 
     let map (f: 'a -> 'b) effect = bind (f >> Done) effect
 
@@ -39,6 +67,7 @@ module Effect =
     let readSecret reference = ReadSecret(reference, Done)
     let now = Now Done
     let random count = Entropy(count, Done)
+    let store op = Store(op, Done)
 
     /// Run `f` on the success value; a failure short-circuits.
     let bindResult (f: 'a -> Effect<Result<'b, 'e>>) (effect: Effect<Result<'a, 'e>>) =
@@ -76,6 +105,8 @@ module Effect =
         | ReadSecret(reference, next) -> runTimed send secret clock state (next (secret state reference))
         | Now next -> runTimed send secret clock state (next (clock state))
         | Entropy(count, next) -> runTimed send secret clock state (next (System.Security.Cryptography.RandomNumberGenerator.GetBytes count))
+        // These handlers hold no store: the stateless exchange never asks for one.
+        | Store(_, next) -> runTimed send secret clock state (next StoreFailed)
 
     /// Runs an effect with pure handlers, threading a state through them.
     /// Tests use it to drive the core with a simulated provider that answers

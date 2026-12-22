@@ -104,6 +104,8 @@ type World =
       /// after a token is issued, before Fides resolves the identity.
       RevokeOnIssue: bool
       Issued: int
+      /// File contents by `owner/name/path`, for the contents API.
+      Files: Map<string, string>
       Requests: SimRequest list }
 
 let accessLifetime = TimeSpan.FromSeconds 28800.
@@ -163,6 +165,7 @@ let initial (now: DateTimeOffset) =
       Outage = NoOutage
       RevokeOnIssue = false
       Issued = 0
+      Files = Map.empty
       Requests = [] }
 
 /// BASE64URL(SHA256(verifier)), RFC 7636 S256.
@@ -357,6 +360,9 @@ let private bodyToken (request: SimRequest) =
 let private basicCredentials (world: World) =
     "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes(world.ClientId + ":" + world.ClientSecret))
 
+/// The person withdraws their authorization of the App at GitHub.
+let withdrawAuthorization (user: User) (world: World) = revokeAuthorization user.Id world
+
 let private route (world: World) (request: SimRequest) =
     let uri = Uri request.Url
 
@@ -395,6 +401,23 @@ let private route (world: World) (request: SimRequest) =
 
             world, ok (render (A entries))
         | None -> world, badCredentials
+    // The contents API, as far as the gateway tests need it: a file is read
+    // by whoever can read the repository and written by whoever can push.
+    | ("GET" | "PUT"), "api.github.com", path when path.StartsWith "/repos/" && path.Split('/').Length > 5 && path.Split('/').[4] = "contents" ->
+        let parts = path.Split '/'
+        let repository = parts[2] + "/" + parts[3]
+        let file = repository + "/" + String.Join("/", parts[5..])
+
+        match validAccess world request, request.Method with
+        | None, _ -> world, badCredentials
+        | Some record, _ when not (world.Readable.Contains(repository, record.User)) -> world, Responded(404, json [ "message", S "Not Found" ])
+        | Some _, "GET" ->
+            match world.Files.TryFind file with
+            | Some content -> world, ok (json [ "path", S(String.Join("/", parts[5..])); "content", S content ])
+            | None -> world, Responded(404, json [ "message", S "Not Found" ])
+        | Some record, _ when world.ReadOnly.Contains(repository, record.User) ->
+            world, Responded(403, json [ "message", S "Resource not accessible by integration" ])
+        | Some _, _ -> { world with Files = world.Files.Add(file, request.Body) }, Responded(201, json [ "content", O [ "path", S(String.Join("/", parts[5..])) ] ])
     | "GET", "api.github.com", path when path.StartsWith "/repos/" ->
         let repository = path.Substring "/repos/".Length
 

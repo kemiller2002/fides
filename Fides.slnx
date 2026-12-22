@@ -4,6 +4,7 @@
     <Project Path="src/Fides.Arca/Fides.Arca.fsproj" />
     <Project Path="src/Fides.Client/Fides.Client.fsproj" />
     <Project Path="src/Fides.UI/Fides.UI.fsproj" />
+    <Project Path="src/Fides.Authority/Fides.Authority.fsproj" />
     <Project Path="src/Fides.Hosting/Fides.Hosting.fsproj" />
     <Project Path="src/Fides.Hosting.Aws/Fides.Hosting.Aws.fsproj" />
   </Folder>

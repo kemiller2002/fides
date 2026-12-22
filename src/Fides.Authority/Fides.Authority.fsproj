@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>EchelonFoundry.Fides.Authority</PackageId>
+    <PackageLicenseExpression>PolyForm-Noncommercial-1.0.0</PackageLicenseExpression>
+    <AssemblyName>Fides.Authority</AssemblyName>
+    <RootNamespace>Fides.Authority</RootNamespace>
+    <Description>Fides (Echelon Foundry): the central identity authority. One upstream GitHub App callback, central sessions, OpenID Connect for registered applications, server-side custody of GitHub credentials and the Arca repository gateway. Server-side only.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Jose.fs" />
+    <Compile Include="Registry.fs" />
+    <Compile Include="Records.fs" />
+    <Compile Include="Web.fs" />
+    <Compile Include="Sessions.fs" />
+    <Compile Include="Oidc.fs" />
+    <Compile Include="Gateway.fs" />
+    <Compile Include="Authority.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Fides/Fides.fsproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The maintained JSON Web Token implementation: Fides signs with it
+         and validates with it, and writes no token cryptography of its own
+         (FID-CEN-004). -->
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.15.0" />
+  </ItemGroup>
+</Project>
