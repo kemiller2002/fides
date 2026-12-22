@@ -1854,10 +1854,10 @@
       "description": null,
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-22T20:16:55.000Z",
-      "updatedAt": "2026-12-22T20:16:56.000Z",
+      "updatedAt": "2026-12-22T21:13:50.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
