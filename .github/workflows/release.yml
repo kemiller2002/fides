@@ -219,17 +219,19 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "v${VERSION}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::warning::v${VERSION} is already published. Released versions are immutable; bump <Version> to publish a new build. Nothing was uploaded."
+            echo "::warning::v${VERSION} is already published. Released versions are immutable; bump <Version> to publish a new build. No release asset was uploaded."
             echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "nuget=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
-            if [ -n "${NUGET_USER}" ]; then
-              echo "nuget=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "::notice::NUGET_USER is not set: nuget.org publication is dormant (DF-FIDES-2026-0006). The packages ship as attested GitHub release assets only."
-              echo "nuget=false" >> "$GITHUB_OUTPUT"
-            fi
+          fi
+          # nuget.org receives the published release assets, never a rebuild, so
+          # a version released while NUGET_USER was unset can be sent later by
+          # running this workflow again from main (DF-FIDES-2026-0006).
+          if [ -n "${NUGET_USER}" ]; then
+            echo "nuget=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::NUGET_USER is not set: nuget.org publication is dormant (DF-FIDES-2026-0006). The packages ship as attested GitHub release assets only."
+            echo "nuget=false" >> "$GITHUB_OUTPUT"
           fi
 
       # Sigstore-signed build provenance for every asset (DF-FIDES-2026-0006).
@@ -254,11 +256,12 @@ jobs:
             dist/release/*.nupkg dist/release/*.zip dist/release/fides-sbom.cdx.json dist/release/checksums.txt dist/release/echelon-release.json
 
       - name: Verify the published assets and their attestations
-        if: steps.release.outputs.publish == 'true'
+        if: steps.release.outputs.publish == 'true' || steps.release.outputs.nuget == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          check="$(mktemp -d)"
+          check="dist/published"
+          mkdir -p "$check"
           gh release download "v${VERSION}" --repo "$GITHUB_REPOSITORY" --dir "$check"
           (cd "$check" && sha256sum -c checksums.txt)
           for asset in "$check"/*.nupkg "$check"/*.zip "$check"/fides-sbom.cdx.json "$check"/checksums.txt "$check"/echelon-release.json; do
@@ -266,8 +269,10 @@ jobs:
             echo "attestation verified: $(basename "$asset")"
           done
 
-      # Dormant until the repository variable NUGET_USER exists: then the same
-      # bytes go to nuget.org through Trusted Publishing (OIDC, no stored key).
+      # Dormant until the repository variable NUGET_USER exists: then the
+      # verified, attested release assets go to nuget.org through Trusted
+      # Publishing (OIDC, no stored key). A package version nuget.org already
+      # holds is skipped, so the run can be repeated.
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         if: steps.release.outputs.nuget == 'true'
         with:
@@ -282,4 +287,4 @@ jobs:
 
       - name: Push the packages to nuget.org
         if: steps.release.outputs.nuget == 'true'
-        run: dotnet nuget push "dist/release/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
+        run: dotnet nuget push "dist/published/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
