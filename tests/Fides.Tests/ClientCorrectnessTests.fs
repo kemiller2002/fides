@@ -185,11 +185,15 @@ let ``a 401 while a refresh is already running shares it instead of making a sec
     let browser, client = signedInWith epoch MemoryOnly (grantBodyAt epoch 480. 260000. "a")
     browser.Now <- epoch.AddMinutes 479.
     let gate = Threading.Tasks.TaskCompletionSource<HttpOutcome>()
-    browser.Exchange <- fun _ _ -> Async.AwaitTask gate.Task
+    let inFlight = Threading.Tasks.TaskCompletionSource()
+    browser.Exchange <- fun _ _ ->
+        inFlight.TrySetResult() |> ignore
+        Async.AwaitTask gate.Task
     let request = Async.StartAsTask(client.TokenProvider())
-    // The token request's refresh is in flight before the 401 arrives.
-    while refreshCalls browser = 0 do
-        Threading.Thread.Sleep 1
+    // The token request's refresh is in flight before the 401 arrives. The
+    // exchange says so itself: reading the calls recorded so far would race
+    // with the thread recording them.
+    Assert.True(inFlight.Task.Wait(TimeSpan.FromSeconds 30.), "the token request refreshes")
 
     // Started inline, so the report has marked the session and joined the
     // running refresh before the gate opens; a thread-pool start could run it

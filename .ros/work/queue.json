@@ -1917,10 +1917,10 @@
       "description": "tests ClientCorrectnessTests.fs; failed once in 4 full runs during review, never in 12 runs on unmodified HEAD.",
       "tags": [],
       "priority": "medium",
-      "status": "captured",
+      "status": "ready",
       "attachments": [],
       "createdAt": "2026-12-27T21:25:09.000Z",
-      "updatedAt": "2026-12-27T21:25:09.000Z",
+      "updatedAt": "2026-12-27T21:25:38.000Z",
       "createdBy": "claude-code",
       "createdByActor": {
         "kind": "agent",
