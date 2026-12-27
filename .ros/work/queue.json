@@ -1896,10 +1896,10 @@
       "description": "Two orders lose a renewed grant: a stale write puts the spent grant back, and a stale reader takes the lock and spends the old refresh token.",
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-27T21:25:09.000Z",
-      "updatedAt": "2026-12-27T21:25:10.000Z",
+      "updatedAt": "2026-12-27T21:25:34.000Z",
       "createdBy": "claude-code",
       "createdByActor": {
         "kind": "agent",
