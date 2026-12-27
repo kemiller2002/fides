@@ -1875,10 +1875,10 @@
       "description": null,
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-27T18:29:03.710Z",
-      "updatedAt": "2026-12-27T18:50:57.000Z",
+      "updatedAt": "2026-12-27T18:55:51.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
