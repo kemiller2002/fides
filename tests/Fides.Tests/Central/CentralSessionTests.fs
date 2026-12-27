@@ -206,6 +206,36 @@ let ``an unexpired access token stops working the moment its session ends`` () =
 
 [<Fact>]
 [<Trait("Verifies", "FID-CEN-010")>]
+let ``a request in flight when the person signs out does not bring the session back`` () =
+    let world, browser, tokens = signIn octocat chrona chronaRedirect start noCookies
+    let sessions (world: World) = world.Store |> Map.filter (fun key _ -> key.StartsWith "session:") |> Map.count
+    // Over a minute since the session was last seen, so the next request
+    // records its use. It has read the session and is about to write it.
+    let world = advance (TimeSpan.FromMinutes 2.) world
+    let bearer = [ "Authorization", "Bearer " + tokens.Access ]
+    let reads (op: StoreOp) = match op with | StoreGet _ -> true | _ -> false
+    let world, inFlight = suspended (fun _ op -> not (reads op)) world "GET" "/oauth2/userinfo" bearer ""
+    Assert.True(waiting inFlight)
+
+    // The person signs out before it does.
+    let world, _, response = get world browser ("/oauth2/logout?" + form [ "id_token_hint", tokens.Id ])
+    Assert.Equal(200, response.Status)
+    Assert.Equal(0, sessions world)
+
+    // The request finishes. The session stays ended: no access token, no
+    // refresh token and no cookie that was issued under it works.
+    let world, _ = resume world inFlight
+    Assert.Equal(0, sessions world)
+    let _, _, response = call world noCookies "GET" "/oauth2/userinfo" bearer ""
+    Assert.Equal(401, response.Status)
+    let _, response = gateway world "GET" $"/repos/{chronaRepository}" tokens.Access [] ""
+    Assert.Equal(401, response.Status)
+    let _, response = refresh chrona tokens.Refresh world
+    Assert.Equal("invalid_grant", field "error" response.Body)
+    Assert.True(loginRequired world browser)
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-010")>]
 let ``local sign-out ends one application's credentials and leaves the session`` () =
     let world, browser, chronaTokens = signIn octocat chrona chronaRedirect start noCookies
     let world, browser, probeTokens = signIn octocat probe probeRedirect world browser

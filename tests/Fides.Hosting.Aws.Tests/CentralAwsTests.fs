@@ -40,12 +40,16 @@ type FakeTable() =
                 guard ()
                 let pk = request.Item["pk"].S
 
-                match request.ConditionExpression, items.TryGetValue pk with
-                | null, _
-                | _, (false, _) -> ()
-                | _, (true, existing) ->
-                    if Int64.Parse existing["expires"].N > Int64.Parse request.ExpressionAttributeValues[":now"].N then
-                        raise (ConditionalCheckFailedException "exists")
+                let current =
+                    match items.TryGetValue pk with
+                    | true, existing when not (isNull request.ConditionExpression) -> Int64.Parse existing["expires"].N > Int64.Parse request.ExpressionAttributeValues[":now"].N
+                    | _ -> false
+
+                match request.ConditionExpression with
+                | null -> ()
+                | "attribute_not_exists(pk) OR expires <= :now" -> if current then raise (ConditionalCheckFailedException "exists")
+                | "attribute_exists(pk) AND expires > :now" -> if not current then raise (ConditionalCheckFailedException "absent")
+                | other -> failwithf "a condition the fake table does not know: %s" other
 
                 items[pk] <- request.Item
                 Task.FromResult(PutItemResponse())
@@ -83,9 +87,17 @@ let ``the DynamoDB store creates once, takes once, honours expiry and fails clos
     Assert.Equal(Stored, run (store (StoreCreate("c", "1", at.AddMinutes 1.))))
     Assert.Equal(Stored, run (store (StoreCreate("c", "2", at.AddMinutes 9.))))
     Assert.Equal(Stored, run (store (StoreDelete "c")))
+    // Replaced only while it is there: a deleted or run-out record is not brought back.
+    Assert.Equal(Missing, run (store (StoreReplace("c", "3", at.AddMinutes 9.))))
+    Assert.False(table.Items.ContainsKey "c")
+    Assert.Equal(Missing, run (store (StoreReplace("b", "2", at.AddMinutes 9.))))
+    Assert.Equal(Missing, run (store (StoreGet "b")))
+    Assert.Equal(Stored, run (store (StoreCreate("d", "1", at.AddMinutes 9.))))
+    Assert.Equal(Stored, run (store (StoreReplace("d", "2", at.AddMinutes 9.))))
+    Assert.Equal(Found "2", run (store (StoreGet "d")))
     table.Down <- true
 
-    for op in [ StoreGet "a"; StorePut("a", "1", at); StoreCreate("a", "1", at); StoreTake "a"; StoreDelete "a" ] do
+    for op in [ StoreGet "a"; StorePut("a", "1", at); StoreCreate("a", "1", at); StoreReplace("a", "1", at); StoreTake "a"; StoreDelete "a" ] do
         Assert.Equal(StoreFailed, run (store op))
 
 let private issuer = "https://auth.example.test"
