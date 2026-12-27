@@ -19,9 +19,11 @@ type StoreOp =
     | StorePut of key: string * value: string * expiresAt: DateTimeOffset
     /// Writes the record only when none exists.
     | StoreCreate of key: string * value: string * expiresAt: DateTimeOffset
-    /// Writes the record only when one exists: a record that has been
-    /// deleted, or has run out, is not brought back (`Missing`).
-    | StoreReplace of key: string * value: string * expiresAt: DateTimeOffset
+    /// Writes the record only while it still holds `expected`, the value the
+    /// writer read: a record that has been deleted, or has run out, is not
+    /// brought back (`Missing`), and one another request has changed since
+    /// is not overwritten (`Conflict`).
+    | StoreReplace of key: string * expected: string * value: string * expiresAt: DateTimeOffset
     /// Reads and deletes the record as one atomic step: of two concurrent
     /// takes, exactly one finds it.
     | StoreTake of key: string
@@ -32,7 +34,8 @@ type StoreResult =
     | Found of string
     | Missing
     | Stored
-    /// `StoreCreate` found a record already there.
+    /// `StoreCreate` found a record already there, or `StoreReplace` found
+    /// one that is no longer the one read.
     | Conflict
     /// The store could not be reached: protected actions fail closed.
     | StoreFailed

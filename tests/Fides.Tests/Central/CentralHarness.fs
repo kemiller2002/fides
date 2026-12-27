@@ -83,8 +83,11 @@ let private storeStep (world: World) (op: StoreOp) : World * StoreResult =
         | StorePut(key, value, expires) -> { world with Store = world.Store.Add(key, (value, expires)) }, Stored
         | StoreCreate(key, value, expires) ->
             if (live key).IsSome then world, Conflict else { world with Store = world.Store.Add(key, (value, expires)) }, Stored
-        | StoreReplace(key, value, expires) ->
-            if (live key).IsSome then { world with Store = world.Store.Add(key, (value, expires)) }, Stored else world, Missing
+        | StoreReplace(key, expected, value, expires) ->
+            match live key with
+            | Some(held, _) when held = expected -> { world with Store = world.Store.Add(key, (value, expires)) }, Stored
+            | Some _ -> world, Conflict
+            | None -> world, Missing
         | StoreTake key -> { world with Store = world.Store.Remove key }, (live key |> Option.map (fst >> Found) |> Option.defaultValue Missing)
         | StoreDelete key -> { world with Store = world.Store.Remove key }, Stored
 

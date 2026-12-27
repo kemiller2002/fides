@@ -193,6 +193,146 @@ let ``a concurrent renewal waits rather than spending GitHub's refresh token twi
     Assert.Equal(200, response.Status)
     Assert.Equal(1, renewals released)
 
+let private sessionOf (world: World) =
+    world.Store |> Map.toList |> List.pick (fun (key, (value, _)) -> if key.StartsWith "session:" then Records.decodeSession value else None)
+
+/// Uses the session once more: it works, and GitHub is not asked to renew
+/// the grant a second time.
+let private stillRenewedOnce (access: string) (world: World) =
+    let world, response = gateway world "GET" $"/repos/{chronaRepository}" access [] ""
+    Assert.Equal(200, response.Status)
+    Assert.Equal(1, renewals world)
+
+/// A signed-in application half an hour after its last call, in the last
+/// minute of the GitHub token its session holds, and an access token that
+/// is still good.
+let private aboutToRenew () =
+    let world, _, first = signIn octocat chrona chronaRedirect start noCookies
+    let world, tokens = keptAlive 477. world first
+    // An access token issued now, whose session is then not used for two
+    // minutes and a half.
+    let world, response = refresh chrona tokens.Refresh world
+    let tokens = tokensOf response
+    Assert.Equal(0, renewals world)
+    advance (TimeSpan.FromMinutes 2.5) world, tokens
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-008")>]
+let ``a request that read the session before a renewal does not put the spent grant back`` () =
+    let world, tokens = aboutToRenew ()
+
+    // A request has read the session and is about to record its use.
+    let world, inFlight =
+        suspended (fun _ op -> op.IsStoreReplace) world "GET" "/oauth2/userinfo" [ "Authorization", "Bearer " + tokens.Access ] ""
+
+    Assert.True(waiting inFlight)
+
+    // Another request renews GitHub's grant.
+    let world, response = refresh chrona tokens.Refresh world
+    Assert.Equal(200, response.Status)
+    Assert.Equal(1, renewals world)
+    let renewed = (sessionOf world).Grant
+
+    // The first request finishes. The renewed grant stands: GitHub's old
+    // refresh token is spent, so the session would end at its next use.
+    let world, response = resume world inFlight
+    Assert.Equal(200, response.Status)
+    Assert.Equal(renewed, (sessionOf world).Grant)
+    stillRenewedOnce tokens.Access world
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-008")>]
+let ``a request that read the session before a renewal does not spend the old refresh token after it`` () =
+    let world, tokens = aboutToRenew ()
+
+    // A request has read the session, found its grant about to run out, and
+    // is about to take the renewal lock.
+    let world, inFlight =
+        suspended (fun _ op -> match op with | StoreCreate(key, _, _) -> key.StartsWith "renewing:" | _ -> false) world "GET" $"/arca/repos/{chronaRepository}" [ "Authorization", "Bearer " + tokens.Access ] ""
+
+    Assert.True(waiting inFlight)
+
+    // Another request renews the grant and gives the lock back first.
+    let world, response = refresh chrona tokens.Refresh world
+    Assert.Equal(200, response.Status)
+
+    let world, response = resume world inFlight
+    Assert.Equal(200, response.Status)
+    stillRenewedOnce tokens.Access world
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-008")>]
+let ``a renewed grant is stored although the session was used while GitHub answered`` () =
+    let world, tokens = aboutToRenew ()
+
+    // GitHub has renewed the grant; the request is about to store it.
+    let world, inFlight =
+        suspended (fun world op -> op.IsStoreReplace && renewals world = 1) world "POST" "/oauth2/token" [ "Content-Type", "application/x-www-form-urlencoded" ] (form [ "grant_type", "refresh_token"; "client_id", chrona; "refresh_token", tokens.Refresh ])
+
+    Assert.True(waiting inFlight)
+
+    // Another request records its use of the session meanwhile.
+    let before = sessionOf world
+    let world, _, response = call world noCookies "GET" "/oauth2/userinfo" [ "Authorization", "Bearer " + tokens.Access ] ""
+    Assert.Equal(200, response.Status)
+    let used = sessionOf world
+    Assert.True(used.SeenAt > before.SeenAt)
+
+    let world, response = resume world inFlight
+    Assert.Equal(200, response.Status)
+    Assert.NotEqual<string>(before.Grant, (sessionOf world).Grant)
+    Assert.Equal(used.SeenAt, (sessionOf world).SeenAt)
+    stillRenewedOnce tokens.Access world
+
+/// Every order in which the session and renewal-lock steps of several
+/// requests can fall, and where each order leaves the world.
+let rec private interleavings (world: World) (requests: Effect<Service.HostResponse * Service.AuditRecord> list) : World list =
+    let shared (_: World) (op: StoreOp) =
+        match op with
+        | StoreGet key
+        | StoreCreate(key, _, _)
+        | StoreDelete key -> key.StartsWith "session:" || key.StartsWith "renewing:"
+        | StoreReplace _ -> true
+        | _ -> false
+
+    // One step: the operation a request waits at, then on to its next one.
+    let advanceOne world request =
+        let first = ref true
+        runUntil (fun world op -> if first.Value then first.Value <- false; false else shared world op) world request
+
+    match requests |> List.indexed |> List.filter (fun (_, request) -> not request.IsDone) with
+    | [] -> [ world ]
+    | unfinished ->
+        unfinished
+        |> List.collect (fun (index, request) ->
+            let world, rest = advanceOne world request
+            interleavings world (List.updateAt index rest requests))
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-008")>]
+[<Trait("Verifies", "FID-CEN-010")>]
+let ``in every order of concurrent requests a renewed grant is kept and an ended session stays ended`` () =
+    let world, tokens = aboutToRenew ()
+    let bearer = [ "Authorization", "Bearer " + tokens.Access ]
+    let request httpMethod path headers body : Service.HostRequest = { Method = httpMethod; Path = path; Headers = headers; Body = body }
+    let using = request "GET" "/oauth2/userinfo" bearer ""
+    let reading = request "GET" $"/arca/repos/{chronaRepository}" bearer ""
+    let refreshing = request "POST" "/oauth2/token" [ "Content-Type", "application/x-www-form-urlencoded" ] (form [ "grant_type", "refresh_token"; "client_id", chrona; "refresh_token", tokens.Refresh ])
+    let signingOut = request "GET" ("/oauth2/logout?" + form [ "id_token_hint", tokens.Id ]) [] ""
+    let outcomes requests = interleavings world (requests |> List.map (Authority.handle configuration))
+
+    let kept = [ [ using; refreshing ]; [ using; reading ]; [ reading; refreshing ]; [ reading; reading ] ] |> List.collect outcomes
+    Assert.True(kept.Length > 100)
+
+    for world in kept do
+        stillRenewedOnce tokens.Access world
+
+    let ended = [ [ using; signingOut ]; [ reading; signingOut ]; [ refreshing; signingOut ] ] |> List.collect outcomes
+    Assert.True(ended.Length > 30)
+
+    for world in ended do
+        Assert.False(world.Store |> Map.exists (fun key _ -> key.StartsWith "session:"))
+
 [<Fact>]
 [<Trait("Verifies", "FID-CEN-010")>]
 let ``a renewal in flight when the person signs out does not bring the session back`` () =

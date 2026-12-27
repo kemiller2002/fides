@@ -1889,6 +1889,69 @@
       },
       "source": "manual",
       "sourceReference": null
+    },
+    {
+      "id": "WI-0083",
+      "title": "A request that read the session before a GitHub renewal can cost the person their session: compare-and-set session writes and re-read under the renewal lock (FID-CEN-008)",
+      "description": "Two orders lose a renewed grant: a stale write puts the spent grant back, and a stale reader takes the lock and spends the old refresh token.",
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-27T21:25:09.000Z",
+      "updatedAt": "2026-12-27T21:25:10.000Z",
+      "createdBy": "claude-code",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0084",
+      "title": "Flaky client test: a 401 while a refresh is already running reads a list another thread is adding to",
+      "description": "tests ClientCorrectnessTests.fs; failed once in 4 full runs during review, never in 12 runs on unmodified HEAD.",
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-27T21:25:09.000Z",
+      "updatedAt": "2026-12-27T21:25:09.000Z",
+      "createdBy": "claude-code",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0085",
+      "title": "GitHub simulator leaves the old access token valid after a refresh",
+      "description": "GitHub documents that the old access token and refresh token both stop working after a refresh. The simulator hides failures of calls in flight during a renewal.",
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-27T21:25:09.000Z",
+      "updatedAt": "2026-12-27T21:25:09.000Z",
+      "createdBy": "claude-code",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
     }
   ]
 }
