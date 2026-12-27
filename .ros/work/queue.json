@@ -1952,6 +1952,27 @@
       },
       "source": "manual",
       "sourceReference": null
+    },
+    {
+      "id": "WI-0086",
+      "title": "Test token-binding and cookie rules that no test checked",
+      "description": "Tests only: state rules that fault injection showed no test checks.",
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-27T21:38:06.000Z",
+      "updatedAt": "2026-12-27T21:38:07.000Z",
+      "createdBy": "claude-code",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
     }
   ]
 }

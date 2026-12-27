@@ -85,6 +85,38 @@ let ``a tampered binding is refused under every accepted key`` () =
 
 [<Fact>]
 [<Trait("Verifies", "FID-AUZ-009")>]
+let ``a tag made for refreshing is not a tag for revoking, even over the same token`` () =
+    let same = { grant with AccessToken = Secret.create "same-token"; RefreshToken = Secret.create "same-token" }
+    let bound = Secret.reveal (GrantBinding.bind (keys keyA None) (credentials "client-secret-1") chronaId same).RefreshToken
+
+    match GrantBinding.read bound with
+    | GrantBinding.Bound(refreshTag, accessTag, _) -> Assert.NotEqual<string>(refreshTag, accessTag)
+    | other -> failwith $"expected a bound token, got {other}"
+
+[<Fact>]
+[<Trait("Verifies", "FID-AUZ-009")>]
+let ``a provider refresh token that contains dots survives binding whole`` () =
+    let dotted = { grant with RefreshToken = Secret.create "header.payload.signature" }
+    let held = keys keyA None
+    let bound = Secret.reveal (GrantBinding.bind held (credentials "client-secret-1") chronaId dotted).RefreshToken
+    Assert.Equal(Some(Secret.create "header.payload.signature"), GrantBinding.refreshable Refuse held (credentials "client-secret-1") chronaId bound)
+
+[<Fact>]
+[<Trait("Verifies", "FID-AUZ-009")>]
+let ``a bound token with an empty part is malformed and one-character parts are not`` () =
+    for broken in [ "fgb2..a.r"; "fgb2.t..r"; "fgb2.t.a." ] do
+        Assert.Equal(GrantBinding.Malformed, GrantBinding.read broken)
+
+    Assert.Equal(GrantBinding.Bound("t", "a", "r"), GrantBinding.read "fgb2.t.a.r")
+
+[<Fact>]
+[<Trait("Verifies", "FID-AUZ-009")>]
+let ``the shortest binding key is exactly 32 characters`` () =
+    Assert.True(Result.isOk (GrantBinding.parseKeys (bindingKeysDocument (String.replicate 32 "k") None)))
+    Assert.True(Result.isError (GrantBinding.parseKeys (bindingKeysDocument (String.replicate 31 "k") None)))
+
+[<Fact>]
+[<Trait("Verifies", "FID-AUZ-009")>]
 let ``rotating the client secret does not invalidate a binding`` () =
     let held = keys keyA None
     let token = Secret.reveal (GrantBinding.bind held (credentials "client-secret-1") chronaId grant).RefreshToken
