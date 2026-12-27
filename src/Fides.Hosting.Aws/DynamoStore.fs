@@ -70,6 +70,21 @@ module DynamoStore =
                         return Stored
                     with :? ConditionalCheckFailedException ->
                         return Conflict
+                | StoreReplace(pk, value, expires) ->
+                    try
+                        // Present and not yet run out.
+                        let request =
+                            PutItemRequest(
+                                TableName = table,
+                                Item = item pk value expires,
+                                ConditionExpression = "attribute_exists(pk) AND expires > :now",
+                                ExpressionAttributeValues = Dictionary<string, AttributeValue>(dict [ ":now", AttributeValue(N = string ((now ()).ToUnixTimeSeconds())) ])
+                            )
+
+                        let! _ = calls.Put request
+                        return Stored
+                    with :? ConditionalCheckFailedException ->
+                        return Missing
                 | StoreTake pk ->
                     // One delete that returns what it removed: atomic.
                     let! response = calls.Delete(DeleteItemRequest(TableName = table, Key = key pk, ReturnValues = ReturnValue.ALL_OLD))

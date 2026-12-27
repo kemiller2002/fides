@@ -19,6 +19,9 @@ type StoreOp =
     | StorePut of key: string * value: string * expiresAt: DateTimeOffset
     /// Writes the record only when none exists.
     | StoreCreate of key: string * value: string * expiresAt: DateTimeOffset
+    /// Writes the record only when one exists: a record that has been
+    /// deleted, or has run out, is not brought back (`Missing`).
+    | StoreReplace of key: string * value: string * expiresAt: DateTimeOffset
     /// Reads and deletes the record as one atomic step: of two concurrent
     /// takes, exactly one finds it.
     | StoreTake of key: string

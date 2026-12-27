@@ -84,3 +84,4 @@
 | WI-0079 | Multi-organisation onboarding and tenant claims for the central authority (FID-CEN-021) | captured |  | medium |
 | WI-0080 | Migrate direct-exchange applications to the central authority and retire legacy grants (FID-CEN-022) | captured |  | medium |
 | WI-0081 | Let the release workflow send an already-released version to nuget.org | complete |  | medium |
+| WI-0082 | Logout can be undone by an in-flight request: make session writes conditional on a live session (FID-CEN-010) | ready |  | medium |

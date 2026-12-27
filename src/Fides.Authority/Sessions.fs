@@ -73,9 +73,14 @@ module Sessions =
         | Some value -> load configuration now (Records.digest value)
         | None -> Done NoSession
 
-    let private write (live: Live) = store (StorePut(storeKey live.Key, Records.encodeSession live.Record, live.Record.EndsAt))
+    /// Writes a session this request read earlier, only if it is still
+    /// there. A request does not hold the session while it works, so the
+    /// person may sign out in between: a session that has ended stays ended
+    /// (FID-CEN-010), and the store answers `Missing`.
+    let private write (live: Live) = store (StoreReplace(storeKey live.Key, Records.encodeSession live.Record, live.Record.EndsAt))
 
-    /// Records that the session was used, at most once a minute.
+    /// Records that the session was used, at most once a minute. A session
+    /// that ended meanwhile is not written.
     let touch (now: DateTimeOffset) (live: Live) : Effect<Live> =
         if now - live.Record.SeenAt < TimeSpan.FromMinutes 1. then
             Done live
@@ -159,7 +164,13 @@ module Sessions =
                             let renewedLive = { live with Record = { live.Record with Grant = Records.sealGrant keys.Sealing nonce live.Key renewed } }
                             let! written = write renewedLive
                             let! _ = store (StoreDelete lock)
-                            return (if written = Stored then Granted(renewed, renewedLive) else Down)
+
+                            return
+                                match written with
+                                | Stored -> Granted(renewed, renewedLive)
+                                // The session ended while GitHub answered.
+                                | Missing -> Ended
+                                | _ -> Down
                         | Error RefreshRejected
                         | Error TokenRejected ->
                             let! () = ending live.Key

@@ -195,6 +195,34 @@ let ``a concurrent renewal waits rather than spending GitHub's refresh token twi
 
 [<Fact>]
 [<Trait("Verifies", "FID-CEN-010")>]
+let ``a renewal in flight when the person signs out does not bring the session back`` () =
+    let world, browser, first = signIn octocat chrona chronaRedirect start noCookies
+    let world, tokens = keptAlive 479.5 world first
+    let sessions (world: World) = world.Store |> Map.filter (fun key _ -> key.StartsWith "session:") |> Map.count
+
+    // The application refreshes; GitHub has renewed the grant and the
+    // request is about to store it.
+    let world, inFlight =
+        suspended (fun world _ -> renewals world = 1) world "POST" "/oauth2/token" [ "Content-Type", "application/x-www-form-urlencoded" ] (form [ "grant_type", "refresh_token"; "client_id", chrona; "refresh_token", tokens.Refresh ])
+
+    Assert.True(waiting inFlight)
+    Assert.Equal(1, renewals world)
+
+    // The person signs out before it does.
+    let world, _, response = get world browser ("/oauth2/logout?" + form [ "id_token_hint", first.Id ])
+    Assert.Equal(200, response.Status)
+    Assert.Equal(0, sessions world)
+
+    // The request finishes: it is refused, and the session stays ended.
+    let world, response = resume world inFlight
+    Assert.Equal("invalid_grant", field "error" response.Body)
+    Assert.Equal(0, sessions world)
+    Assert.False(world.Store |> Map.exists (fun key _ -> key.StartsWith "renewing:"))
+    let _, _, response = get world browser (authorizePath probe probeRedirect [ "prompt", "none" ])
+    Assert.Equal("login_required", (queryOf (location response))["error"])
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-010")>]
 let ``a grant GitHub will not renew ends the session`` () =
     let world, browser, tokens = signIn octocat chrona chronaRedirect start noCookies
     let world, tokens = keptAlive 479.5 world tokens

@@ -83,6 +83,8 @@ let private storeStep (world: World) (op: StoreOp) : World * StoreResult =
         | StorePut(key, value, expires) -> { world with Store = world.Store.Add(key, (value, expires)) }, Stored
         | StoreCreate(key, value, expires) ->
             if (live key).IsSome then world, Conflict else { world with Store = world.Store.Add(key, (value, expires)) }, Stored
+        | StoreReplace(key, value, expires) ->
+            if (live key).IsSome then { world with Store = world.Store.Add(key, (value, expires)) }, Stored else world, Missing
         | StoreTake key -> { world with Store = world.Store.Remove key }, (live key |> Option.map (fst >> Found) |> Option.defaultValue Missing)
         | StoreDelete key -> { world with Store = world.Store.Remove key }, Stored
 
@@ -100,6 +102,24 @@ let rec run (world: World) (effect: Effect<'a>) : World * 'a =
     | Store(op, next) ->
         let world, result = storeStep world op
         run world (next result)
+
+/// Runs an effect up to the first store operation `pause` picks out and
+/// returns what is left of it, that operation first: the point at which
+/// another request can be served before this one goes on.
+let rec runUntil (pause: World -> StoreOp -> bool) (world: World) (effect: Effect<'a>) : World * Effect<'a> =
+    match effect with
+    | Done _ -> world, effect
+    | Store(op, _) when pause world op -> world, effect
+    | Send(request, next)
+    | SendWithin(request, _, next) ->
+        let github, outcome = SimulatedHost.send world.GitHub request
+        runUntil pause { world with GitHub = github } (next outcome)
+    | ReadSecret(SecretReference reference, next) -> runUntil pause world (next (Ok(Secret.create (secretFor reference))))
+    | Now next -> runUntil pause world (next world.GitHub.Now)
+    | Entropy(count, next) -> runUntil pause world (next (RandomNumberGenerator.GetBytes count))
+    | Store(op, next) ->
+        let world, result = storeStep world op
+        runUntil pause world (next result)
 
 /// A browser: the cookies it holds for the authority.
 type Browser = Map<string, string>
@@ -130,6 +150,22 @@ let call (world: World) (browser: Browser) (httpMethod: string) (path: string) (
     { world with Audit = audit.Outcome :: world.Audit }, absorb browser response, response
 
 let get world browser path = call world browser "GET" path [] ""
+
+/// A request the authority has begun to serve, stopped just before the
+/// store operation `pause` picks out.
+let suspended (pause: World -> StoreOp -> bool) (world: World) (httpMethod: string) (path: string) (headers: (string * string) list) (body: string) =
+    runUntil pause world (Authority.handle configuration { Method = httpMethod; Path = path; Headers = headers; Body = body })
+
+/// Whether a suspended request is waiting at a store operation.
+let waiting (rest: Effect<'a>) =
+    match rest with
+    | Store _ -> true
+    | _ -> false
+
+/// Lets a suspended request finish.
+let resume (world: World) (rest: Effect<Service.HostResponse * Service.AuditRecord>) =
+    let world, (response, _) = run world rest
+    world, response
 
 let form (pairs: (string * string) list) =
     pairs |> List.map (fun (name, value) -> Uri.EscapeDataString name + "=" + Uri.EscapeDataString value) |> String.concat "&"

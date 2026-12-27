@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "fides",
-  "nextSeq": 82,
+  "nextSeq": 83,
   "items": [
     {
       "id": "WI-0001",
@@ -1858,6 +1858,27 @@
       "attachments": [],
       "createdAt": "2026-12-22T20:16:55.000Z",
       "updatedAt": "2026-12-22T21:13:50.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0082",
+      "title": "Logout can be undone by an in-flight request: make session writes conditional on a live session (FID-CEN-010)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-27T18:29:03.710Z",
+      "updatedAt": "2026-12-27T18:50:57.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
