@@ -88,3 +88,4 @@
 | WI-0083 | A request that read the session before a GitHub renewal can cost the person their session: compare-and-set session writes and re-read under the renewal lock (FID-CEN-008) | complete |  | medium |
 | WI-0084 | Flaky client test: a 401 while a refresh is already running reads a list another thread is adding to | complete |  | medium |
 | WI-0085 | GitHub simulator leaves the old access token valid after a refresh | captured |  | medium |
+| WI-0086 | Test token-binding and cookie rules that no test checked | complete |  | medium |

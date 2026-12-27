@@ -193,6 +193,53 @@ let ``the application's cookie is found among others, and a repeated name is amb
     Assert.Equal(Ok None, CookieSeal.fromCookieHeader chronaId $"{CookieSeal.cookieName otherId}=V; x{name}=W")
     Assert.Equal(Error(), CookieSeal.fromCookieHeader chronaId $"{name}=V; {name}=W")
 
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``a value whose nonce or body has the wrong length is refused, never thrown on`` () =
+    let held = keys keyA None
+    let parts = (sealedUnder held).Split '.'
+    let encoded (length: int) = Pkce.base64Url (Array.zeroCreate<byte> length)
+
+    // The key id is right, so nothing but the length check stands before AES-GCM,
+    // which throws on a nonce or tag of another size.
+    for nonceLength, bodyLength in [ 11, 64; 13, 64; 0, 64; 12, 15; 12, 0 ] do
+        let value = String.Join(".", [| parts[0]; parts[1]; encoded nonceLength; encoded bodyLength |])
+        Assert.Equal(CookieSeal.NotSealed, reason (opens held value))
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``a cookie header part without a value is skipped, never thrown on`` () =
+    let name = CookieSeal.cookieName chronaId
+    Assert.Equal(Ok(Some "V"), CookieSeal.fromCookieHeader chronaId $"flag; ; =; {name}=V")
+    Assert.Equal(Ok None, CookieSeal.fromCookieHeader chronaId name)
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``the shortest key is exactly 32 characters`` () =
+    Assert.True(Result.isOk (CookieSeal.parseKeys (bindingKeysDocument (String('k', 32)) (Some(String('p', 32))))))
+    Assert.True(Result.isError (CookieSeal.parseKeys (bindingKeysDocument (String('k', 31)) None)))
+
+/// The value was computed outside Fides, in Python, from section 7.3 of the
+/// protocol. It pins what a round trip cannot see, because sealing and opening
+/// change together: the associated data, the derivation label and the key id.
+/// If it stops opening, every cookie already issued stops opening too.
+[<Fact>]
+[<Trait("Verifies", "FID-SES-008")>]
+let ``a value sealed by an independent implementation of the format opens, and ours equals it`` () =
+    let held = keys "synthetic-sealing-key-0123456789" None
+
+    let expected: CookieSeal.Contents =
+        { Application = chronaId
+          RefreshToken = "fgb2.tag.tag.synthetic"
+          ExpiresAt = DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero)
+          Persistent = true }
+
+    let elsewhere =
+        "fsc1.uPhWPNbq.AQIDBAUGBwgJCgsM.l59LrNSc0ctNw9wgQjcIJ4SCPbOx47mhlM0JuxO1fAjE4Q9ayBaLUvXfK2hZHlnYaa35F0ZxD10hQVeje12am0VHaddeYswiDh33waVXrpI80gHDavE5E7e4wrIR1KEWqj7Bc3i90nAmfEQAqbXEXSgdahQ_DYTPs4Mvyryh"
+
+    Assert.Equal(Ok expected, opens held elsewhere)
+    Assert.Equal(elsewhere, CookieSeal.sealWith (nonce 1uy) held expected)
+
 // ---------------------------------------------------------------------------
 // Same site.
 
