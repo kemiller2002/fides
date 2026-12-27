@@ -39,8 +39,12 @@ module Sessions =
 
     let private storeKey (key: string) = "session:" + key
 
-    /// A session that exists and is current.
-    type Live = { Key: string; Record: Records.Session }
+    /// A session that exists and is current. `Stored` is the record as this
+    /// request last read or wrote it: a write replaces that and nothing newer.
+    type Live =
+        { Key: string
+          Record: Records.Session
+          Stored: string }
 
     type Lookup =
         | Live of Live
@@ -59,7 +63,7 @@ module Sessions =
             match! store (StoreGet(storeKey key)) with
             | Found value ->
                 match Records.decodeSession value with
-                | Some session when current configuration.Lifetimes now session -> return Live { Key = key; Record = session }
+                | Some session when current configuration.Lifetimes now session -> return Live { Key = key; Record = session; Stored = value }
                 | _ ->
                     let! _ = store (StoreDelete(storeKey key))
                     return NoSession
@@ -73,20 +77,28 @@ module Sessions =
         | Some value -> load configuration now (Records.digest value)
         | None -> Done NoSession
 
-    /// Writes a session this request read earlier, only if it is still
-    /// there. A request does not hold the session while it works, so the
+    /// Writes a session this request read earlier, only if it is still as it
+    /// was read. A request does not hold the session while it works. The
     /// person may sign out in between: a session that has ended stays ended
-    /// (FID-CEN-010), and the store answers `Missing`.
-    let private write (live: Live) = store (StoreReplace(storeKey live.Key, Records.encodeSession live.Record, live.Record.EndsAt))
+    /// (FID-CEN-010), and the store answers `Missing`. Another request may
+    /// renew GitHub's grant in between: that grant is not overwritten with
+    /// the spent one (FID-CEN-008), and the store answers `Conflict`.
+    let private write (live: Live) (record: Records.Session) : Effect<StoreResult * Live> =
+        let value = Records.encodeSession record
+
+        store (StoreReplace(storeKey live.Key, live.Stored, value, record.EndsAt))
+        |> map (function
+            | Stored -> Stored, { live with Record = record; Stored = value }
+            | other -> other, live)
 
     /// Records that the session was used, at most once a minute. A session
-    /// that ended meanwhile is not written.
+    /// that ended or changed meanwhile is not written: whoever changed it
+    /// was using it.
     let touch (now: DateTimeOffset) (live: Live) : Effect<Live> =
         if now - live.Record.SeenAt < TimeSpan.FromMinutes 1. then
             Done live
         else
-            let touched = { live with Record = { live.Record with SeenAt = now } }
-            write touched |> map (fun _ -> touched)
+            write live { live.Record with SeenAt = now } |> map snd
 
     /// Ends a session. Every credential issued under it stops working: each
     /// one is checked against the session before it is honoured.
@@ -114,8 +126,10 @@ module Sessions =
             if session.Subject = "" then
                 return Error()
             else
-                match! store (StoreCreate(storeKey key, Records.encodeSession session, session.EndsAt)) with
-                | Stored -> return Ok(cookie, { Key = key; Record = session })
+                let value = Records.encodeSession session
+
+                match! store (StoreCreate(storeKey key, value, session.EndsAt)) with
+                | Stored -> return Ok(cookie, { Key = key; Record = session; Stored = value })
                 | _ -> return Error()
         }
 
@@ -133,27 +147,42 @@ module Sessions =
     /// How close to its expiry a GitHub token is renewed.
     let renewMargin = TimeSpan.FromSeconds 60.
 
+    /// Stores a renewed grant. GitHub has already retired the old one, so a
+    /// use recorded meanwhile must not cost the new one: the grant is put on
+    /// the session as it now stands. Only the holder of the renewal writes a
+    /// grant, and a use is recorded at most once a minute, so one repeat is
+    /// the ordinary case; the bound only keeps the loop finite.
+    let rec private keep (configuration: AuthorityConfiguration) (now: DateTimeOffset) (attempts: int) (live: Live) (sealedGrant: string) : Effect<StoreResult * Live> =
+        effect {
+            match! write live { live.Record with Grant = sealedGrant } with
+            | Conflict, _ when attempts > 1 ->
+                match! load configuration now live.Key with
+                | Live current -> return! keep configuration now (attempts - 1) current sealedGrant
+                | NoSession -> return Missing, live
+                | StoreDown -> return StoreFailed, live
+            | written -> return written
+        }
+
     /// The session's GitHub grant, renewed at GitHub when its access token is
     /// about to expire. GitHub's refresh token works once, so one request
-    /// renews at a time; a grant GitHub refuses ends the session, which is
-    /// how a revoked authorization reaches every application (FID-CEN-010).
+    /// renews at a time, from the session as it stands once the request holds
+    /// the renewal; a grant GitHub refuses ends the session, which is how a
+    /// revoked authorization reaches every application (FID-CEN-010).
     let grant (configuration: AuthorityConfiguration) (keys: Keys) (now: DateTimeOffset) (live: Live) : Effect<GrantOutcome> =
+        let fresh (grant: TokenGrant) = grant.AccessTokenExpiresAt - renewMargin > now
+
         match Records.openGrant keys.Sealing live.Key live.Record.Grant with
         | None -> ending live.Key |> map (fun () -> Ended)
-        | Some grant when grant.AccessTokenExpiresAt - renewMargin > now -> Done(Granted(grant, live))
+        | Some grant when fresh grant -> Done(Granted(grant, live))
         | Some grant when grant.RefreshTokenExpiresAt <= now -> ending live.Key |> map (fun () -> Ended)
-        | Some grant ->
+        | Some _ ->
             let lock = "renewing:" + live.Key
 
-            effect {
-                match! store (StoreCreate(lock, "1", now + TimeSpan.FromSeconds 15.)) with
-                | Stored ->
-                    let! secret = readSecret configuration.Upstream.ClientSecret
-
-                    match secret with
-                    | Error() ->
-                        let! _ = store (StoreDelete lock)
-                        return Down
+            /// Renews the grant of the session just read under the lock.
+            let renew (live: Live) (grant: TokenGrant) : Effect<GrantOutcome> =
+                effect {
+                    match! readSecret configuration.Upstream.ClientSecret with
+                    | Error() -> return Down
                     | Ok secret ->
                         let credentials = { ClientId = configuration.Upstream.ClientId; ClientSecret = secret }
                         let! renewed = Provider.refresh configuration.Upstream.Provider credentials grant.RefreshToken
@@ -161,24 +190,39 @@ module Sessions =
 
                         match renewed with
                         | Ok renewed ->
-                            let renewedLive = { live with Record = { live.Record with Grant = Records.sealGrant keys.Sealing nonce live.Key renewed } }
-                            let! written = write renewedLive
-                            let! _ = store (StoreDelete lock)
-
-                            return
-                                match written with
-                                | Stored -> Granted(renewed, renewedLive)
-                                // The session ended while GitHub answered.
-                                | Missing -> Ended
-                                | _ -> Down
+                            match! keep configuration now 5 live (Records.sealGrant keys.Sealing nonce live.Key renewed) with
+                            | Stored, live -> return Granted(renewed, live)
+                            // The session ended while GitHub answered.
+                            | Missing, _ -> return Ended
+                            | _ -> return Down
                         | Error RefreshRejected
                         | Error TokenRejected ->
                             let! () = ending live.Key
-                            let! _ = store (StoreDelete lock)
                             return Ended
-                        | Error _ ->
-                            let! _ = store (StoreDelete lock)
-                            return Down
+                        | Error _ -> return Down
+                }
+
+            effect {
+                match! store (StoreCreate(lock, "1", now + TimeSpan.FromSeconds 15.)) with
+                | Stored ->
+                    // Another request may have renewed the grant between this
+                    // request's read and its lock: the grant read then is spent.
+                    let! outcome =
+                        effect {
+                            match! load configuration now live.Key with
+                            | StoreDown -> return Down
+                            | NoSession -> return Ended
+                            | Live live ->
+                                match Records.openGrant keys.Sealing live.Key live.Record.Grant with
+                                | Some grant when fresh grant -> return Granted(grant, live)
+                                | Some grant -> return! renew live grant
+                                | None ->
+                                    let! () = ending live.Key
+                                    return Ended
+                        }
+
+                    let! _ = store (StoreDelete lock)
+                    return outcome
                 | Conflict -> return Busy
                 | _ -> return Down
             }
