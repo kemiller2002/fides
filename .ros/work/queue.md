@@ -86,5 +86,5 @@
 | WI-0081 | Let the release workflow send an already-released version to nuget.org | complete |  | medium |
 | WI-0082 | Logout can be undone by an in-flight request: make session writes conditional on a live session (FID-CEN-010) | complete |  | medium |
 | WI-0083 | A request that read the session before a GitHub renewal can cost the person their session: compare-and-set session writes and re-read under the renewal lock (FID-CEN-008) | complete |  | medium |
-| WI-0084 | Flaky client test: a 401 while a refresh is already running reads a list another thread is adding to | active |  | medium |
+| WI-0084 | Flaky client test: a 401 while a refresh is already running reads a list another thread is adding to | complete |  | medium |
 | WI-0085 | GitHub simulator leaves the old access token valid after a refresh | captured |  | medium |
