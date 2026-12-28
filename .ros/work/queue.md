@@ -90,4 +90,4 @@
 | WI-0085 | GitHub simulator leaves the old access token valid after a refresh | captured |  | medium |
 | WI-0086 | Test token-binding and cookie rules that no test checked | complete |  | medium |
 | WI-0087 | Fix sign-out, renewal, clock and rate limit defects in sign-in | complete |  | medium |
-| WI-0088 | Ask before signing out a different person | ready |  | medium |
+| WI-0088 | Ask before signing out a different person | complete |  | medium |
