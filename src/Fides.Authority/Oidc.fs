@@ -271,8 +271,9 @@ module Oidc =
 
     /// Issues an application its credentials for a session: a short access
     /// token, an ID token and a refresh token of the given family. None of
-    /// them is a GitHub credential (FID-CEN-007).
-    let private issueTokens configuration (keys: Sessions.Keys) (now: DateTimeOffset) cors (clientId: string) (nonce: string) (family: string) (live: Sessions.Live) : Answer =
+    /// them is a GitHub credential (FID-CEN-007). Also says whether they were
+    /// issued: without its refresh token stored, nothing is.
+    let private issueTokens configuration (keys: Sessions.Keys) (now: DateTimeOffset) cors (clientId: string) (nonce: string) (family: string) (live: Sessions.Live) : Effect<(HostResponse * AuditRecord) * bool> =
         effect {
             let! random = random 32
             let refresh = token random
@@ -281,7 +282,7 @@ module Oidc =
             match! store (StoreCreate("refresh:" + Records.digest refresh, Records.encodeRefresh record, live.Record.EndsAt)) with
             | Stored ->
                 return
-                    Web.json
+                    (Web.json
                         200
                         cors
                         (JsonWrite.Object
@@ -292,8 +293,9 @@ module Oidc =
                               "refresh_token", JsonWrite.String refresh
                               "refresh_expires_at", JsonWrite.Number(live.Record.EndsAt.ToUnixTimeSeconds())
                               "scope", JsonWrite.String "openid" ]),
-                    Web.audit "token" (Some clientId) (Some live.Record.Subject) "issued"
-            | _ -> return Web.oauthError 503 cors "temporarily_unavailable", Web.audit "token" (Some clientId) None "store_unavailable"
+                     Web.audit "token" (Some clientId) (Some live.Record.Subject) "issued"),
+                    true
+            | _ -> return (Web.oauthError 503 cors "temporarily_unavailable", Web.audit "token" (Some clientId) None "store_unavailable"), false
         }
 
     let private isForm (request: HostRequest) =
@@ -374,7 +376,7 @@ module Oidc =
                                             let! _ = store (StoreCreate("family:" + family, live.Key, live.Record.EndsAt))
                                             // Remembered so that a second use of the code ends what the first obtained.
                                             let! _ = store (StorePut("spent:" + digest, family, now + TimeSpan.FromMinutes 10.))
-                                            return! issueTokens configuration keys now cors client.ClientId code.Nonce family live
+                                            return! issueTokens configuration keys now cors client.ClientId code.Nonce family live |> map fst
                                         })
                             | _ -> return! invalid "code_mismatch"
                         | StoreFailed -> return! refuse 503 "temporarily_unavailable"
@@ -394,15 +396,30 @@ module Oidc =
                         | Found value ->
                             match Records.decodeRefresh value with
                             | Some refresh when refresh.ClientId = client.ClientId ->
+                                let restore = StoreCreate("refresh:" + digest, value, DateTimeOffset.MaxValue)
+
                                 match! store (StoreGet("family:" + refresh.Family)) with
                                 | Found session when session = refresh.Session ->
                                     return!
-                                        withSession (StoreCreate("refresh:" + digest, value, DateTimeOffset.MaxValue)) refresh.Session (fun keys now live ->
+                                        withSession restore refresh.Session (fun keys now live ->
                                             effect {
-                                                let! _ = store (StorePut("rotated:" + digest, refresh.Family, live.Record.EndsAt))
-                                                return! issueTokens configuration keys now cors client.ClientId "" refresh.Family live
+                                                let! answer, issued = issueTokens configuration keys now cors client.ClientId "" refresh.Family live
+
+                                                // Marked as spent only once its successor exists. Without one
+                                                // it is put back unmarked, so that a retry is not taken for reuse.
+                                                let! _ =
+                                                    store (
+                                                        if issued then
+                                                            StorePut("rotated:" + digest, refresh.Family, live.Record.EndsAt)
+                                                        else
+                                                            StoreCreate("refresh:" + digest, value, live.Record.EndsAt)
+                                                    )
+
+                                                return answer
                                             })
-                                | StoreFailed -> return! refuse 503 "temporarily_unavailable"
+                                | StoreFailed ->
+                                    let! _ = store restore
+                                    return! refuse 503 "temporarily_unavailable"
                                 | _ -> return! invalid "family_ended"
                             | Some refresh ->
                                 // Another application presented it: the token is spent and its family ends.
@@ -443,6 +460,8 @@ module Oidc =
                             let! () = endFamily refresh.Family
                             return! ok "revoked"
                         | _ -> return! ok "not_this_clients"
+                    // Not known to be revoked: the application may try again (RFC 7009 section 2.2.1).
+                    | StoreFailed -> return Web.oauthError 503 cors "temporarily_unavailable", Web.audit "revoke" (Some client.ClientId) None "store_unavailable"
                     // An unknown token is not an error (RFC 7009 section 2.2).
                     | _ -> return! ok "unknown"
                 }
@@ -512,10 +531,19 @@ module Oidc =
     /// token hint is required: it proves the request comes from an
     /// application the person signed in to, so another site cannot sign
     /// them out (CSRF). `fides_revoke=upstream` also withdraws the person's
-    /// authorization of the GitHub App.
+    /// authorization of the GitHub App. When the session could not be ended
+    /// the answer is 503, never "signed out". The application has already
+    /// forgotten the session by then, so the page carries its own retry.
     let logout (configuration: AuthorityConfiguration) (request: HostRequest) (query: string) : Answer =
         let refuse code =
             answer (Web.page 400 [] "Sign-out could not be completed" "Return to the application and sign out from there.") (Web.audit "logout" None None code)
+
+        // The link is empty, which is this page's own address: the page still
+        // repeats nothing from the request.
+        let unfinished headers client subject code : Answer =
+            answer
+                (Web.page 503 headers "Sign-out did not finish" "You may still be signed in to other Echelon applications. <a href=\"\">Try again</a>.")
+                (Web.audit "logout" client subject code)
 
         match Web.pairs query with
         | None -> refuse "invalid_request"
@@ -526,7 +554,7 @@ module Oidc =
                 let! keys = Sessions.keys configuration
 
                 match keys with
-                | Error() -> return! refuse "unavailable"
+                | Error() -> return! unfinished [] None None "unavailable"
                 | Ok keys ->
                     let clients = configuration.Clients |> Map.toList |> List.map fst
 
@@ -541,30 +569,38 @@ module Oidc =
                             let! now = now
                             let! session = Sessions.load configuration now sid
 
-                            let! upstream =
-                                match session, get "fides_revoke" with
-                                | Sessions.Live live, "upstream" ->
-                                    effect {
-                                        let! secret = readSecret configuration.Upstream.ClientSecret
+                            let! ended =
+                                match session with
+                                | Sessions.StoreDown -> Done false
+                                | _ -> Sessions.tryEnding sid
 
-                                        match secret, Records.openGrant keys.Sealing live.Key live.Record.Grant with
-                                        | Ok secret, Some grant ->
-                                            let credentials = { ClientId = configuration.Upstream.ClientId; ClientSecret = secret }
-                                            let! revoked = Provider.revokeGrant configuration.Upstream.Provider credentials grant.AccessToken
-                                            return (if revoked.IsOk then "upstream_revoked" else "upstream_revocation_failed")
-                                        | _ -> return "upstream_revocation_failed"
-                                    }
-                                | _ -> Done "signed_out"
-
-                            let! () = Sessions.ending sid
+                            // Cleared even when the session lives on, so that this browser cannot sign in silently.
                             let headers = [ Web.clearCookie Web.SessionCookie ]
 
-                            let response =
-                                if target = "" then
-                                    Web.page 200 headers "Signed out" "You are signed out of every Echelon application in this browser."
-                                else
-                                    Web.redirect headers (Web.withQuery target ([ if get "state" <> "" then "state", get "state" ] @ [ "fides_logout", upstream ]))
+                            if not ended then
+                                return! unfinished headers (Some client.ClientId) (claims.TryFind "sub") "store_unavailable"
+                            else
+                                let! upstream =
+                                    match session, get "fides_revoke" with
+                                    | Sessions.Live live, "upstream" ->
+                                        effect {
+                                            let! secret = readSecret configuration.Upstream.ClientSecret
 
-                            return response, Web.audit "logout" (Some client.ClientId) (claims.TryFind "sub") upstream
+                                            match secret, Records.openGrant keys.Sealing live.Key live.Record.Grant with
+                                            | Ok secret, Some grant ->
+                                                let credentials = { ClientId = configuration.Upstream.ClientId; ClientSecret = secret }
+                                                let! revoked = Provider.revokeGrant configuration.Upstream.Provider credentials grant.AccessToken
+                                                return (if revoked.IsOk then "upstream_revoked" else "upstream_revocation_failed")
+                                            | _ -> return "upstream_revocation_failed"
+                                        }
+                                    | _ -> Done "signed_out"
+
+                                let response =
+                                    if target = "" then
+                                        Web.page 200 headers "Signed out" "You are signed out of every Echelon application in this browser."
+                                    else
+                                        Web.redirect headers (Web.withQuery target ([ if get "state" <> "" then "state", get "state" ] @ [ "fides_logout", upstream ]))
+
+                                return response, Web.audit "logout" (Some client.ClientId) (claims.TryFind "sub") upstream
                         | _ -> return! refuse "logout_target_invalid"
             }

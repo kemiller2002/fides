@@ -101,8 +101,12 @@ module Sessions =
             write live { live.Record with SeenAt = now } |> map snd
 
     /// Ends a session. Every credential issued under it stops working: each
-    /// one is checked against the session before it is honoured.
-    let ending (key: string) = store (StoreDelete(storeKey key)) |> map ignore
+    /// one is checked against the session before it is honoured. The answer
+    /// says whether the store did it.
+    let tryEnding (key: string) = store (StoreDelete(storeKey key)) |> map ((=) Stored)
+
+    /// Ends a session where nobody is told that it ended.
+    let ending (key: string) = tryEnding key |> map ignore
 
     /// Starts a session for a person who has just signed in at GitHub. The
     /// identifier is always new: one that existed before sign-in is never

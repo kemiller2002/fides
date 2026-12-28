@@ -138,13 +138,26 @@ module CentralClient =
                 | _ -> None)
         )
 
-    /// The session a token response grants, and its ID token.
+    /// How far a browser's clock may differ from the authority's (FID-REL-006).
+    /// An ID token lives five minutes, so without it a clock that much ahead
+    /// finds every new token already expired.
+    let clockTolerance = TimeSpan.FromMinutes 5.
+
+    /// The instant `expires`, an instant on the authority's clock, on this
+    /// client's: `now` plus the time left when the ID token was issued.
+    let private onThisClock (now: DateTimeOffset) (idToken: string) (expires: int64) =
+        match claimsOf idToken |> Option.bind (JsonRead.object (JsonRead.int64 "iat")) with
+        | Some issued -> now.AddSeconds(float (expires - issued))
+        | None -> DateTimeOffset.FromUnixTimeSeconds expires
+
+    /// The session a token response grants, and its ID token. `now` is when
+    /// the response was asked for.
     let private granted (configuration: CentralConfiguration) (nonce: string option) (retention: Retention) (known: Identity option) (now: DateTimeOffset) (body: string) =
         body
         |> JsonRead.object (fun root ->
             match JsonRead.string "access_token" root, JsonRead.string "refresh_token" root, JsonRead.int64 "expires_in" root, JsonRead.int64 "refresh_expires_at" root, JsonRead.string "id_token" root with
             | Some access, Some refresh, Some expiresIn, Some refreshExpires, Some idToken when JsonRead.string "token_type" root = Some "Bearer" ->
-                identityOf configuration nonce now idToken
+                identityOf configuration nonce (now - clockTolerance) idToken
                 // A refresh may not change who the session belongs to.
                 |> Option.filter (fun identity -> known |> Option.forall (fun known -> known.Provider = identity.Provider && known.Subject = identity.Subject))
                 |> Option.map (fun identity ->
@@ -152,7 +165,7 @@ module CentralClient =
                         { AccessToken = Secret.create access
                           AccessTokenExpiresAt = now.AddSeconds(float expiresIn)
                           RefreshToken = Secret.create refresh
-                          RefreshTokenExpiresAt = DateTimeOffset.FromUnixTimeSeconds refreshExpires }
+                          RefreshTokenExpiresAt = onThisClock now idToken refreshExpires }
                       Identity = known |> Option.defaultValue identity
                       Retention = retention
                       Tenancy = None },
@@ -206,6 +219,15 @@ module CentralClient =
 
         let renew: Async<Result<AccessToken, TokenUnavailable>> -> Async<Result<AccessToken, TokenUnavailable>> = SingleFlight.create ()
 
+        let revoke (refreshToken: RefreshToken) =
+            ports.PostToExchange "/oauth2/revoke" (form [ "client_id", configuration.ClientId; "token", Secret.reveal refreshToken ])
+
+        // Whether the client still holds this session: a sign-out, or a newer
+        // sign-in, may have come while its renewal was on its way. Each
+        // session's refresh token is its own.
+        let holds (current: Session) =
+            session |> Option.exists (fun held -> held.Grant.RefreshToken = current.Grant.RefreshToken)
+
         let refresh (current: Session) =
             renew (
                 async {
@@ -217,6 +239,22 @@ module CentralClient =
                             (form [ "grant_type", "refresh_token"; "client_id", configuration.ClientId; "refresh_token", Secret.reveal current.Grant.RefreshToken ])
 
                     match outcome with
+                    | _ when not (holds current) ->
+                        // The answer is for a session that has ended: nothing
+                        // of it is kept, and the token it brought is revoked.
+                        match outcome with
+                        | Responded { Status = 200; Body = body } ->
+                            match JsonRead.object (JsonRead.string "refresh_token") body with
+                            | Some issued ->
+                                let! _ = revoke (Secret.create issued)
+                                ()
+                            | None -> ()
+                        | _ -> ()
+
+                        match decide (ports.Now()) state session with
+                        | Tokens.Use token -> return Ok token
+                        | Tokens.Unavailable reason -> return Error reason
+                        | Tokens.Refresh _ -> return Error(TokenUnavailable.ProviderFailed(Protocol.code Protocol.ProviderUnavailable))
                     | Failed _ -> return Error(TokenUnavailable.ProviderFailed(Protocol.code Protocol.ProviderUnavailable))
                     | Responded { Status = 200; Body = body } ->
                         match granted configuration None current.Retention (Some current.Identity) now body with
@@ -254,7 +292,7 @@ module CentralClient =
                 | Some current, Some hint ->
                     // This application's own credentials end first, so they
                     // are gone even if the browser never reaches the authority.
-                    let! _ = ports.PostToExchange "/oauth2/revoke" (form [ "client_id", configuration.ClientId; "token", Secret.reveal current.Grant.RefreshToken ])
+                    let! revoked = revoke current.Grant.RefreshToken
 
                     do!
                         ports.Navigate(
@@ -266,7 +304,10 @@ module CentralClient =
                             )
                         )
 
-                    return RevokedAtProvider
+                    return
+                        match revoked with
+                        | Responded { Status = 200 } -> RevokedAtProvider
+                        | _ -> RevocationFailed(Protocol.code Protocol.ProviderUnavailable)
                 | _ -> return NothingToRevoke
             }
 

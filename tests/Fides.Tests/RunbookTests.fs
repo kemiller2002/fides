@@ -82,6 +82,31 @@ let ``the rotation runbook covers the steps FID-OPS-014 names and warns what peo
 
     Assert.DoesNotContain("--secret-string \"$secret\"", text)
 
+[<Fact>]
+[<Trait("Verifies", "FID-OPS-012")>]
+let ``the authority guide rotates the sealing key by adding the new key before using it`` () =
+    let text = RepositoryFiles.read "docs/hosting/AWS-AUTHORITY.md"
+    let step (marker: string) =
+        let at = text.IndexOf marker
+        Assert.True(at >= 0, $"the guide does not name the step '{marker}'")
+        at
+
+    let add = step "as `previous`, keeping the old key as `current`"
+    let swap = step "Swap the two"
+    let drop = step "Remove `previous`"
+    Assert.True(add < swap && swap < drop)
+    Assert.Contains("ten minutes", text.Substring(add, swap - add))
+
+[<Fact>]
+let ``every application in the authority guide's example has a sign-out return address`` () =
+    let text = RepositoryFiles.read "docs/hosting/AWS-AUTHORITY.md"
+    let example = Regex.Match(text, "```json\\s*(.*?)```", RegexOptions.Singleline).Groups[1].Value
+    use document = System.Text.Json.JsonDocument.Parse example
+
+    for client in document.RootElement.GetProperty("clients").EnumerateArray() do
+        let found, addresses = client.TryGetProperty "postLogoutRedirectUris"
+        Assert.True(found && addresses.GetArrayLength() > 0, $"""{client.GetProperty("clientId").GetString()} has none""")
+
 /// Requirement IDs named by each SEC-THR row of the threat model's table.
 let threatRequirements (model: string) =
     [ for line in model.Split '\n' do

@@ -124,6 +124,13 @@ let rec runUntil (pause: World -> StoreOp -> bool) (world: World) (effect: Effec
         let world, result = storeStep world op
         runUntil pause world (next result)
 
+/// Runs an effect while every store operation `fails` picks out fails and
+/// the rest of the store works.
+let rec private runFailing (fails: StoreOp -> bool) (world: World) (effect: Effect<'a>) : World * 'a =
+    match runUntil (fun _ op -> fails op) world effect with
+    | world, Store(_, next) -> runFailing fails world (next StoreFailed)
+    | world, rest -> run world rest
+
 /// A browser: the cookies it holds for the authority.
 type Browser = Map<string, string>
 
@@ -146,11 +153,14 @@ let mutable private transcript: string list = []
 let resetTranscript () = transcript <- []
 let disclosed () = String.Join("\n", transcript)
 
-let call (world: World) (browser: Browser) (httpMethod: string) (path: string) (headers: (string * string) list) (body: string) =
+/// One request, while the store operations `fails` picks out fail.
+let callFailing (fails: StoreOp -> bool) (world: World) (browser: Browser) (httpMethod: string) (path: string) (headers: (string * string) list) (body: string) =
     let request: Service.HostRequest = { Method = httpMethod; Path = path; Headers = headers @ cookieHeader browser; Body = body }
-    let world, (response, audit) = run world (Authority.handle configuration request)
+    let world, (response, audit) = runFailing fails world (Authority.handle configuration request)
     transcript <- sprintf "%A\n%s\n%A" response.Headers response.Body audit :: transcript
     { world with Audit = audit.Outcome :: world.Audit }, absorb browser response, response
+
+let call = callFailing (fun _ -> false)
 
 let get world browser path = call world browser "GET" path [] ""
 
@@ -173,9 +183,11 @@ let resume (world: World) (rest: Effect<Service.HostResponse * Service.AuditReco
 let form (pairs: (string * string) list) =
     pairs |> List.map (fun (name, value) -> Uri.EscapeDataString name + "=" + Uri.EscapeDataString value) |> String.concat "&"
 
-let post world path (pairs: (string * string) list) =
-    let world, _, response = call world noCookies "POST" path [ "Content-Type", "application/x-www-form-urlencoded" ] (form pairs)
+let postFailing fails world path (pairs: (string * string) list) =
+    let world, _, response = callFailing fails world noCookies "POST" path [ "Content-Type", "application/x-www-form-urlencoded" ] (form pairs)
     world, response
+
+let post world path (pairs: (string * string) list) = postFailing (fun _ -> false) world path pairs
 
 let location (response: Service.HostResponse) = response.Headers |> List.tryFind (fun (name, _) -> name = "Location") |> Option.map snd |> Option.defaultValue ""
 

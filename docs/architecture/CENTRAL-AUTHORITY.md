@@ -64,6 +64,23 @@ It never holds a GitHub credential. The browser holds the host-only, HttpOnly
 session cookie for the authority's origin, which is what makes the second
 application's sign-in silent.
 
+## Outages, sign-out and clocks
+
+- A request the store could not carry out answers 503, and a retry with the
+  same refresh token normally works. The person signs in again when the store
+  could not take the token back either, or when the request redeemed a sign-in
+  code, which works once. `/oauth2/revoke` answers 503 when the
+  token may not have been revoked, and `CentralClient.SignOut` then returns
+  `RevocationFailed`.
+- When logout could not end the central session, the page says that sign-out
+  did not finish and offers "Try again". The browser's session cookie is
+  cleared all the same, so nobody signs in silently from that browser. With
+  `fides_revoke=upstream`, GitHub is asked only once the session has ended.
+- A renewal answered after its session ended (sign-out here or in another tab,
+  or a newer sign-in) is discarded, and the refresh token it brought is revoked.
+- The client accepts an ID token up to five minutes past its expiry by the
+  browser's clock, and counts the refresh token's lifetime on that clock.
+
 ## How a repository call is decided
 
 1. The access token verifies (signature, issuer, audience, type, expiry).
