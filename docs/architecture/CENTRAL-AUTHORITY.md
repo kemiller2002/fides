@@ -38,7 +38,7 @@ application (WASM, any registered origin)
    v
 Fides authority  <issuer>                             one per environment
    /.well-known/openid-configuration, /oauth2/{authorize,token,userinfo,
-   jwks,revoke,logout}
+   jwks,revoke,logout,logout/confirm}
    /oauth2/callback   <- the one GitHub callback
    /arca/...          <- repository gateway (GitHub REST paths)
    |  GitHub user token (sealed at rest, never leaves the server)
@@ -46,7 +46,7 @@ Fides authority  <issuer>                             one per environment
 GitHub (one App per environment)
 ```
 
-- `src/Fides.Authority`: pure `Effect` programs. `Oidc` (provider), `Sessions`
+- `src/Fides.Authority`: pure `Effect` programs. `Oidc` (provider), `Logout`, `Sessions`
   (central session, GitHub grant custody and renewal), `Gateway` (Arca
   boundary), `Registry` (registered applications and their repository policy),
   `Jose` (RS256), `Records` (store codecs, sealing).
@@ -73,13 +73,51 @@ application's sign-in silent.
   token may not have been revoked, and `CentralClient.SignOut` then returns
   `RevocationFailed`.
 - When logout could not end the central session, the page says that sign-out
-  did not finish and offers "Try again". The browser's session cookie is
-  cleared all the same, so nobody signs in silently from that browser. With
-  `fides_revoke=upstream`, GitHub is asked only once the session has ended.
+  did not finish and offers "Try again". When the browser holds that same
+  session, its cookie is cleared all the same, so nobody signs in silently from
+  that browser. With `fides_revoke=upstream`, GitHub is asked only once the
+  session has ended.
 - A renewal answered after its session ended (sign-out here or in another tab,
   or a newer sign-in) is discarded, and the refresh token it brought is revoked.
 - The client accepts an ID token up to five minutes past its expiry by the
   browser's clock, and counts the refresh token's lifetime on that clock.
+
+## Who logout signs out
+
+Logout ends the session named by the ID token the application sends (the
+hint). The browser may hold a different session by then (FID-CEN-023).
+
+| The browser holds | What logout does |
+|---|---|
+| The same session, no session, or one that has run out | Ends the hint's session and clears the cookie |
+| Another session of the same person | Ends both and clears the cookie. If either could not be ended the answer is 503, and trying again finishes it |
+| Another person's session | Ends the hint's session, then asks that person whether to sign them out too. Their session and cookie stay until they say yes |
+| A session the store could not read | Ends nothing and changes no cookie; 503 with "Try again" |
+
+- A hint that is missing, forged or not an ID token is refused with 400 and
+  changes nothing. An expired hint of any age is accepted: it still proves who
+  asks.
+- The question names the browser's own GitHub login and the application. It
+  does not say who else was signed in.
+- The answer is posted to `/oauth2/logout/confirm`. It works once, for as long
+  as a pending sign-in (ten minutes by default), and only with the cookie of
+  the session it is about. A post from another site is refused.
+- Yes and no both return to the application's registered address with its
+  `state`. With no address, a page says what happened.
+- `fides_logout` in that address is about the hint's person only. It does not
+  say how the browser's person answered. `fides_revoke=upstream` never touches
+  the browser's person's authorization.
+- With `fides_revoke=upstream`, `fides_logout` is `upstream_revoked` when GitHub
+  confirmed the withdrawal. If the person has two sessions, either may make it.
+  Otherwise it is `upstream_revocation_failed`: this request did not withdraw
+  the authorization. That includes a session that had already run out, and a
+  repeated request after an earlier one ended the session, even if the earlier
+  one did withdraw it.
+- `CentralClient.SignOut` returns before any of this, when the browser is sent
+  to the authority. Its result is about the application's own refresh token,
+  not about the browser's session.
+- The audit line's operation is `logout` with the outcome `confirmation_asked`,
+  then `logout.confirm` with `signed_out` or `session_kept`.
 
 ## How a repository call is decided
 

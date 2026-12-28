@@ -117,8 +117,8 @@ satisfied by the GitHub simulator.
 | E. Application integration and UX | 1 | 12 | 0 | 1 | 1 | 15 |
 | F. Operational security | 8 | 5 | 0 | 1 | 0 | 14 |
 | G. Reliability and performance | 7 | 1 | 0 | 2 | 0 | 10 |
-| H. Central authority | 18 | 1 | 2 | 1 | 0 | 22 |
-| **Total** | 93 | 33 | 10 | 10 | 7 | 153 |
+| H. Central authority | 19 | 1 | 2 | 1 | 0 | 23 |
+| **Total** | 94 | 33 | 10 | 10 | 7 | 154 |
 
 ## Summary by family and priority
 
@@ -140,8 +140,8 @@ satisfied by the GitHub simulator.
 | E. Application integration and UX | 1 | 10 | 3 | 1 | 15 |
 | F. Operational security | 3 | 10 | 1 | 0 | 14 |
 | G. Reliability and performance | 4 | 4 | 2 | 0 | 10 |
-| H. Central authority | 19 | 3 | 0 | 0 | 22 |
-| **Total** | 74 | 58 | 16 | 5 | 153 |
+| H. Central authority | 20 | 3 | 0 | 0 | 23 |
+| **Total** | 75 | 58 | 16 | 5 | 154 |
 
 ## Summary by change
 
@@ -163,8 +163,8 @@ satisfied by the GitHub simulator.
 | E. Application integration and UX | 0 | 0 | 15 | 15 |
 | F. Operational security | 0 | 0 | 14 | 14 |
 | G. Reliability and performance | 0 | 0 | 10 | 10 |
-| H. Central authority | 0 | 0 | 22 | 22 |
-| **Total** | 25 | 4 | 124 | 153 |
+| H. Central authority | 0 | 0 | 23 | 23 |
+| **Total** | 25 | 4 | 125 | 154 |
 
 ## Requirement to implementation to test
 
@@ -310,7 +310,7 @@ satisfied by the GitHub simulator.
 | FID-CEN-007 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Records.fs (sealGrant, openGrant, digest); tests/Fides.Tests/Central/CentralOidcTests.fs; tests/Fides.Tests/Central/C... | unit, simulated-provider | unit, simulated-provider |
 | FID-CEN-008 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Sessions.fs (grant); tests/Fides.Tests/Central/CentralGatewayTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
 | FID-CEN-009 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Oidc.fs (token'); src/Fides.Authority/Sessions.fs; tests/Fides.Tests/Central/CentralSessionTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
-| FID-CEN-010 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Oidc.fs (logout, revoke); tests/Fides.Tests/Central/CentralSessionTests.fs; tests/Fides.Tests/Central/CentralGatewayT... | unit, simulated-provider | unit, simulated-provider |
+| FID-CEN-010 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Logout.fs (logout); src/Fides.Authority/Oidc.fs (revoke); tests/Fides.Tests/Central/CentralSessionTests.fs; tests/Fid... | unit, simulated-provider | unit, simulated-provider |
 | FID-CEN-011 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Gateway.fs; tests/Fides.Tests/Central/CentralGatewayTests.fs; tests/Fides.Tests/Central/CentralClientTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
 | FID-CEN-012 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Gateway.fs; src/Fides.Authority/Registry.fs (allowed); tests/Fides.Tests/Central/CentralGatewayTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
 | FID-CEN-013 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Gateway.fs; tests/Fides.Tests/Central/CentralGatewayTests.fs; tests/Fides.Tests/Central/CentralSessionTests.fs (WI-0076) | unit, simulated-provider | unit, simulated-provider |
@@ -323,4 +323,5 @@ satisfied by the GitHub simulator.
 | FID-CEN-020 | P0 | Fides.Client | implemented-unverified | added | src/Fides.Client/CentralClient.fs; tests/Fides.Tests/Central (in-process). scripts/verify-central-browser.sh passed in Chromium on 2026-1... | unit, simulated-provider | browser-wasm |
 | FID-CEN-021 | P1 | Fides.Authority | missing | added | none | none | unit, simulated-provider, live-provider |
 | FID-CEN-022 | P1 | Fides.Governance | missing | added | none | none | document, live-provider |
+| FID-CEN-023 | P0 | Fides.Authority | implemented-verified | added | src/Fides.Authority/Logout.fs; src/Fides.Authority/Web.fs (question, crossSite, text); src/Fides.Authority/Records.fs (Question); tests/F... | unit, simulated-provider | unit, simulated-provider |
 <!-- matrix:end -->

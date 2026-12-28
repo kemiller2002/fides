@@ -128,6 +128,41 @@ module Records =
                 | _ -> None
             | _ -> None)
 
+    /// A sign-out waiting for the person whose session the browser holds to
+    /// say whether that session ends too (FID-CEN-023).
+    type Question =
+        { ClientId: string
+          /// The registered address to return to, or nothing.
+          Target: string
+          State: string
+          /// How the sign-out that led here ended, for the application.
+          Outcome: string
+          /// The session the question is about: only its browser may answer.
+          Session: string
+          Subject: string
+          Login: string }
+
+    let encodeQuestion (question: Question) =
+        text
+            [ "client", question.ClientId
+              "target", question.Target
+              "state", question.State
+              "outcome", question.Outcome
+              "session", question.Session
+              "sub", question.Subject
+              "login", question.Login ]
+
+    let decodeQuestion (value: string) =
+        value
+        |> JsonRead.object (fun e ->
+            match JsonRead.string "client" e, JsonRead.string "target" e, JsonRead.string "state" e, JsonRead.string "outcome" e with
+            | Some client, Some target, Some state, Some outcome ->
+                match JsonRead.string "session" e, JsonRead.string "sub" e, JsonRead.string "login" e with
+                | Some session, Some subject, Some login ->
+                    Some { ClientId = client; Target = target; State = state; Outcome = outcome; Session = session; Subject = subject; Login = login }
+                | _ -> None
+            | _ -> None)
+
     let private grantText (grant: TokenGrant) =
         JsonWrite.render (
             JsonWrite.Object

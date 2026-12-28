@@ -2549,7 +2549,7 @@ Added by WI-0076 from the centralized launch priority (LAUNCH-01 to LAUNCH-13, i
 - Acceptance: RP-initiated logout requires an `id_token_hint`; RFC 7009 revocation is served.
 - Positive test: Logout in one application signs the person out of the other.
 - Negative test: An unexpired access token is refused after logout; logout without a valid hint does not end a session.
-- Evidence: src/Fides.Authority/Oidc.fs (logout, revoke); tests/Fides.Tests/Central/CentralSessionTests.fs; tests/Fides.Tests/Central/CentralGatewayTests.fs; tests/Fides.Tests/Central/CentralClientTests.fs (WI-0076)
+- Evidence: src/Fides.Authority/Logout.fs (logout); src/Fides.Authority/Oidc.fs (revoke); tests/Fides.Tests/Central/CentralSessionTests.fs; tests/Fides.Tests/Central/CentralGatewayTests.fs; tests/Fides.Tests/Central/CentralClientTests.fs (WI-0076)
 - Levels achieved: unit, simulated-provider
 - Levels required: unit, simulated-provider
 
@@ -2744,3 +2744,19 @@ Added by WI-0076 from the centralized launch priority (LAUNCH-01 to LAUNCH-13, i
 - Evidence: none
 - Levels achieved: none
 - Levels required: document, live-provider
+
+**FID-CEN-023** When the ID token hint of a logout and the browser's central session belong to the same person, logout MUST end both sessions; when they belong to different people, logout MUST end the hint's session only, MUST ask before it ends the browser's session, and MUST NOT end that session without an explicit yes from the browser that holds it.
+
+- Priority: P0
+- Owner: Fides.Authority
+- Status: implemented-verified
+- Change: added
+- Source: Owner approval, 2026-12-28; FID-CEN-010
+- Rationale: The hint proves who asks and nothing about anyone else. Logout used to clear the browser's cookie whoever it belonged to: another person lost single sign-on without being asked, and the session behind the cookie lived on.
+- Depends on: FID-CEN-005, FID-CEN-010, FID-CEN-015
+- Acceptance: The question names the browser's own account and the application, and never the other person; the answer is a form post bound to the browser's session and to one question, works once and expires; a post from another site is refused; the return address is checked before the question and again after it; no keeps the session and the cookie; upstream consent is withdrawn only for the hint's person; a store failure is never answered as signed out.
+- Positive test: Yes ends the browser's session and returns to the application; the same person's second session ends without a question.
+- Negative test: A replayed, late, guessed or cross-site answer, or one without the session's cookie, ends nothing; markup in a name is shown as text.
+- Evidence: src/Fides.Authority/Logout.fs; src/Fides.Authority/Web.fs (question, crossSite, text); src/Fides.Authority/Records.fs (Question); tests/Fides.Tests/Central/CentralSignOutTests.fs; tests/Fides.Tests/Central/CentralClientTests.fs; tests/Fides.Hosting.Aws.Tests/CentralAwsTests.fs; scripts/verify-central-browser.sh passed in Chromium on 2026-12-28 through request routing
+- Levels achieved: unit, simulated-provider
+- Levels required: unit, simulated-provider

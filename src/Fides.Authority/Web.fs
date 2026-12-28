@@ -78,6 +78,9 @@ module Web =
     let clearCookie (name: string) = "Set-Cookie", $"{name}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
 
     /// Headers on every answer: nothing is cached, framed or sniffed.
+    /// Do not add `form-action 'self'` to the policy: Chromium applies it to
+    /// the redirect after a form post too, so it would block the return to the
+    /// application from the sign-out question, after the session has ended.
     let baseHeaders =
         [ "Cache-Control", "no-store"
           "Pragma", "no-cache"
@@ -96,12 +99,29 @@ module Web =
     let oauthError (status: int) (headers: (string * string) list) (code: string) =
         json status headers (JsonWrite.Object [ "error", JsonWrite.String code ])
 
+    /// Text as it may stand in a page, in an element or a quoted attribute.
+    let text (value: string) = Net.WebUtility.HtmlEncode value |> string
+
+    let private document (status: int) (headers: (string * string) list) (title: string) (body: string) : HostResponse =
+        { Status = status
+          Headers = baseHeaders @ [ "Content-Type", "text/html; charset=utf-8" ] @ headers
+          Body = $"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>{title}</title></head><body><main><h1>{title}</h1>{body}</main></body></html>" }
+
     /// A page for a person, when there is no safe address to send them to.
     /// It never repeats anything from the request.
     let page (status: int) (headers: (string * string) list) (title: string) (message: string) : HostResponse =
-        { Status = status
-          Headers = baseHeaders @ [ "Content-Type", "text/html; charset=utf-8" ] @ headers
-          Body = $"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>{title}</title></head><body><main><h1>{title}</h1><p>{message}</p></main></body></html>" }
+        document status headers title $"<p>{message}</p>"
+
+    /// A page that asks a person one question. `action` is where the answer
+    /// is posted, `ticket` the one-time value that names this question, and
+    /// each choice is an answer's value and its label.
+    let question (status: int) (title: string) (message: string) (action: string) (ticket: string) (choices: (string * string) list) : HostResponse =
+        let buttons =
+            choices
+            |> List.map (fun (value, label) -> $"<button type=\"submit\" name=\"answer\" value=\"{text value}\">{label}</button>")
+            |> String.concat " "
+
+        document status [] title $"<p>{message}</p><form method=\"post\" action=\"{action}\"><input type=\"hidden\" name=\"ticket\" value=\"{text ticket}\"><p>{buttons}</p></form>"
 
     let redirect (headers: (string * string) list) (location: string) : HostResponse =
         { Status = 302
@@ -110,6 +130,14 @@ module Web =
 
     /// The request's `Origin`, if it sent one.
     let origin (request: HostRequest) = Service.header "Origin" request
+
+    /// Whether a browser says that another site sent this request. The
+    /// authority's pages have the referrer policy `no-referrer`, so a browser
+    /// sends their own forms with the origin `null`; `Sec-Fetch-Site`, which
+    /// no page can set, then tells the two apart.
+    let crossSite (issuer: string) (request: HostRequest) =
+        (origin request |> Option.exists (fun origin -> origin <> issuer && origin <> "null"))
+        || (Service.header "Sec-Fetch-Site" request |> Option.exists (fun site -> site <> "same-origin" && site <> "none"))
 
     /// CORS headers for a registered application's origin. Credentials are
     /// never allowed: no endpoint a script calls reads a cookie.

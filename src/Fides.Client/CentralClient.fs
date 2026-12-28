@@ -398,8 +398,11 @@ module CentralClient =
                     let! _ = tokenFor (Tokens.afterUnauthorized (ports.Now()) session)
                     return ()
                 }
-          // Signing out ends the central session: on a shared computer a
-          // sign-out that the next click silently undoes would be a trap.
+          // Signing out ends the central session this application signed in
+          // with: on a shared computer a sign-out that the next click silently
+          // undoes would be a trap. If the browser holds another person's
+          // session by now, the authority asks them first (FID-CEN-023). The
+          // result comes before that, and says nothing about it.
           SignOut = fun () -> signOut false
           // And also withdraws the person's authorization of the GitHub App.
           SignOutEverywhere = fun () -> signOut true

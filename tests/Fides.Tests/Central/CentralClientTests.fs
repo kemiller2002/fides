@@ -244,6 +244,26 @@ let ``a sign-out whose revocation was not confirmed is not reported as revoked``
     Assert.Equal("signed_out", SessionState.code (tab.Fides.State()))
     Assert.Contains("/oauth2/logout?", tab.Browser.Navigations[tab.Browser.Navigations.Count - 1])
 
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-017")>]
+[<Trait("Verifies", "FID-CEN-023")>]
+let ``sign-out in a browser that is another person's reports only this application's own credential`` () =
+    let device = Device()
+    let tab = Tab(device, chrona, chronaRedirect)
+    tab.SignIn octocat |> ignore
+    let world, hubots, _ = signIn hubot probe probeRedirect device.World noCookies
+
+    // What the client says, it says before the authority has asked anyone:
+    // its refresh token was revoked, and nothing about the browser's session.
+    device.World <- world
+    Assert.Equal(RevokedAtProvider, run (tab.Fides.SignOut()))
+    Assert.Equal("signed_out", SessionState.code (tab.Fides.State()))
+    let address = tab.Browser.Navigations[tab.Browser.Navigations.Count - 1]
+    let world, _, page = get device.World hubots (address.Substring issuer.Length)
+    Assert.Equal(200, page.Status)
+    Assert.Contains("name=\"ticket\"", page.Body)
+    Assert.True(world.Store.ContainsKey("session:" + Records.digest hubots[Web.SessionCookie]))
+
 /// A tab whose renewal the authority has answered, with the answer still on
 /// its way: `deliver` lets it arrive and returns what the caller is given.
 let private renewalOnItsWay (device: Device) =

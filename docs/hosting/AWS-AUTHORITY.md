@@ -74,6 +74,11 @@ List the address each application passes to sign-out in its
 `postLogoutRedirectUris`; `CentralClient` passes its `RedirectUri`. Sign-out to
 an address that is not listed is refused, and the central session stays live.
 
+Logout answers `GET /oauth2/logout`, and the question it may ask is answered at
+`POST /oauth2/logout/confirm`. The template's `/oauth2/{proxy+}` routes carry
+both. Another host or a proxy in front must pass the `Cookie`, `Origin` and
+`Sec-Fetch-Site` headers of that post through.
+
 ## 3. Deploy
 
 ```sh
@@ -114,7 +119,9 @@ owner approves, only the owner may sign in (DF-FIDES-2026-0016).
 5. Browser storage and network traces of both applications contain no GitHub
    token (`ghu_`, `ghr_`).
 6. The session cookie is `__Host-`, HttpOnly, Secure, SameSite=Lax.
-7. Logout in one application ends the other's access at once.
+7. Logout in one application ends the other's access at once. Logout with the
+   ID token of one person in a browser signed in as another asks first: no
+   keeps the browser signed in, yes signs it out.
 8. After eight hours (or a shortened App token lifetime) a call still works:
    the GitHub token was renewed on the server.
 9. Revoking the App at github.com/settings/applications ends access on the
@@ -131,6 +138,13 @@ owner approves, only the owner may sign in (DF-FIDES-2026-0016).
   limit (24 hours), then remove it. Its tokens expire within minutes, but an
   idle tab signs out with the ID token it last received, and that sign-out is
   refused once the key is gone.
+- **Old ID tokens still sign out**: logout accepts an ID token of any age, as
+  long as its signing key is still listed. Whoever holds an old one, for
+  example from a log or a browser history, can end the session it names. If a
+  browser signed in as the same person opens such a sign-out address, that
+  person's current session there ends too, without a question. An ID token gives
+  no access and cannot sign anyone else out. To stop old ones working, rotate
+  the signing key and remove the old one.
 - **Sealing key rotation**: three writes of the secret, at least ten minutes
   apart. A running function keeps the document it read for up to five minutes,
   and a session sealed with a key it has not read yet is ended.

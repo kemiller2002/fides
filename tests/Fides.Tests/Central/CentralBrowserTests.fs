@@ -22,14 +22,14 @@ open Fides.Tests.Central.CentralHarness
 type private Answer = { Status: int; Headers: (string * string) list; Body: string }
 
 /// One browser request, answered by the authority or by GitHub's consent page
-/// (the simulated person approves at once).
+/// (the simulated person, whom the script names, approves at once).
 let private dispatch (world: World) (httpMethod: string) (address: Uri) (headers: (string * string) list) (body: string) : World * Answer =
     match address.Host with
     | "fides.test" ->
         let world, _, response = call world noCookies httpMethod address.PathAndQuery headers body
         world, { Status = response.Status; Headers = response.Headers; Body = response.Body }
     | "github.com" when address.AbsolutePath = "/login/oauth/authorize" ->
-        let world, callback = approveAtGitHub octocat world (string address)
+        let world, callback = approveAtGitHub (if address.Query.EndsWith "person=hubot" then hubot else octocat) world (string address)
         world, { Status = 302; Headers = [ "Location", issuer + callback ]; Body = "" }
     | _ -> world, { Status = 404; Headers = []; Body = "" }
 
@@ -37,6 +37,20 @@ let private read (element: JsonElement) (name: string) =
     match element.TryGetProperty name with
     | true, value when value.ValueKind = JsonValueKind.String -> value.GetString() |> Option.ofObj |> Option.defaultValue ""
     | _ -> ""
+
+/// Listens on a free port below the range the system hands out to outgoing
+/// connections (32768 and up on Linux); a taken port means another try.
+let rec private listen (tries: int) : int * HttpListener =
+    let port = 20000 + Random.Shared.Next 12768
+    let listener = new HttpListener()
+    listener.Prefixes.Add $"http://127.0.0.1:{port}/"
+
+    try
+        listener.Start()
+        port, listener
+    with :? HttpListenerException when tries > 1 ->
+        listener.Close()
+        listen (tries - 1)
 
 let private serve (listener: HttpListener) (world: World ref) =
     let rec loop () =
@@ -74,10 +88,8 @@ let private serve (listener: HttpListener) (world: World ref) =
 [<Fact>]
 let ``a real browser signs in to two applications on different sites, is confined, and signs out of both`` () =
     if Environment.GetEnvironmentVariable "FIDES_CENTRAL_BROWSER" = "1" then
-        let port = 20000 + Random.Shared.Next 20000
-        use listener = new HttpListener()
-        listener.Prefixes.Add $"http://127.0.0.1:{port}/"
-        listener.Start()
+        let port, started = listen 10
+        use listener = started
         let world = ref start
         let server = Thread((fun () -> serve listener world), IsBackground = true)
         server.Start()

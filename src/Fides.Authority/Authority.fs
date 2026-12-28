@@ -52,6 +52,7 @@ module Authority =
         | "POST", "/oauth2/token" -> Oidc.token' configuration request
         | "POST", "/oauth2/revoke" -> Oidc.revoke configuration request
         | "GET", "/oauth2/userinfo" -> Oidc.userinfo configuration request
-        | "GET", "/oauth2/logout" -> Oidc.logout configuration request query
+        | "GET", "/oauth2/logout" -> Logout.logout configuration request query
+        | "POST", Logout.ConfirmPath -> Logout.confirm configuration request
         | "OPTIONS", ("/oauth2/token" | "/oauth2/revoke" | "/oauth2/userinfo") -> preflight ()
         | _ -> notFound "unknown"
