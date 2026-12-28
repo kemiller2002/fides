@@ -63,11 +63,16 @@ checklist at the end is the release gate (FID-CEN-019).
       "resources": [{ "repository": "<owner>/<chrona data repo>", "actions": ["read", "write"] }] },
     { "clientId": "probe", "name": "SSO probe",
       "redirectUris": ["https://<probe origin>/callback"],
+      "postLogoutRedirectUris": ["https://<probe origin>/callback"],
       "resources": [{ "repository": "<owner>/<probe data repo>", "actions": ["read"] }] } ] }
 ```
 
 The document holds secret references only. The function refuses to start on a
 document it cannot fully accept.
+
+List the address each application passes to sign-out in its
+`postLogoutRedirectUris`; `CentralClient` passes its `RedirectUri`. Sign-out to
+an address that is not listed is refused, and the central session stays live.
 
 ## 3. Deploy
 
@@ -122,10 +127,18 @@ owner approves, only the owner may sign in (DF-FIDES-2026-0016).
 
 - **Add or change an application**: edit the configuration document, redeploy.
 - **Signing key rotation**: add the new key first in `signingKeys` and
-  `SigningKeySecretArns`, keep the old one listed for at least the ID and
-  access token lifetime (five minutes) plus cache time, then remove it.
-- **Sealing key rotation**: move `current` to `previous`, set a new `current`;
-  drop `previous` after the absolute session limit (24 hours).
+  `SigningKeySecretArns`, keep the old one listed for the absolute session
+  limit (24 hours), then remove it. Its tokens expire within minutes, but an
+  idle tab signs out with the ID token it last received, and that sign-out is
+  refused once the key is gone.
+- **Sealing key rotation**: three writes of the secret, at least ten minutes
+  apart. A running function keeps the document it read for up to five minutes,
+  and a session sealed with a key it has not read yet is ended.
+  1. Add the new key as `previous`, keeping the old key as `current`. Then
+     wait ten minutes, so that every running function can open what the new key
+     seals.
+  2. Swap the two: the new key is `current`, the old one `previous`.
+  3. Remove `previous` once the absolute session limit (24 hours) has passed.
 - **Client secret rotation**: generate a second secret at GitHub, update the
   secret value, restart the function (publish a new version), delete the old.
 - **Emergency sign-out of everyone**: replace the sealing key without a

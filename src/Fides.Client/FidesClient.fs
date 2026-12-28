@@ -80,6 +80,10 @@ module FidesClient =
         // the same instant for stored retention, so sibling tabs share it.
         let mutable lastActivity: DateTimeOffset option = None
         let mutable state = SignedOut
+        // Counts the sessions this client has ended or signed in to, so that a
+        // refresh can tell whether its session is still the client's. The
+        // refresh token cannot: under `/v2` every session holds the same marker.
+        let mutable era = 0
         let refreshGate = obj ()
         let mutable changeHandlers: (OrganizationKey option -> unit) list = []
 
@@ -145,6 +149,7 @@ module FidesClient =
 
         let forget (next: SessionState) =
             async {
+                era <- era + 1
                 setSession None
                 lastActivity <- None
                 state <- next
@@ -207,8 +212,31 @@ module FidesClient =
                 | None -> ()
             }
 
+        // What a caller gets whose refresh was for a session that has ended
+        // meanwhile: the token of the session the client holds now, if any.
+        let overtaken () =
+            match Tokens.decide (ports.Now()) state session with
+            | Tokens.Use token -> Ok token
+            | Tokens.Unavailable reason -> Error reason
+            | Tokens.Refresh _ -> Error(TokenUnavailable.ProviderFailed(Protocol.code Protocol.ProviderUnavailable))
+
+        // Revokes the grant a refresh brought for a session that has ended:
+        // sign-out could revoke only the one before it. A grant whose refresh
+        // token is in the cookie is left alone once there is a newer sign-in,
+        // because revoking it would delete the cookie that one depends on.
+        let discard (late: Session) =
+            async {
+                if not (cookieHeld late && session.IsSome) then
+                    let body =
+                        if v2 then SignOutFlow.requestV2 configuration late late.Grant.AccessToken
+                        else SignOutFlow.request configuration late.Grant late.Grant.AccessToken
+
+                    let! _ = ports.PostToExchange revokePath body
+                    ()
+            }
+
         // The exchange call itself, made only by the tab holding the refresh lock.
-        let exchangeRefresh (current: Session) =
+        let exchangeRefresh (started: int) (current: Session) =
             async {
                 do! persistMark ()
                 let refresh: Protocol.RefreshRequest =
@@ -223,6 +251,14 @@ module FidesClient =
                 let read = if v2 then Tokens.refreshedV2 else Tokens.refreshed
 
                 match read requestedAt current outcome with
+                | result when era <> started ->
+                    // Signed out, here or in another tab, or signed in anew
+                    // while the exchange answered: nothing of the answer is kept.
+                    match result with
+                    | Tokens.Renewed late -> do! discard late
+                    | _ -> ()
+
+                    return overtaken ()
                 | Tokens.Renewed next ->
                     do! save next
                     return Ok next.Grant.AccessToken
@@ -279,7 +315,7 @@ module FidesClient =
         // needing a refresh at once make one exchange call (FID-SES-003). The
         // sibling's session must itself be within the application's limits;
         // this token request counts as its activity.
-        let refreshLocked (current: Session) =
+        let refreshLocked (started: int) (current: Session) =
             async {
                 let! stored = readStored ()
                 let now = ports.Now()
@@ -297,18 +333,21 @@ module FidesClient =
                     setSession (Some other)
                     state <- SignedIn other.Identity
                     return Ok token
-                | None -> return! exchangeRefresh current
+                | None -> return! exchangeRefresh started current
             }
 
         let refresh (current: Session) =
             async {
+                let started = era
+
                 match! CrossTab.acquire ports policy.RefreshLock lockKey with
                 | None ->
                     // Never present a refresh token without the lock; the
                     // session is kept and the caller may retry.
                     return Error(TokenUnavailable.ProviderFailed "refresh_lock_unavailable")
                 | Some owner ->
-                    let! outcome = refreshLocked current |> Async.Catch
+                    // A session that ended while this tab waited is not refreshed.
+                    let! outcome = (if era = started then refreshLocked started current else async { return overtaken () }) |> Async.Catch
                     do! CrossTab.release ports lockKey owner
 
                     match outcome with
@@ -431,6 +470,7 @@ module FidesClient =
 
                     match (if v2 then SignIn.completedV2 else SignIn.completed) retention requestedAt outcome with
                     | Ok next ->
+                        era <- era + 1
                         do! save next
                         broadcast "signed_in"
                         return CompletedSignIn next.Identity

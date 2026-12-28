@@ -146,9 +146,18 @@ let ``a sign-in and a repository call run through the Lambda function, DynamoDB 
     let table = FakeTable()
     let now () = handler.World.Now
 
+    // True while GitHub answers every call with its rate limit.
+    let limited = ref false
+
+    let github budget request =
+        if limited.Value then
+            Task.FromResult(HttpOutcome.Responded { Status = 403; Body = """{"message":"API rate limit exceeded"}""" })
+        else
+            HttpPort.send client budget request
+
     let ports =
-        { Send = HttpPort.send client (TimeSpan.FromSeconds 5.)
-          SendWithin = fun budget -> HttpPort.send client budget
+        { Send = fun request -> github (TimeSpan.FromSeconds 5.) request
+          SendWithin = fun budget request -> github budget request
           ReadSecret = fun (SecretReference reference) -> Task.FromResult(Ok(Secret.create (if reference = "ref:signing" then signingPem else fixtureSecretFor reference)))
           Now = now }
 
@@ -192,6 +201,17 @@ let ``a sign-in and a repository call run through the Lambda function, DynamoDB 
     let call = invoke (event "GET" "/arca/repos/acme/chrona-data" "" [ "authorization", "Bearer " + access; "origin", "https://chrona.example" ] [] None)
     Assert.Equal(200, call.StatusCode)
     Assert.Contains("\"full_name\":\"acme/chrona-data\"", call.Body)
+
+    // GitHub's rate limit, as a browser application may read it: Lambda takes
+    // one value per header, so the exposed names must all be in that one.
+    limited.Value <- true
+    let answer = invoke (event "GET" "/arca/repos/acme/chrona-data" "" [ "authorization", "Bearer " + access; "origin", "https://chrona.example" ] [] None)
+    limited.Value <- false
+    Assert.Equal(403, answer.StatusCode)
+    Assert.Equal("60", answer.Headers["Retry-After"])
+    let exposed = answer.Headers["Access-Control-Expose-Headers"].Split(',') |> Array.map _.Trim() |> Array.sort
+    Assert.Equal<string array>([| "Retry-After"; Host.CorrelationHeader; "x-ratelimit-remaining" |] |> Array.sort, exposed)
+
     let denied = invoke (event "GET" "/arca/repos/acme/other" "" [ "authorization", "Bearer " + access ] [] None)
     Assert.Equal(403, denied.StatusCode)
     Assert.Equal(404, (invoke (event "POST" "/v1/token" "" [] [] (Some "{}"))).StatusCode)

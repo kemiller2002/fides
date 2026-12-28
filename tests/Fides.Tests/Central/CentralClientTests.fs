@@ -33,6 +33,8 @@ type Tab(device: Device, client: string, redirect: string) =
     let browser = Browser(device.World.GitHub.Now, exchange)
     let fides = CentralClient.create { Authority = issuer; ClientId = client; RedirectUri = redirect } browser.Ports
 
+    /// How far this browser's clock is ahead of the authority's.
+    member val ClockAhead = TimeSpan.Zero with get, set
     member _.Browser = browser
     member _.Fides = fides
 
@@ -55,14 +57,14 @@ type Tab(device: Device, client: string, redirect: string) =
             target
 
     member this.SignIn(user: User) =
-        browser.Now <- device.World.GitHub.Now
+        browser.Now <- device.World.GitHub.Now + this.ClockAhead
         run (fides.SignIn SessionScoped) |> ignore
         let landed = this.Follow user
         Assert.StartsWith(redirect, landed)
         run (fides.CompleteCallback(queryOf landed |> Map.toList))
 
-    member _.Token() =
-        browser.Now <- device.World.GitHub.Now
+    member this.Token() =
+        browser.Now <- device.World.GitHub.Now + this.ClockAhead
         run (fides.TokenProvider())
 
     /// A gateway call as Arca makes it: with the token provider's token.
@@ -207,3 +209,101 @@ let ``an ID token for another application, issuer or sign-in is not an identity`
     Assert.True((CentralClient.identityOf { config with Authority = "https://fides.staging.test" } (Some "app-nonce") now tokens.Id).IsNone)
     Assert.True((CentralClient.identityOf config (Some "app-nonce") (now.AddMinutes 6.) tokens.Id).IsNone)
     Assert.True((CentralClient.identityOf config None now "not.a.token").IsNone)
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-017")>]
+[<Trait("Verifies", "FID-REL-006")>]
+let ``a browser clock five minutes fast signs in, renews and keeps the whole session`` () =
+    let device = Device()
+    let tab = Tab(device, chrona, chronaRedirect, ClockAhead = TimeSpan.FromMinutes 5.)
+    Assert.Equal("signed_in", CallbackOutcome.code (tab.SignIn octocat))
+
+    // The refresh token's deadline is on the browser's clock too.
+    let stored () = (tab.Browser.Tab[$"fides.{chrona}.central.session"] |> Codec.decodeSession).Value
+    Assert.Equal(tab.Browser.Now + CentralHarness.configuration.Lifetimes.SessionAbsolute, (stored ()).Grant.RefreshTokenExpiresAt)
+
+    device.World <- advance (TimeSpan.FromMinutes 5.) device.World
+    Assert.Equal(200, tab.Arca "GET" $"/repos/{chronaRepository}" "")
+    Assert.Equal(tab.Browser.Now + CentralHarness.configuration.Lifetimes.SessionAbsolute - TimeSpan.FromMinutes 5., (stored ()).Grant.RefreshTokenExpiresAt)
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-017")>]
+let ``an ID token expired beyond the clock tolerance is refused at sign-in`` () =
+    let tab = Tab(Device(), chrona, chronaRedirect, ClockAhead = TimeSpan.FromMinutes 10.)
+    Assert.Equal(ExchangeRefused Protocol.ProviderContractViolation, tab.SignIn octocat)
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-017")>]
+let ``a sign-out whose revocation was not confirmed is not reported as revoked`` () =
+    let device = Device()
+    let tab = Tab(device, chrona, chronaRedirect)
+    tab.SignIn octocat |> ignore
+    device.World <- { device.World with StoreDown = true }
+    Assert.Equal(RevocationFailed "provider_unavailable", run (tab.Fides.SignOut()))
+    // Signed out here all the same, and still sent to end the central session.
+    Assert.Equal("signed_out", SessionState.code (tab.Fides.State()))
+    Assert.Contains("/oauth2/logout?", tab.Browser.Navigations[tab.Browser.Navigations.Count - 1])
+
+/// A tab whose renewal the authority has answered, with the answer still on
+/// its way: `deliver` lets it arrive and returns what the caller is given.
+let private renewalOnItsWay (device: Device) =
+    let tab = Tab(device, chrona, chronaRedirect)
+    tab.SignIn octocat |> ignore
+    device.World <- advance (TimeSpan.FromMinutes 5.) device.World
+    let answered = Threading.Tasks.TaskCompletionSource()
+    let arrive = Threading.Tasks.TaskCompletionSource()
+
+    tab.Browser.Exchange <-
+        fun path body ->
+            async {
+                let world, response = post device.World path (Web.pairs body |> Option.get |> Map.toList)
+                device.World <- world
+
+                if body.Contains "grant_type=refresh_token" then
+                    answered.SetResult()
+                    do! Async.AwaitTask arrive.Task
+
+                return HttpOutcome.Responded { Status = response.Status; Body = response.Body }
+            }
+
+    let renewal = Threading.Tasks.Task.Run(fun () -> tab.Token())
+    Assert.True(answered.Task.Wait(TimeSpan.FromSeconds 30.))
+
+    tab,
+    fun () ->
+        arrive.SetResult()
+        renewal.Result
+
+let private refreshTokens (device: Device) =
+    device.World.Store |> Map.filter (fun key _ -> key.StartsWith "refresh:") |> Map.count
+
+[<Theory>]
+[<InlineData true>]
+[<InlineData false>]
+[<Trait("Verifies", "FID-CEN-017")>]
+[<Trait("Verifies", "FID-SES-007")>]
+let ``a renewal answered after sign-out restores nothing, and what it issued is revoked`` (here: bool) =
+    let device = Device()
+    let tab, deliver = renewalOnItsWay device
+
+    // Signed out in this tab, or told that another tab was.
+    if here then run (tab.Fides.SignOut()) |> ignore else run (tab.Fides.Receive $"fides:{chrona}:central:signed_out")
+
+    Assert.Equal(1, refreshTokens device)
+    Assert.Equal(Error TokenUnavailable.NoToken, deliver ())
+    Assert.Equal("signed_out", SessionState.code (tab.Fides.State()))
+    Assert.Equal(0, tab.Browser.Tab.Count)
+    Assert.Equal(0, refreshTokens device)
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-017")>]
+let ``a renewal of an ended session does not replace a newer sign-in`` () =
+    let device = Device()
+    let tab, deliver = renewalOnItsWay device
+    run (tab.Fides.Receive $"fides:{chrona}:central:signed_out")
+    Assert.Equal("signed_in", CallbackOutcome.code (tab.SignIn octocat))
+    let newer = tab.Browser.Tab[$"fides.{chrona}.central.session"]
+    let expected = (Codec.decodeSession newer).Value.Grant.AccessToken
+    Assert.Equal(Ok expected, deliver ())
+    Assert.Equal(newer, tab.Browser.Tab[$"fides.{chrona}.central.session"])
+    Assert.Equal(200, tab.Arca "GET" $"/repos/{chronaRepository}" "")

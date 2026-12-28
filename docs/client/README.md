@@ -356,6 +356,21 @@ learn at their next refresh or API call; there is no push. It needs the
 deployed exchange to be 2.3.0 (an older one answers `not_found`, reported as
 `RevocationFailed "not_found"`).
 
+**A refresh that answers after sign-out.** If the session ends, here or in
+another tab, or the person signs in again while a refresh is on its way, the
+answer is discarded: it never restores the ended session or replaces the newer
+one, and the client revokes the tokens it brought. The one exception is a `/v2`
+session kept in the cookie when there is already a newer sign-in: revoking would
+delete the cookie the newer session needs, so the discarded access token, which
+nothing holds any more, runs out by itself.
+
+Two rare cases with two tabs are not covered, and cost one new sign-in. A tab
+whose refresh is on its way does not notice that another tab signed in again
+without signing out first, so its answer can replace that newer session in
+device storage. And under `/v2`, a tab that discards a late answer does not know
+of a newer sign-in made in another tab, so its revocation also deletes the
+cookie they share.
+
 ## Organizations and switching (FID-ORG-001..003, FID-ORG-007, FID-DATA-003)
 
 An application that serves several organizations lists them as `tenants` in its

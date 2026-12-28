@@ -291,3 +291,79 @@ let ``when the store or GitHub is down, nothing protected proceeds`` () =
     let fresh, browser2, response = get fresh browser2 callback
     Assert.Equal("temporarily_unavailable", (queryOf (location response))["error"])
     Assert.False(browser2.ContainsKey Web.SessionCookie)
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-010")>]
+[<Trait("Verifies", "FID-CEN-015")>]
+let ``a logout the store could not carry out says so, clears the cookie and works when it is tried again`` () =
+    let world, browser, chronaTokens = signIn octocat chrona chronaRedirect start noCookies
+    let world, browser, probeTokens = signIn octocat probe probeRedirect world browser
+    let read (world: World) repository (tokens: Tokens) = (gateway world "GET" $"/repos/{repository}" tokens.Access [] "" |> snd).Status
+    let address = "/oauth2/logout?" + form [ "id_token_hint", chronaTokens.Id; "post_logout_redirect_uri", chronaRedirect; "fides_revoke", "upstream" ]
+    let deletes (op: StoreOp) = match op with | StoreDelete _ -> true | _ -> false
+
+    for fails in [ deletes; (fun _ -> true) ] do
+        let world, after, response = callFailing fails world browser "GET" address [] ""
+        Assert.Equal(503, response.Status)
+        Assert.Equal("", location response)
+        Assert.DoesNotContain("You are signed out", response.Body)
+        // The application has forgotten the session, so the page itself
+        // offers the retry: a link to its own address, which it does not repeat.
+        Assert.Contains("<a href=\"\">", response.Body)
+        Assert.DoesNotContain(chronaTokens.Id, response.Body)
+        // This browser can no longer sign in silently.
+        Assert.False(after.ContainsKey Web.SessionCookie)
+        Assert.Equal("store_unavailable", world.Audit.Head)
+        // Nothing was withdrawn at GitHub for a sign-out that did not happen.
+        Assert.True(world.GitHub.AccessTokens |> Map.forall (fun _ record -> not record.Revoked))
+
+        // The same address, once the store is back, with no cookie.
+        let world, _, response = get world after address
+        Assert.Contains("fides_logout=upstream_revoked", location response)
+        Assert.Equal(401, read world chronaRepository chronaTokens)
+        Assert.Equal(401, read world probeRepository probeTokens)
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-010")>]
+[<Trait("Verifies", "FID-CEN-015")>]
+let ``a revocation the store could not carry out is not answered as done`` () =
+    let world, _, tokens = signIn octocat chrona chronaRedirect start noCookies
+    let revocation = [ "client_id", chrona; "token", tokens.Refresh ]
+    let world, response = postFailing (fun _ -> true) world "/oauth2/revoke" revocation
+    Assert.Equal(503, response.Status)
+    Assert.Equal("temporarily_unavailable", field "error" response.Body)
+    let world, response = post world "/oauth2/revoke" revocation
+    Assert.Equal(200, response.Status)
+    let _, response = refresh chrona tokens.Refresh world
+    Assert.Equal("invalid_grant", field "error" response.Body)
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-009")>]
+[<Trait("Verifies", "FID-CEN-015")>]
+let ``a refresh whose family could not be read leaves the token good for a retry`` () =
+    let world, _, tokens = signIn octocat chrona chronaRedirect start noCookies
+    let readingFamily (op: StoreOp) = match op with | StoreGet key -> key.StartsWith "family:" | _ -> false
+    let world, response = postFailing readingFamily world "/oauth2/token" [ "grant_type", "refresh_token"; "client_id", chrona; "refresh_token", tokens.Refresh ]
+    Assert.Equal(503, response.Status)
+    let _, response = refresh chrona tokens.Refresh world
+    Assert.Equal(200, response.Status)
+
+[<Fact>]
+[<Trait("Verifies", "FID-CEN-009")>]
+[<Trait("Verifies", "FID-CEN-015")>]
+let ``a refresh the store could not finish leaves the token good for a retry, and its later reuse still ends the family`` () =
+    let world, _, tokens = signIn octocat chrona chronaRedirect start noCookies
+    let creating (op: StoreOp) = match op with | StoreCreate(key, _, _) -> key.StartsWith "refresh:" && key <> "refresh:" + Records.digest tokens.Refresh | _ -> false
+    let world, response = postFailing creating world "/oauth2/token" [ "grant_type", "refresh_token"; "client_id", chrona; "refresh_token", tokens.Refresh ]
+    Assert.Equal(503, response.Status)
+
+    let world, response = refresh chrona tokens.Refresh world
+    Assert.Equal(200, response.Status)
+    let renewed = tokensOf response
+
+    // The retry spent it: another use is reuse, and ends the family.
+    let world, response = refresh chrona tokens.Refresh world
+    Assert.Equal("invalid_grant", field "error" response.Body)
+    Assert.Equal("refresh_reused", world.Audit.Head)
+    let _, response = refresh chrona renewed.Refresh world
+    Assert.Equal("invalid_grant", field "error" response.Body)

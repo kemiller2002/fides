@@ -242,3 +242,113 @@ let ``a v1 client is unchanged and speaks only v1`` () =
     Assert.Empty jar.Cookies
     Assert.True(browser.Posted |> Seq.forall (fun (path, _) -> path.StartsWith "/v1/"))
     Assert.Contains("refreshToken\":\"fgb2.", Assert.Single(bodiesTo "/v1/refresh" browser))
+
+// ---------------------------------------------------------------------------
+// A refresh answered after the session it renews has ended.
+
+/// A client whose refresh the exchange has answered, with the answer still on
+/// its way: `deliver` lets it arrive and returns what the caller is given.
+let private refreshOnItsWay (create: Browser -> FidesClient) (retention: Retention) =
+    let world, jar = World(), Jar()
+    let browser = Browser(epoch, exchangeOver world jar)
+    let client = create browser
+    completeSignIn world browser client retention
+    elapse (TimeSpan.FromHours 8.) world browser
+    let answered = Threading.Tasks.TaskCompletionSource()
+    let arrive = Threading.Tasks.TaskCompletionSource()
+
+    browser.Exchange <-
+        fun path body ->
+            async {
+                if path.EndsWith "/refresh" then
+                    // The browser applies the cookie when the answer arrives.
+                    let late = Jar()
+                    late.Receive [ for cookie in jar.Cookies -> "Set-Cookie", $"{cookie.Name}={cookie.Value}; Path={cookie.Path}" ]
+                    let! answer = exchangeOver world late path body
+                    answered.SetResult()
+                    do! Async.AwaitTask arrive.Task
+                    jar.Receive [ for cookie in late.Cookies -> "Set-Cookie", $"{cookie.Name}={cookie.Value}; Path={cookie.Path}" ]
+                    return answer
+                else
+                    return! exchangeOver world jar path body
+            }
+
+    let refresh = client.TokenProvider() |> Async.StartAsTask
+    Assert.True(answered.Task.Wait(TimeSpan.FromSeconds 30.))
+
+    world,
+    jar,
+    browser,
+    client,
+    fun () ->
+        arrive.SetResult()
+        refresh.Result
+
+let private liveTokens (world: World) =
+    world.GitHub.AccessTokens |> Map.toList |> List.map fst |> List.filter (fun token -> accessTokenValid token world.GitHub)
+
+[<Theory>]
+[<InlineData(false, false, true)>]
+[<InlineData(false, true, true)>]
+[<InlineData(false, true, false)>]
+[<InlineData(true, false, true)>]
+[<InlineData(true, true, true)>]
+[<InlineData(true, true, false)>]
+[<Trait("Verifies", "FID-SES-007")>]
+let ``a refresh answered after sign-out restores nothing, and the token it brought is revoked`` (v2: bool) (stored: bool) (here: bool) =
+    let create = if v2 then cookieClient else (fun browser -> FidesClient.create configuration catalog browser.Ports)
+    let world, jar, browser, client, deliver = refreshOnItsWay create (if stored then SessionScoped else MemoryOnly)
+
+    // Signed out in this tab, or told that another tab was.
+    if here then run (client.SignOut()) |> ignore else run (client.Receive(FidesClient.message configuration "signed_out"))
+
+    let told = browser.Broadcasts.Count
+    // Revoking the old token here ends the grant at GitHub, and the late token with it.
+    Assert.Equal((if here then 0 else 1), (liveTokens world).Length)
+    Assert.Equal(Error TokenUnavailable.NoToken, deliver ())
+    Assert.Equal("signed_out", SessionState.code (client.State()))
+    Assert.Empty browser.Tab
+    Assert.Empty browser.Device
+    Assert.Empty jar.Cookies
+    Assert.Equal(told, browser.Broadcasts.Count)
+    Assert.Empty(liveTokens world)
+
+[<Theory>]
+[<InlineData true>]
+[<InlineData false>]
+[<Trait("Verifies", "FID-SES-007")>]
+let ``a refresh of an ended session does not replace a newer sign-in`` (v2: bool) =
+    let create = if v2 then cookieClient else (fun browser -> FidesClient.create configuration catalog browser.Ports)
+    let world, jar, browser, client, deliver = refreshOnItsWay create SessionScoped
+    run (client.Receive(FidesClient.message configuration "signed_out"))
+    completeSignIn world browser client SessionScoped
+    let newer = token client
+    Assert.Equal(Ok newer, deliver ())
+    Assert.Equal(newer, token client)
+    Assert.Equal("signed_in", SessionState.code (client.State()))
+    Assert.True(accessTokenValid (Secret.reveal newer) world.GitHub)
+    // Under v2 the late answer's cookie is the browser's only one: it stays.
+    Assert.Equal((if v2 then 1 else 0), jar.Cookies.Length)
+    elapse (TimeSpan.FromHours 8.) world browser
+    browser.Exchange <- exchangeOver world jar
+    Assert.True(Result.isOk (run (client.TokenProvider())))
+
+[<Fact>]
+[<Trait("Verifies", "FID-SES-007")>]
+let ``a refresh waiting for another tab's lock when the session ends is never sent`` () =
+    let world, jar = World(), Jar()
+    let browser = Browser(epoch, exchangeOver world jar)
+    let client = FidesClient.create configuration catalog browser.Ports
+    completeSignIn world browser client MemoryOnly
+    elapse (TimeSpan.FromHours 8.) world browser
+    let lockKey = $"fides.{configuration.Application}.refresh-lock"
+    browser.Device[lockKey] <- Codec.encodeClaim { Owner = "another-tab"; ExpiresAt = browser.Now.AddSeconds 10. }
+    let refresh = client.TokenProvider() |> Async.StartAsTask
+    // Its first look finds the lock held; it looks again every 100 ms.
+    Threading.Thread.Sleep 50
+    Assert.False refresh.IsCompleted
+
+    run (client.Receive(FidesClient.message configuration "signed_out"))
+    browser.Device.Remove lockKey |> ignore
+    Assert.Equal(Error TokenUnavailable.NoToken, refresh.Result)
+    Assert.Empty(bodiesTo "/v1/refresh" browser)

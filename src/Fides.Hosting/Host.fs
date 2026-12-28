@@ -72,15 +72,19 @@ module Host =
         )
 
     /// Returns the correlation identifier on a response, and lets a browser
-    /// application read it when the response carries CORS headers.
+    /// application read it when the response carries CORS headers. The names
+    /// the response already exposes go in the same header: a host such as
+    /// Lambda sends only one of each.
     let private withCorrelation (correlation: string) (response: Service.HostResponse) =
-        let cors = response.Headers |> List.exists (fun (name, _) -> name = "Access-Control-Allow-Origin")
+        let named (wanted: string) (name: string, _: string) = String.Equals(name, wanted, StringComparison.OrdinalIgnoreCase)
+        let exposed, others = response.Headers |> List.partition (named "Access-Control-Expose-Headers")
+        let names = (exposed |> List.map snd) @ [ CorrelationHeader ] |> String.concat ", "
 
         { response with
             Headers =
-                response.Headers
+                others
                 @ [ CorrelationHeader, correlation ]
-                @ (if cors then [ "Access-Control-Expose-Headers", CorrelationHeader ] else []) }
+                @ (if others |> List.exists (named "Access-Control-Allow-Origin") then [ "Access-Control-Expose-Headers", names ] else []) }
 
     /// Runs an effect for one request: an escaping exception is captured and
     /// classified through Aegis and answered with `internal_error`, and every
