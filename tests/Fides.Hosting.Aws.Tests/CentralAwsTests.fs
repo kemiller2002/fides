@@ -139,7 +139,8 @@ let ``the query string reaches the authority and no other path`` () =
 
 [<Fact>]
 [<Trait("Verifies", "FID-CEN-016")>]
-let ``a sign-in and a repository call run through the Lambda function, DynamoDB and GitHub over HTTP`` () =
+[<Trait("Verifies", "FID-CEN-023")>]
+let ``a sign-in, a repository call and a confirmed sign-out run through the Lambda function, DynamoDB and GitHub over HTTP`` () =
     let world = initial at |> grantRead "acme/chrona-data" octocat
     let handler = new SimulatorHttpHandler(world)
     let client = new HttpClient(handler)
@@ -215,6 +216,32 @@ let ``a sign-in and a repository call run through the Lambda function, DynamoDB 
     let denied = invoke (event "GET" "/arca/repos/acme/other" "" [ "authorization", "Bearer " + access ] [] None)
     Assert.Equal(403, denied.StatusCode)
     Assert.Equal(404, (invoke (event "POST" "/v1/token" "" [] [] (Some "{}"))).StatusCode)
+
+    // Another person signs in to this browser while the first application's
+    // session lives on. Its sign-out asks them, and their answer, a form post
+    // with the cookie apart and the body in base 64, reaches the authority.
+    let started = invoke (event "GET" "/oauth2/authorize" query [] [] None)
+    let upstream = (Fides.Authority.Web.pairs (started.Headers["Location"].Split('?', 2).[1])).Value
+    let approved, code = authorize hubot upstream["redirect_uri"] upstream["code_challenge"] handler.World
+    handler.World <- approved
+    let upstreamState = upstream["state"]
+    let landed = invoke (event "GET" "/oauth2/callback" $"code={code}&state={upstreamState}" [] [ (started.Cookies |> Seq.exactlyOne).Split(';').[0] ] None)
+    let hubots = (landed.Cookies |> Seq.find _.StartsWith("__Host-fides-session=")).Split(';').[0]
+    let hint = (JsonRead.object (JsonRead.string "id_token") tokens.Body).Value
+    let asked = invoke (event "GET" "/oauth2/logout" $"id_token_hint={hint}" [] [ hubots ] None)
+    Assert.Equal(200, asked.StatusCode)
+    Assert.Contains("hubot", asked.Body)
+    Assert.True(isNull asked.Cookies)
+    let ticket = Text.RegularExpressions.Regex.Match(asked.Body, "name=\"ticket\" value=\"([^\"]+)\"").Groups[1].Value
+    let own = [ "content-type", "application/x-www-form-urlencoded"; "origin", "null"; "sec-fetch-site", "same-origin" ]
+    let posted = event "POST" "/oauth2/logout/confirm" "" own [ hubots ] (Some $"ticket={ticket}&answer=yes")
+    posted.Body <- Convert.ToBase64String(Text.Encoding.UTF8.GetBytes posted.Body)
+    posted.IsBase64Encoded <- true
+    let done' = invoke posted
+    Assert.Equal(200, done'.StatusCode)
+    Assert.Contains("You are signed out", done'.Body)
+    Assert.StartsWith("__Host-fides-session=;", Assert.Single done'.Cookies)
+    Assert.DoesNotContain(table.Items.Keys, fun key -> key.StartsWith "session:")
 
     // Nothing answered, logged or stored in the clear is a GitHub token or a secret.
     let stored = String.Join("\n", table.Items.Values |> Seq.map (fun item -> item["pk"].S + " " + item["v"].S))

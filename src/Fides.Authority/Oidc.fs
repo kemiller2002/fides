@@ -7,11 +7,11 @@ open Fides.Service
 
 /// The OpenID Connect provider (FID-CEN-002 to FID-CEN-007, FID-CEN-009):
 /// authorization code flow with PKCE for public clients, one upstream
-/// callback, refresh-token rotation, revocation and logout.
+/// callback, refresh-token rotation and revocation. `Logout` is beside it.
 module Oidc =
     type Answer = Effect<HostResponse * AuditRecord>
 
-    let private answer response audit : Answer = Done(response, audit)
+    let answer response audit : Answer = Done(response, audit)
 
     let private token (bytes: byte array) = Pkce.base64Url bytes
 
@@ -298,7 +298,8 @@ module Oidc =
             | _ -> return (Web.oauthError 503 cors "temporarily_unavailable", Web.audit "token" (Some clientId) None "store_unavailable"), false
         }
 
-    let private isForm (request: HostRequest) =
+    /// Whether a request's body is a form.
+    let isForm (request: HostRequest) =
         Service.header "Content-Type" request
         |> Option.exists (fun value -> value.Split(';').[0].Trim().Equals("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase))
 
@@ -525,82 +526,3 @@ module Oidc =
             | Error NotAuthenticated -> return Web.oauthError 401 (cors @ challengeHeader) "invalid_token", Web.audit "userinfo" None None "invalid_token"
             | Error Unavailable -> return Web.oauthError 503 cors "temporarily_unavailable", Web.audit "userinfo" None None "unavailable"
         }
-
-    /// `GET /oauth2/logout` (OpenID Connect RP-Initiated Logout): ends the
-    /// central session, and with it every application's credentials. The ID
-    /// token hint is required: it proves the request comes from an
-    /// application the person signed in to, so another site cannot sign
-    /// them out (CSRF). `fides_revoke=upstream` also withdraws the person's
-    /// authorization of the GitHub App. When the session could not be ended
-    /// the answer is 503, never "signed out". The application has already
-    /// forgotten the session by then, so the page carries its own retry.
-    let logout (configuration: AuthorityConfiguration) (request: HostRequest) (query: string) : Answer =
-        let refuse code =
-            answer (Web.page 400 [] "Sign-out could not be completed" "Return to the application and sign out from there.") (Web.audit "logout" None None code)
-
-        // The link is empty, which is this page's own address: the page still
-        // repeats nothing from the request.
-        let unfinished headers client subject code : Answer =
-            answer
-                (Web.page 503 headers "Sign-out did not finish" "You may still be signed in to other Echelon applications. <a href=\"\">Try again</a>.")
-                (Web.audit "logout" client subject code)
-
-        match Web.pairs query with
-        | None -> refuse "invalid_request"
-        | Some parameters ->
-            let get (name: string) = parameters.TryFind name |> Option.defaultValue ""
-
-            effect {
-                let! keys = Sessions.keys configuration
-
-                match keys with
-                | Error() -> return! unfinished [] None None "unavailable"
-                | Ok keys ->
-                    let clients = configuration.Clients |> Map.toList |> List.map fst
-
-                    match Jose.verify keys.Signing Jose.IdTokenType configuration.Issuer clients Jose.AnyAge (get "id_token_hint") with
-                    | Error() -> return! refuse "hint_invalid"
-                    | Ok claims ->
-                        let client = claims.TryFind "aud" |> Option.bind configuration.Clients.TryFind
-                        let target = get "post_logout_redirect_uri"
-
-                        match client, claims.TryFind "sid" with
-                        | Some client, Some sid when target = "" || List.contains target client.PostLogoutRedirectUris ->
-                            let! now = now
-                            let! session = Sessions.load configuration now sid
-
-                            let! ended =
-                                match session with
-                                | Sessions.StoreDown -> Done false
-                                | _ -> Sessions.tryEnding sid
-
-                            // Cleared even when the session lives on, so that this browser cannot sign in silently.
-                            let headers = [ Web.clearCookie Web.SessionCookie ]
-
-                            if not ended then
-                                return! unfinished headers (Some client.ClientId) (claims.TryFind "sub") "store_unavailable"
-                            else
-                                let! upstream =
-                                    match session, get "fides_revoke" with
-                                    | Sessions.Live live, "upstream" ->
-                                        effect {
-                                            let! secret = readSecret configuration.Upstream.ClientSecret
-
-                                            match secret, Records.openGrant keys.Sealing live.Key live.Record.Grant with
-                                            | Ok secret, Some grant ->
-                                                let credentials = { ClientId = configuration.Upstream.ClientId; ClientSecret = secret }
-                                                let! revoked = Provider.revokeGrant configuration.Upstream.Provider credentials grant.AccessToken
-                                                return (if revoked.IsOk then "upstream_revoked" else "upstream_revocation_failed")
-                                            | _ -> return "upstream_revocation_failed"
-                                        }
-                                    | _ -> Done "signed_out"
-
-                                let response =
-                                    if target = "" then
-                                        Web.page 200 headers "Signed out" "You are signed out of every Echelon application in this browser."
-                                    else
-                                        Web.redirect headers (Web.withQuery target ([ if get "state" <> "" then "state", get "state" ] @ [ "fides_logout", upstream ]))
-
-                                return response, Web.audit "logout" (Some client.ClientId) (claims.TryFind "sub") upstream
-                        | _ -> return! refuse "logout_target_invalid"
-            }

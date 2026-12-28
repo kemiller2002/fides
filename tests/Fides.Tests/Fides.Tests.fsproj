@@ -64,6 +64,7 @@
     <Compile Include="Central/CentralHarness.fs" />
     <Compile Include="Central/CentralOidcTests.fs" />
     <Compile Include="Central/CentralSessionTests.fs" />
+    <Compile Include="Central/CentralSignOutTests.fs" />
     <Compile Include="Central/CentralGatewayTests.fs" />
     <Compile Include="Central/CentralClientTests.fs" />
     <Compile Include="Central/CentralBrowserTests.fs" />

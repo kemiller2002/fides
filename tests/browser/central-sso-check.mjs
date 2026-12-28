@@ -22,6 +22,7 @@ const check = (name, condition) => {
 const seen = []; // everything the browser was ever sent
 const unshared = []; // answers to evil.example that carried no CORS grant
 let githubVisits = 0;
+let person = "octocat"; // who approves at GitHub
 
 const app = `<!doctype html><meta charset="utf-8"><title>app</title><script>
 const issuer = "https://fides.test";
@@ -78,10 +79,10 @@ await context.route("**/*", async (route) => {
   if (url.host !== "fides.test" && url.host !== "github.com") return route.abort();
   if (url.host === "github.com") githubVisits += 1;
   const answer = await (await fetch(backend, { method: "POST", body: JSON.stringify({
-    method: request.method(), url: request.url(), headers: await request.allHeaders(), body: request.postData() ?? "" }) })).json();
+    method: request.method(), url: request.url() + (url.host === "github.com" ? "&person=" + person : ""), headers: await request.allHeaders(), body: request.postData() ?? "" }) })).json();
   seen.push(JSON.stringify(answer));
   if ((await request.headerValue("origin")) === "https://evil.example" && !answer.headers.some(([name]) => name.toLowerCase() === "access-control-allow-origin")) unshared.push(request.url());
-  if (process.env.FIDES_BROWSER_TRACE) console.error(request.method(), request.url().slice(0, 90), answer.status, answer.body.slice(0, 160), JSON.stringify(answer.headers.filter(([n]) => /cookie|access-control|vary/i.test(n))), "origin=" + (await request.headerValue("origin")));
+  if (process.env.FIDES_BROWSER_TRACE) console.error(request.method(), request.url().slice(0, 90), answer.status, answer.body.slice(0, 160), JSON.stringify(answer.headers.filter(([n]) => /cookie|access-control|vary/i.test(n))), "origin=" + (await request.headerValue("origin")), "sec-fetch-site=" + (await request.headerValue("sec-fetch-site")));
   const headers = {};
   for (const [name, value] of answer.headers) headers[name] = name in headers ? headers[name] + "\n" + value : value;
   return route.fulfill(hop(answer.status, headers, answer.body));
@@ -163,8 +164,40 @@ await chrona.waitForURL((url) => url.host === "chrona.test");
 check("session-cookie-gone", !(await context.cookies("https://fides.test/")).some((cookie) => cookie.name === "__Host-fides-session"));
 check("probe-token-dead-after-logout", (await probe.evaluate((t) => window.arca("GET", "/repos/acme/probe-data/contents/x", t), second.tokens.access_token)) === 401);
 const again = await context.newPage();
-await signIn(again, "https://probe.example/", "probe", "https://probe.example/callback");
+const third = await signIn(again, "https://probe.example/", "probe", "https://probe.example/callback");
 check("sign-in-after-logout-goes-to-github", githubVisits === 2);
+
+// 10. octocat's application signs out while the browser is signed in as
+// hubot: hubot is asked, by the page, and only the page's own answer counts.
+await context.clearCookies();
+person = "hubot";
+await signIn(again, "https://probe.example/", "probe", "https://probe.example/callback");
+const held = async () => (await context.cookies("https://fides.test/")).find((cookie) => cookie.name === "__Host-fides-session")?.value;
+const hubots = await held();
+const signOut = () => again.goto("https://fides.test/oauth2/logout?" + new URLSearchParams({ id_token_hint: third.tokens.id_token, post_logout_redirect_uri: "https://probe.example/callback" }));
+const ask = async () => { await signOut(); return again.locator("main").innerText(); };
+const question = await ask();
+check("other-person-is-asked", question.includes("hubot") && !question.includes("octocat") && (await held()) === hubots);
+if (process.env.FIDES_BROWSER_SHOT) await again.screenshot({ path: process.env.FIDES_BROWSER_SHOT });
+const ticket = await again.locator("input[name=ticket]").inputValue();
+const forger = await context.newPage();
+await forger.goto("https://evil.example/");
+await Promise.all([forger.waitForURL("https://fides.test/**"), forger.evaluate((value) => {
+  const form = document.createElement("form");
+  form.method = "post";
+  form.action = "https://fides.test/oauth2/logout/confirm";
+  for (const [name, text] of [["ticket", value], ["answer", "yes"]]) form.append(Object.assign(document.createElement("input"), { name, value: text }));
+  document.body.append(form);
+  form.submit();
+}, ticket)]);
+check("answer-from-another-site-refused", (await forger.locator("main").innerText()).includes("changed nothing") && (await held()) === hubots);
+await again.keyboard.press("Tab");
+await again.keyboard.press("Tab");
+await Promise.all([again.waitForURL("https://probe.example/callback**"), again.keyboard.press("Enter")]); // the second button: no
+check("no-keeps-the-session", (await held()) === hubots);
+await ask();
+await Promise.all([again.waitForURL("https://probe.example/callback**"), again.getByRole("button", { name: "Yes, sign out hubot" }).click()]);
+check("yes-ends-the-session", (await held()) === undefined);
 
 await browser.close();
 if (failures.length === 0) {

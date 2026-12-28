@@ -15,6 +15,7 @@
     <Compile Include="Web.fs" />
     <Compile Include="Sessions.fs" />
     <Compile Include="Oidc.fs" />
+    <Compile Include="Logout.fs" />
     <Compile Include="Gateway.fs" />
     <Compile Include="Authority.fs" />
   </ItemGroup>
