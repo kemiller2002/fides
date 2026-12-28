@@ -4,7 +4,7 @@
   "repository": "fides",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-07T01:09:47.536Z",
-  "updatedAt": "2026-12-28T02:20:33Z",
+  "updatedAt": "2026-12-28T02:20:38Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -2432,13 +2432,44 @@
     {
       "id": "WI-0087",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-28T02:20:33Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Fides.Authority/Oidc.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Fides.Tests/Central/CentralSessionTests.fs"
+        }
+      ],
+      "updatedAt": "2026-12-28T02:20:38Z",
       "telemetryExecutionIds": [
         "EXE-20261228T022033737Z-4b305845"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "d3c5eb498e4aa3918f32adb8",
+        "recordedAt": "2026-12-28T02:20:36Z",
+        "executionId": "EXE-20261228T022033737Z-4b305845",
+        "repository": "fides",
+        "branch": "claude/laughing-newton-gi1509",
+        "commit": "ecba71ae16b28fcdab56c28b91e68e4dd3d20614",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/fides"
+        },
+        "remoteBranch": "claude/laughing-newton-gi1509",
+        "remoteCommit": "ecba71ae16b28fcdab56c28b91e68e4dd3d20614",
+        "summary": "Six reviewed defects fixed with tests that failed first, one guide corrected; 892 tests pass",
+        "nextAction": "Complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-28T02:20:38Z",
+      "conclusion": "Six reviewed defects fixed with tests that failed first, one guide corrected; 892 tests pass"
     }
   ]
 }
